@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass Business — Bino konfiguratsiyasi</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <h1 data-i18n="owner_nav_building"></h1>
+        <p data-i18n="owner_building_sub"></p>
+      </div>
+
+      <div id="wl-bld-landing">
+        <div class="card">
+          <div class="card-head">
+            <h3 data-i18n="owner_buildings_list_title"></h3>
+            <button class="btn sm primary" id="wl-bld-add" data-i18n="owner_building_add"></button>
+          </div>
+          <div class="grid cols-2" id="wl-bld-list"></div>
+        </div>
+      </div>
+
+      <div class="modal-overlay" id="wl-bld-info-modal">
+        <div class="modal">
+          <div class="modal-head"><h3 data-i18n="owner_building_edit_title"></h3><button class="modal-close">&times;</button></div>
+          <div class="modal-body">
+            <div class="field"><label data-i18n="owner_building_field_name"></label><input id="wl-bld-edit-name"></div>
+            <div class="field"><label data-i18n="owner_building_field_address"></label><input id="wl-bld-edit-address"></div>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+            <button class="btn primary" id="wl-bld-edit-save" data-i18n="save"></button>
+          </div>
+        </div>
+      </div>
+
+      <div id="wl-bld-wizard" style="display:none;">
+        <div class="wl-wizard-progress" id="wl-wizard-progress"></div>
+
+        <div class="card">
+          <div id="wl-step-1" class="wl-wizard-step">
+            <h3 style="margin-bottom:14px;" data-i18n="owner_step_building_title"></h3>
+            <div class="field"><label data-i18n="owner_building_field_name"></label><input id="wl-bld-name" placeholder="Masalan: Toshkent bosh ofisi"></div>
+            <div class="field"><label data-i18n="owner_building_field_address"></label><input id="wl-bld-address" placeholder="Manzil"></div>
+          </div>
+
+          <div id="wl-step-2" class="wl-wizard-step" style="display:none;">
+            <div class="grid cols-2" style="align-items:start; gap:24px;">
+              <div>
+                <h3 style="margin-bottom:14px;" data-i18n="owner_step_floors_title"></h3>
+                <div class="field"><label data-i18n="owner_floor_field_name"></label><input id="wl-floor-name" placeholder="Masalan: California"></div>
+                <div class="field"><label data-i18n="owner_floor_field_level"></label><input id="wl-floor-level" placeholder="Masalan: 1-qavat"></div>
+                <div class="field">
+                  <label data-i18n="owner_floor_field_bathrooms"></label>
+                  <div class="wl-stepper">
+                    <button type="button" id="wl-floor-bath-minus">−</button>
+                    <span class="val" id="wl-floor-bath-val">1</span>
+                    <button type="button" id="wl-floor-bath-plus">+</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label data-i18n="owner_floor_field_amenities"></label>
+                  <div id="wl-floor-amenities" style="display:flex; flex-wrap:wrap; gap:12px;"></div>
+                </div>
+                <button class="btn primary" id="wl-floor-add" style="margin-top:6px;" data-i18n="owner_floor_add"></button>
+                <div id="wl-floor-list" style="margin-top:18px; display:flex; flex-direction:column; gap:8px;"></div>
+              </div>
+              <div>
+                <div class="label" style="margin-bottom:8px;" data-i18n="owner_building_preview"></div>
+                <div class="wl-building" id="wl-bld-preview" style="max-width:280px;">
+                  <div class="wl-building-roof"></div>
+                  <div id="wl-bld-preview-floors"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="wl-step-3" class="wl-wizard-step" style="display:none;">
+            <h3 style="margin-bottom:14px;" data-i18n="owner_step_rooms_title"></h3>
+            <div class="tabs" id="wl-room-floor-tabs"></div>
+            <div id="wl-room-floor-panels"></div>
+          </div>
+
+          <div id="wl-step-4" class="wl-wizard-step" style="display:none;">
+            <h3 style="margin-bottom:14px;" data-i18n="owner_step_cameras_title"></h3>
+            <div class="tabs" id="wl-cam-floor-tabs"></div>
+            <div id="wl-cam-floor-panels"></div>
+          </div>
+
+          <div id="wl-step-done" class="wl-wizard-step" style="display:none; text-align:center; padding:40px 20px;">
+            <div class="badge-ico avatar" id="wl-done-icon" style="margin:0 auto 16px; background:linear-gradient(135deg, var(--primary), #8a5cf6);"></div>
+            <h3 style="font-size:16px; font-weight:800;" data-i18n="owner_wizard_done_title"></h3>
+            <p class="muted" style="margin-top:8px;" data-i18n="owner_wizard_done_sub"></p>
+            <button class="btn primary" id="wl-wizard-finish" style="margin-top:18px;" data-i18n="owner_wizard_back_to_list"></button>
+          </div>
+
+          <div id="wl-wizard-nav" style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border); display:flex; justify-content:space-between;">
+            <button class="btn" id="wl-wizard-prev" data-i18n="owner_wizard_prev"></button>
+            <button class="btn primary" id="wl-wizard-next"></button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="../mock-data.js"></script>
+<script src="../i18n.js"></script>
+<script src="../app.js"></script>
+<script src="business-app.js"></script>
+<script>
+wlRenderBusinessShell('building', 'owner_nav_building');
+wlInitModals();
+document.getElementById('wl-done-icon').innerHTML = wlIcon('check');
+
+/* --- Landing: buildings list --- */
+function renderBuildingsList() {
+  document.getElementById('wl-bld-list').innerHTML = WL_BUILDINGS.map(b => {
+    const roomCount = b.floors.reduce((s, f) => s + f.rooms.length, 0);
+    return `
+    <div class="card" style="cursor:pointer;" onclick="wlOpenBuildingWizard('${b.id}')">
+      <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px;">
+        <div>
+          <div style="font-size:14px; font-weight:800;">${b.name || '—'}</div>
+          <p class="muted" style="font-size:12px; margin-top:4px;">${b.address || ''}</p>
+        </div>
+        <div style="display:flex; gap:6px; flex-shrink:0;">
+          <button class="icon-btn" title="${wlT('action_edit')}" onclick="event.stopPropagation(); wlOpenBuildingInfoModal('${b.id}')">${wlIcon('edit')}</button>
+          <button class="icon-btn" title="${wlT('action_delete')}" onclick="event.stopPropagation(); wlDeleteBuilding('${b.id}')">${wlIcon('minus')}</button>
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
+        <span class="chip slate">${wlT('owner_stat_floors').replace('{n}', b.floors.length)}</span>
+        <span class="chip slate">${wlT('owner_stat_rooms').replace('{n}', roomCount)}</span>
+        <span class="chip slate">${wlT('owner_stat_cameras').replace('{n}', b.cameras.length)}</span>
+      </div>
+    </div>`;
+  }).join('') || `<p class="muted" style="font-size:12.5px;">—</p>`;
+}
+function wlDeleteBuilding(id) {
+  const idx = WL_BUILDINGS.findIndex(b => b.id === id);
+  if (idx > -1) WL_BUILDINGS.splice(idx, 1);
+  wlSaveBuildings();
+  renderBuildingsList();
+  wlToast("Bino o'chirildi.");
+}
+
+let wlEditingBuildingInfoId = null;
+function wlOpenBuildingInfoModal(id) {
+  const b = WL_BUILDINGS.find(x => x.id === id);
+  wlEditingBuildingInfoId = id;
+  document.getElementById('wl-bld-edit-name').value = b.name;
+  document.getElementById('wl-bld-edit-address').value = b.address;
+  wlOpenModal('wl-bld-info-modal');
+}
+document.getElementById('wl-bld-edit-save').onclick = (e) => {
+  const name = document.getElementById('wl-bld-edit-name').value.trim();
+  if (!name) { wlToast("Bino nomini kiriting."); return; }
+  wlBtnLoading(e.currentTarget, () => {
+    const b = WL_BUILDINGS.find(x => x.id === wlEditingBuildingInfoId);
+    b.name = name;
+    b.address = document.getElementById('wl-bld-edit-address').value.trim();
+    wlSaveBuildings();
+    renderBuildingsList();
+    wlCloseModal('wl-bld-info-modal');
+    wlToast("Bino ma'lumotlari yangilandi.");
+  });
+};
+
+renderBuildingsList();
+document.getElementById('wl-bld-add').onclick = () => wlOpenBuildingWizard(null);
+
+/* --- Wizard state + navigation --- */
+let wlWizardBuilding = null;
+let wlWizardStep = 1;
+let wlWizardIsNew = false;
+let wlActiveFloorTabRooms = null;
+let wlActiveFloorTabCams = null;
+
+function wlOpenBuildingWizard(buildingId) {
+  let building;
+  if (buildingId) {
+    building = WL_BUILDINGS.find(b => b.id === buildingId);
+    wlWizardIsNew = false;
+  } else {
+    building = { id: 'bld-' + Date.now(), name: '', address: '', floors: [], cameras: [] };
+    WL_BUILDINGS.push(building);
+    wlWizardIsNew = true;
+  }
+  wlWizardBuilding = building;
+  wlActiveFloorTabRooms = null;
+  wlActiveFloorTabCams = null;
+  document.getElementById('wl-bld-name').value = building.name;
+  document.getElementById('wl-bld-address').value = building.address;
+  document.getElementById('wl-bld-landing').style.display = 'none';
+  document.getElementById('wl-bld-wizard').style.display = 'block';
+  goToStep(1);
+}
+
+function goToStep(n) {
+  wlWizardStep = n;
+  ['1', '2', '3', '4', 'done'].forEach(s => {
+    document.getElementById('wl-step-' + s).style.display = (String(n) === s) ? 'block' : 'none';
+  });
+  const nav = document.getElementById('wl-wizard-nav');
+  nav.style.display = (n === 'done') ? 'none' : 'flex';
+  if (n !== 'done') {
+    document.getElementById('wl-wizard-prev').style.visibility = (n === 1) ? 'hidden' : 'visible';
+    document.getElementById('wl-wizard-next').textContent = (n === 4) ? wlT('owner_wizard_finish') : wlT('owner_wizard_next');
+  }
+  const numStep = (n === 'done') ? 4 : n;
+  const progress = document.getElementById('wl-wizard-progress');
+  progress.innerHTML = [1, 2, 3, 4].map(i => `<div class="seg ${i <= numStep ? 'done' : ''}" data-step="${i}" style="${!wlWizardIsNew ? 'cursor:pointer;' : ''}"></div>`).join('');
+  if (!wlWizardIsNew) {
+    progress.querySelectorAll('.seg').forEach(seg => { seg.onclick = () => goToStep(Number(seg.dataset.step)); });
+  }
+
+  if (n === 2) { renderFloorAmenityChecklist(); renderFloorList(); renderBuildingPreview(); }
+  if (n === 3) { renderRoomFloorTabs(); }
+  if (n === 4) { renderCamFloorTabs(); }
+}
+
+document.getElementById('wl-wizard-prev').onclick = () => { if (wlWizardStep > 1) goToStep(wlWizardStep - 1); };
+document.getElementById('wl-wizard-next').onclick = () => {
+  if (wlWizardStep === 1) {
+    const name = document.getElementById('wl-bld-name').value.trim();
+    if (!name) { wlToast("Bino nomini kiriting."); return; }
+    wlWizardBuilding.name = name;
+    wlWizardBuilding.address = document.getElementById('wl-bld-address').value.trim();
+    wlSaveBuildings();
+    renderBuildingsList();
+    goToStep(2);
+  } else if (wlWizardStep === 2) {
+    if (!wlWizardBuilding.floors.length) { wlToast("Kamida bitta qavat qo'shing."); return; }
+    goToStep(3);
+  } else if (wlWizardStep === 3) {
+    goToStep(4);
+  } else if (wlWizardStep === 4) {
+    goToStep('done');
+    wlConfettiBurst(document.getElementById('wl-done-icon'));
+  }
+};
+document.getElementById('wl-wizard-finish').onclick = () => {
+  document.getElementById('wl-bld-wizard').style.display = 'none';
+  document.getElementById('wl-bld-landing').style.display = 'block';
+  renderBuildingsList();
+};
+
+/* --- Step 2: floors + live preview --- */
+let wlFloorBathCount = 1;
+document.getElementById('wl-floor-bath-minus').onclick = () => { wlFloorBathCount = Math.max(0, wlFloorBathCount - 1); document.getElementById('wl-floor-bath-val').textContent = wlFloorBathCount; };
+document.getElementById('wl-floor-bath-plus').onclick = () => { wlFloorBathCount = Math.min(10, wlFloorBathCount + 1); document.getElementById('wl-floor-bath-val').textContent = wlFloorBathCount; };
+
+function renderFloorAmenityChecklist() {
+  document.getElementById('wl-floor-amenities').innerHTML = WL_FLOOR_AMENITIES.map(a => `
+    <label class="wl-perm-check"><input type="checkbox" value="${a}"> ${wlT('owner_amenity_' + a)}</label>
+  `).join('');
+}
+
+document.getElementById('wl-floor-add').onclick = () => {
+  const name = document.getElementById('wl-floor-name').value.trim();
+  if (!name) { wlToast("Qavat nomini kiriting."); return; }
+  const level = document.getElementById('wl-floor-level').value.trim();
+  const amenities = [...document.querySelectorAll('#wl-floor-amenities input:checked')].map(cb => cb.value);
+  wlWizardBuilding.floors.push({ id: 'fl-' + Date.now(), name, level, bathroomCount: wlFloorBathCount, amenities, rooms: [] });
+  document.getElementById('wl-floor-name').value = '';
+  document.getElementById('wl-floor-level').value = '';
+  wlFloorBathCount = 1;
+  document.getElementById('wl-floor-bath-val').textContent = '1';
+  wlSaveBuildings();
+  renderFloorAmenityChecklist();
+  renderFloorList();
+  renderBuildingPreview();
+  renderBuildingsList();
+  wlToast("Qavat qo'shildi.");
+};
+
+function renderFloorList() {
+  document.getElementById('wl-floor-list').innerHTML = wlWizardBuilding.floors.map(fl => `
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 12px; background:var(--surface-2); border-radius:var(--radius-sm);">
+      <div>
+        <div style="font-size:12.5px; font-weight:700;">${fl.name}${fl.level ? ` <span class="muted" style="font-weight:600;">— ${fl.level}</span>` : ''}</div>
+        <div class="muted" style="font-size:10.5px; margin-top:2px;">${fl.bathroomCount} hojatxona${fl.amenities.length ? ' · ' + fl.amenities.map(a => wlT('owner_amenity_' + a)).join(', ') : ''}</div>
+      </div>
+      <button class="icon-btn" title="${wlT('action_delete')}" onclick="wlDeleteFloor('${fl.id}')">${wlIcon('minus')}</button>
+    </div>
+  `).join('') || `<p class="muted" style="font-size:12px;">—</p>`;
+}
+
+function wlDeleteFloor(id) {
+  wlWizardBuilding.floors = wlWizardBuilding.floors.filter(f => f.id !== id);
+  wlWizardBuilding.cameras = wlWizardBuilding.cameras.filter(c => c.floorId !== id);
+  wlSaveBuildings();
+  renderFloorList();
+  renderBuildingPreview();
+  renderBuildingsList();
+  wlToast("Qavat o'chirildi.");
+}
+
+function renderBuildingPreview() {
+  const floors = [...wlWizardBuilding.floors].reverse();
+  document.getElementById('wl-bld-preview-floors').innerHTML = floors.map((fl, i) => `
+    <div class="wl-floor ${i === 0 ? 'wl-floor-grow-anim' : ''}" style="padding:10px 14px;">
+      <div class="wl-floor-name" style="font-size:12px;">${fl.name}</div>
+      ${fl.level ? `<div class="muted" style="font-size:10px;">${fl.level}</div>` : ''}
+    </div>
+  `).join('') || `<div class="wl-floor"><p class="muted" style="font-size:11px;">—</p></div>`;
+}
+
+/* --- Step 3: rooms --- */
+function renderRoomFloorTabs() {
+  const floors = wlWizardBuilding.floors;
+  if (!wlActiveFloorTabRooms || !floors.find(f => f.id === wlActiveFloorTabRooms)) {
+    wlActiveFloorTabRooms = floors[0] ? floors[0].id : null;
+  }
+  document.getElementById('wl-room-floor-tabs').innerHTML = floors.map(fl => `
+    <button class="tab-btn ${fl.id === wlActiveFloorTabRooms ? 'active' : ''}" data-floor="${fl.id}">${fl.name}</button>
+  `).join('');
+  document.querySelectorAll('#wl-room-floor-tabs .tab-btn').forEach(b => {
+    b.onclick = () => { wlActiveFloorTabRooms = b.dataset.floor; renderRoomFloorTabs(); };
+  });
+  renderRoomPanel();
+}
+
+function renderRoomPanel() {
+  const floor = wlWizardBuilding.floors.find(f => f.id === wlActiveFloorTabRooms);
+  const panel = document.getElementById('wl-room-floor-panels');
+  if (!floor) { panel.innerHTML = ''; return; }
+  const WL_WEEKDAYS = [['mon', 'Du'], ['tue', 'Se'], ['wed', 'Chor'], ['thu', 'Pay'], ['fri', 'Ju'], ['sat', 'Sha'], ['sun', 'Ya']];
+  const WL_DEFAULT_WORKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri'];
+  panel.innerHTML = `
+    <div class="field"><label data-i18n="owner_room_field_name"></label><input id="wl-room-name" placeholder="Masalan: Manhattan"></div>
+    <div class="field">
+      <label data-i18n="owner_room_field_capacity"></label>
+      <div class="wl-stepper"><button type="button" id="wl-room-cap-minus">−</button><span class="val" id="wl-room-cap-val">4</span><button type="button" id="wl-room-cap-plus">+</button></div>
+    </div>
+    <div class="grid cols-2">
+      <div class="field"><label data-i18n="owner_room_field_hours_start"></label><input type="time" id="wl-room-hours-start" value="09:00"></div>
+      <div class="field"><label data-i18n="owner_room_field_hours_end"></label><input type="time" id="wl-room-hours-end" value="19:00"></div>
+    </div>
+    <div class="field">
+      <label data-i18n="owner_room_field_workdays"></label>
+      <div id="wl-room-workdays" style="display:flex; flex-wrap:wrap; gap:10px;"></div>
+    </div>
+    <button class="btn primary" id="wl-room-add" data-i18n="owner_room_add"></button>
+    <div id="wl-room-list" style="margin-top:16px; display:flex; flex-direction:column; gap:8px;"></div>
+  `;
+  wlApplyI18n();
+  document.getElementById('wl-room-workdays').innerHTML = WL_WEEKDAYS.map(([k, l]) => `
+    <label class="wl-perm-check"><input type="checkbox" value="${k}" ${WL_DEFAULT_WORKDAYS.includes(k) ? 'checked' : ''}> ${l}</label>
+  `).join('');
+  let cap = 4;
+  document.getElementById('wl-room-cap-minus').onclick = () => { cap = Math.max(1, cap - 1); document.getElementById('wl-room-cap-val').textContent = cap; };
+  document.getElementById('wl-room-cap-plus').onclick = () => { cap = Math.min(50, cap + 1); document.getElementById('wl-room-cap-val').textContent = cap; };
+  document.getElementById('wl-room-add').onclick = () => {
+    const name = document.getElementById('wl-room-name').value.trim();
+    if (!name) { wlToast("Xona nomini kiriting."); return; }
+    const hoursStart = document.getElementById('wl-room-hours-start').value || '09:00';
+    const hoursEnd = document.getElementById('wl-room-hours-end').value || '19:00';
+    const workDays = [...document.querySelectorAll('#wl-room-workdays input:checked')].map(cb => cb.value);
+    floor.rooms.push({ id: 'rm-' + Date.now(), name, cap, status: 'active', hoursStart, hoursEnd, workDays });
+    document.getElementById('wl-room-name').value = '';
+    cap = 4;
+    document.getElementById('wl-room-cap-val').textContent = '4';
+    document.getElementById('wl-room-hours-start').value = '09:00';
+    document.getElementById('wl-room-hours-end').value = '19:00';
+    document.querySelectorAll('#wl-room-workdays input').forEach(cb => { cb.checked = WL_DEFAULT_WORKDAYS.includes(cb.value); });
+    wlSaveBuildings();
+    renderRoomListFor(floor);
+    renderBuildingsList();
+    wlToast("Xona qo'shildi.");
+  };
+  renderRoomListFor(floor);
+}
+
+function renderRoomListFor(floor) {
+  const wlDayLabel = { mon: 'Du', tue: 'Se', wed: 'Chor', thu: 'Pay', fri: 'Ju', sat: 'Sha', sun: 'Ya' };
+  document.getElementById('wl-room-list').innerHTML = floor.rooms.map(r => `
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 12px; background:var(--surface-2); border-radius:var(--radius-sm); flex-wrap:wrap;">
+      <div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="font-size:12.5px; font-weight:700;">${r.name}</span>
+          <span class="muted" style="font-size:11px;">${r.cap} kishi &middot; ${r.hoursStart}–${r.hoursEnd}</span>
+        </div>
+        <div class="muted" style="font-size:10.5px; margin-top:3px;">${r.workDays.map(d => wlDayLabel[d]).join(', ')}</div>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <div class="segmented">
+          <button class="${r.status === 'active' ? 'active' : ''}" onclick="wlSetRoomStatus('${floor.id}','${r.id}','active')">${wlT('owner_room_status_active')}</button>
+          <button class="danger ${r.status === 'inactive' ? 'active' : ''}" onclick="wlSetRoomStatus('${floor.id}','${r.id}','inactive')">${wlT('owner_room_status_inactive')}</button>
+        </div>
+        <button class="icon-btn" title="${wlT('action_delete')}" onclick="wlDeleteRoom('${floor.id}','${r.id}')">${wlIcon('minus')}</button>
+      </div>
+    </div>
+  `).join('') || `<p class="muted" style="font-size:12px;">—</p>`;
+}
+
+function wlSetRoomStatus(floorId, roomId, status) {
+  const floor = wlWizardBuilding.floors.find(f => f.id === floorId);
+  const room = floor.rooms.find(r => r.id === roomId);
+  room.status = status;
+  wlSaveBuildings();
+  renderRoomListFor(floor);
+}
+function wlDeleteRoom(floorId, roomId) {
+  const floor = wlWizardBuilding.floors.find(f => f.id === floorId);
+  floor.rooms = floor.rooms.filter(r => r.id !== roomId);
+  wlWizardBuilding.cameras = wlWizardBuilding.cameras.filter(c => c.roomId !== roomId);
+  wlSaveBuildings();
+  renderRoomListFor(floor);
+  renderBuildingsList();
+  wlToast("Xona o'chirildi.");
+}
+
+/* --- Step 4: cameras --- */
+function renderCamFloorTabs() {
+  const floors = wlWizardBuilding.floors;
+  if (!wlActiveFloorTabCams || !floors.find(f => f.id === wlActiveFloorTabCams)) {
+    wlActiveFloorTabCams = floors[0] ? floors[0].id : null;
+  }
+  document.getElementById('wl-cam-floor-tabs').innerHTML = floors.map(fl => `
+    <button class="tab-btn ${fl.id === wlActiveFloorTabCams ? 'active' : ''}" data-floor="${fl.id}">${fl.name}</button>
+  `).join('');
+  document.querySelectorAll('#wl-cam-floor-tabs .tab-btn').forEach(b => {
+    b.onclick = () => { wlActiveFloorTabCams = b.dataset.floor; renderCamFloorTabs(); };
+  });
+  renderCamPanel();
+}
+
+function renderCamPanel() {
+  const floor = wlWizardBuilding.floors.find(f => f.id === wlActiveFloorTabCams);
+  const panel = document.getElementById('wl-cam-floor-panels');
+  if (!floor) { panel.innerHTML = ''; return; }
+  const tiles = [{ id: null, name: wlT('owner_camera_common_area') }, ...floor.rooms];
+  panel.innerHTML = `<div class="grid cols-4" id="wl-cam-tiles" style="margin-bottom:18px;"></div><div id="wl-cam-form"></div>`;
+  document.getElementById('wl-cam-tiles').innerHTML = tiles.map(t => {
+    const tileKey = t.id || 'common';
+    const existing = wlWizardBuilding.cameras.filter(c => c.floorId === floor.id && c.roomId === t.id);
+    return `
+    <div class="badge-tile" id="wl-cam-tile-${tileKey}" onclick="wlSelectCamTile('${floor.id}','${t.id || ''}')">
+      <div class="badge-ico avatar" style="background:linear-gradient(135deg, var(--primary), #8a5cf6);">${wlIcon('camera')}</div>
+      <div class="bname">${t.name}</div>
+      <div class="bcount">${existing.length ? existing.length + ' kamera' : '—'}</div>
+    </div>`;
+  }).join('');
+}
+
+function wlSelectCamTile(floorId, roomId) {
+  const rid = roomId || null;
+  document.getElementById('wl-cam-form').innerHTML = `
+    <div class="card" style="background:var(--surface-2);">
+      <div class="field"><label data-i18n="owner_camera_field_name"></label><input id="wl-cam-name" placeholder="Masalan: Kirish eshigi"></div>
+      <div class="grid cols-2">
+        <div class="field"><label data-i18n="owner_camera_field_manufacturer"></label>
+          <select id="wl-cam-manufacturer">
+            <option>Hikvision</option><option>Dahua</option><option>Axis</option><option>Uniview</option><option value="other" data-i18n="owner_camera_manufacturer_other"></option>
+          </select>
+        </div>
+        <div class="field"><label data-i18n="owner_camera_field_address"></label><input id="wl-cam-address" placeholder="192.168.1.50"></div>
+      </div>
+      <button class="btn primary" id="wl-cam-connect" data-i18n="owner_camera_connect"></button>
+    </div>
+  `;
+  wlApplyI18n();
+  document.getElementById('wl-cam-connect').onclick = (e) => {
+    const name = document.getElementById('wl-cam-name').value.trim();
+    if (!name) { wlToast("Kamera nomini kiriting."); return; }
+    const manufacturer = document.getElementById('wl-cam-manufacturer').value;
+    const address = document.getElementById('wl-cam-address').value.trim();
+    wlBtnLoading(e.currentTarget, () => {
+      wlWizardBuilding.cameras.push({ id: 'cam-' + Date.now(), name, floorId, roomId: rid, manufacturer, address, status: 'online' });
+      wlSaveBuildings();
+      wlToast("Kamera ulandi va ishlay boshladi.");
+      const tileEl = document.getElementById('wl-cam-tile-' + (rid || 'common'));
+      if (tileEl) wlConfettiBurst(tileEl);
+      renderCamPanel();
+      renderBuildingsList();
+    }, 600);
+  };
+}
+
+wlApplyI18n();
+</script>
+</body>
+</html>

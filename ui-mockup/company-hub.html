@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — Company Hub</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <h1 data-i18n="hub_title"></h1>
+        <p data-i18n="hub_sub"></p>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-head"><h3 data-i18n="hub_core_systems"></h3></div>
+        <div class="grid cols-4" id="wl-hub-core"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3 data-i18n="hub_confluence_links"></h3>
+          <button class="btn sm primary" id="wl-hub-add" data-i18n="hub_add_link"></button>
+        </div>
+        <div id="wl-hub-links" style="display:flex; flex-direction:column; gap:0;"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-hub-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 data-i18n="hub_add_link"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label>Nomi</label><input id="wl-hub-name" placeholder="Masalan: Frontend kod-review qoidalari"></div>
+      <div class="field"><label>Havola (URL)</label><input id="wl-hub-url" placeholder="https://confluence.webase.uz/..."></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-hub-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlRenderShell('hub', 'nav_hub');
+wlInitModals();
+
+document.getElementById('wl-hub-core').innerHTML = WL_HUB_CORE.map(c => `
+  <a class="card" style="text-align:center; text-decoration:none;" href="${c.url}" target="_blank" rel="noopener">
+    <div class="badge-ico avatar" style="margin:0 auto 10px; background:linear-gradient(135deg, var(--primary), #8a5cf6);">${wlIcon(c.icon)}</div>
+    <div style="font-size:13px; font-weight:700;">${c.name}</div>
+    <div class="muted" style="font-size:10.5px; margin-top:4px; word-break:break-all;">${c.url.replace('https://', '')}</div>
+  </a>
+`).join('');
+
+function renderHubLinks() {
+  document.getElementById('wl-hub-links').innerHTML = WL_HUB_LINKS.map((l, i) => `
+    <a href="${l.url}" target="_blank" rel="noopener" style="display:flex; align-items:center; gap:12px; padding:12px 0; ${i > 0 ? 'border-top:1px solid var(--border);' : ''} text-decoration:none;">
+      <div style="width:32px; height:32px; border-radius:8px; background:var(--slate-50); display:grid; place-items:center; color:var(--text-2); flex-shrink:0;">${wlIcon('cert', 'ico-sm')}</div>
+      <div style="flex:1;">
+        <div style="font-size:13px; font-weight:700;">${l.name}</div>
+        <div class="muted" style="font-size:11px;">${l.url.replace('https://', '')}</div>
+      </div>
+    </a>
+  `).join('');
+}
+renderHubLinks();
+
+document.getElementById('wl-hub-add').onclick = () => wlOpenModal('wl-hub-modal');
+document.getElementById('wl-hub-save').onclick = () => {
+  const name = document.getElementById('wl-hub-name').value.trim();
+  const url = document.getElementById('wl-hub-url').value.trim();
+  if (!name || !url) { wlToast("Nomi va havolani to'ldiring."); return; }
+  WL_HUB_LINKS.unshift({ id: 'hl-' + Date.now(), name, url });
+  renderHubLinks();
+  document.getElementById('wl-hub-name').value = '';
+  document.getElementById('wl-hub-url').value = '';
+  wlCloseModal('wl-hub-modal');
+  wlToast("Havola qo'shildi.");
+};
+
+wlApplyI18n();
+</script>
+</body>
+</html>

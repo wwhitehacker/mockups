@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass Owner — Subscription rejalar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <h1 data-i18n="saas_nav_plans"></h1>
+        <p data-i18n="saas_card_plans_desc"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3 data-i18n="saas_plans_list_title"></h3>
+          <button class="btn sm primary" id="wl-plan-add" data-i18n="saas_plan_add"></button>
+        </div>
+        <div class="grid cols-3" id="wl-plans-list"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-plan-modal">
+  <div class="modal" style="max-width:760px;">
+    <div class="modal-head"><h3 id="wl-plan-modal-title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label data-i18n="saas_plan_field_name"></label><input id="wl-plan-name" placeholder="Masalan: Pro"></div>
+      <div class="grid cols-2">
+        <div class="field"><label data-i18n="saas_plan_field_price"></label><input type="number" min="0" id="wl-plan-price" value="0"></div>
+        <div class="field">
+          <label data-i18n="saas_plan_field_period"></label>
+          <select id="wl-plan-period">
+            <option value="weekly" data-i18n="saas_period_weekly"></option>
+            <option value="monthly" data-i18n="saas_period_monthly" selected></option>
+            <option value="yearly" data-i18n="saas_period_yearly"></option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:6px;">
+        <label data-i18n="saas_plan_field_business_modules"></label>
+        <div id="wl-plan-business-modules" style="display:flex; flex-direction:column; gap:6px;"></div>
+      </div>
+
+      <div class="field" style="margin-top:6px;">
+        <label data-i18n="saas_plan_field_main_modules"></label>
+        <p class="muted" style="font-size:11.5px; margin:-2px 0 8px; line-height:1.4;" data-i18n="saas_plan_field_main_modules_hint"></p>
+        <div id="wl-plan-main-modules"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-plan-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<script src="../mock-data.js"></script>
+<script src="../i18n.js"></script>
+<script src="../app.js"></script>
+<script src="owner-app.js"></script>
+<script>
+wlRenderOwnerShell('plans', 'saas_nav_plans');
+wlInitModals();
+
+/* Business-side checkboxes: flat list, only 8 possible keys — labels reuse
+   the SAME i18n keys business-app.js's own nav already uses (owner_nav_*),
+   so a section renamed there never drifts out of sync here. */
+function wlPlanBusinessLabel(key) { return wlT('owner_nav_' + key.replace(/-/g, '_')); }
+
+function renderPlanBusinessCheckboxes(selectedKeys) {
+  const sel = selectedKeys || [];
+  document.getElementById('wl-plan-business-modules').innerHTML = WL_BUSINESS_NAV_KEYS.map(key => `
+    <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
+      <input type="checkbox" value="${key}" ${sel.includes(key) ? 'checked' : ''}>
+      ${wlPlanBusinessLabel(key)}
+    </label>
+  `).join('');
+}
+
+/* Main-Compass checkboxes: grouped by WL_NAV section (app.js) so this reads
+   exactly like the sidebar it's gating — same accordion convention as
+   business/roles.html's position editor. */
+function renderPlanMainCheckboxes(selectedKeys) {
+  const sel = selectedKeys || [];
+  document.getElementById('wl-plan-main-modules').innerHTML = WL_NAV.map(sec => {
+    const items = sec.items.filter(it => it.key !== 'home');
+    if (!items.length) return '';
+    return `
+    <details class="wl-perm-group">
+      <summary>${wlT(sec.section)}</summary>
+      <div style="display:flex; flex-direction:column; gap:6px; padding:8px 2px;">
+        ${items.map(it => `
+          <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
+            <input type="checkbox" value="${it.key}" ${sel.includes(it.key) ? 'checked' : ''}>
+            ${wlT(it.label)}
+          </label>
+        `).join('')}
+      </div>
+    </details>`;
+  }).join('');
+}
+
+function wlPlanOrgCount(planId) { return WL_ORGANIZATIONS.filter(o => o.planId === planId).length; }
+function wlPlanPriceLabel(plan) { return `${plan.price.toLocaleString('uz-UZ')} so'm`; }
+function wlPlanFeatureBarHtml(label, count, total) {
+  const pct = total > 0 ? Math.round(count / total * 100) : 0;
+  return `
+    <div class="wl-plan-feature">
+      <span class="wl-plan-feature-label">${label}</span>
+      <div class="wl-plan-feature-track"><div class="wl-plan-feature-fill" style="width:${pct}%"></div></div>
+      <span class="wl-plan-feature-val">${count}/${total}</span>
+    </div>`;
+}
+
+function renderPlans() {
+  document.getElementById('wl-plans-list').innerHTML = WL_SUBSCRIPTION_PLANS.map(p => `
+    <div class="card wl-plan-card">
+      <div class="wl-owner-card-controls">
+        <button class="icon-btn" title="${wlT('action_edit')}" onclick="wlOpenPlanModal('${p.id}')">${wlIcon('edit')}</button>
+        <button class="icon-btn" title="${wlT('action_delete')}" onclick="wlDeletePlan('${p.id}')">${wlIcon('minus')}</button>
+      </div>
+      <div style="font-size:14.5px; font-weight:800; padding-right:56px;">${p.name}</div>
+      <div class="wl-plan-card-price">${wlPlanPriceLabel(p)}<span class="per">/ ${wlT('saas_period_' + p.period).toLowerCase()}</span></div>
+
+      ${wlPlanFeatureBarHtml('Compass', p.mainModules.length, WL_MAIN_NAV_KEYS.length)}
+      ${wlPlanFeatureBarHtml('Business', p.businessModules.length, WL_BUSINESS_NAV_KEYS.length)}
+
+      <div class="wl-plan-card-footer">
+        <span class="chip slate">${wlT('saas_plan_orgs_count').replace('{n}', wlPlanOrgCount(p.id))}</span>
+      </div>
+    </div>
+  `).join('');
+}
+renderPlans();
+
+let wlEditingPlanId = null;
+function wlOpenPlanModal(planId) {
+  const plan = planId ? wlPlan(planId) : null;
+  wlEditingPlanId = plan ? plan.id : null;
+  document.getElementById('wl-plan-modal-title').textContent = plan ? plan.name : wlT('saas_plan_add');
+  document.getElementById('wl-plan-name').value = plan ? plan.name : '';
+  document.getElementById('wl-plan-price').value = plan ? plan.price : 0;
+  document.getElementById('wl-plan-period').value = plan ? plan.period : 'monthly';
+  renderPlanBusinessCheckboxes(plan ? plan.businessModules : []);
+  renderPlanMainCheckboxes(plan ? plan.mainModules : []);
+  wlOpenModal('wl-plan-modal');
+}
+document.getElementById('wl-plan-add').onclick = () => wlOpenPlanModal(null);
+
+document.getElementById('wl-plan-save').onclick = (e) => {
+  const name = document.getElementById('wl-plan-name').value.trim();
+  if (!name) { wlToast("Reja nomini kiriting."); return; }
+  const price = Math.max(0, parseInt(document.getElementById('wl-plan-price').value, 10) || 0);
+  const period = document.getElementById('wl-plan-period').value;
+  const businessModules = [...document.querySelectorAll('#wl-plan-business-modules input:checked')].map(cb => cb.value);
+  const mainModules = [...document.querySelectorAll('#wl-plan-main-modules input:checked')].map(cb => cb.value);
+  wlBtnLoading(e.currentTarget, () => {
+    if (wlEditingPlanId) {
+      const plan = wlPlan(wlEditingPlanId);
+      plan.name = name; plan.price = price; plan.period = period; plan.businessModules = businessModules; plan.mainModules = mainModules;
+      wlToast(wlT('saas_plan_saved'));
+    } else {
+      WL_SUBSCRIPTION_PLANS.push({ id: 'plan-' + Date.now(), name, price, period, businessModules, mainModules });
+      wlToast(wlT('saas_plan_created'));
+    }
+    wlSaveSubscriptionPlans();
+    renderPlans();
+    wlCloseModal('wl-plan-modal');
+  });
+};
+
+function wlDeletePlan(id) {
+  if (wlPlanOrgCount(id) > 0) { wlToast(wlT('saas_plan_delete_in_use')); return; }
+  const idx = WL_SUBSCRIPTION_PLANS.findIndex(p => p.id === id);
+  if (idx > -1) WL_SUBSCRIPTION_PLANS.splice(idx, 1);
+  wlSaveSubscriptionPlans();
+  renderPlans();
+  wlToast(wlT('saas_plan_deleted'));
+}
+
+wlApplyI18n();
+</script>
+</body>
+</html>

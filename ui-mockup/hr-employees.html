@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — Xodimlar (HR)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head" style="display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h1 data-i18n="hr_employees_title"></h1>
+          <p data-i18n="hr_employees_sub"></p>
+        </div>
+        <div style="display:flex; gap:10px;">
+          <button class="btn sm" id="wl-dir-excel-open"></button>
+          <button class="btn primary" id="wl-add-emp" data-i18n="add_employee"></button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="overflow-x:auto;">
+          <table class="wl-table">
+            <thead>
+              <tr>
+                <th data-i18n="hr_emp_col_employee"></th>
+                <th data-i18n="hr_emp_col_position"></th>
+                <th data-i18n="hr_emp_col_dept"></th>
+                <th data-i18n="hr_emp_col_manager"></th>
+                <th data-i18n="hr_emp_col_hiredate"></th>
+                <th data-i18n="hr_emp_col_profile"></th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="wl-emp-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Yaratishda FAQAT minimal maydonlar (ism, familiya, otchestvo, login,
+     parol, lavozim) MAJBURIY — qolganini xodim (yoki HR keyinroq
+     "Tahrirlash" orqali) bosqichma-bosqich wizard'da to'ldiradi. Email
+     bu yerda IXTIYORIY (2026-08-10, davomi #32) — ko'pincha xodimning
+     o'zi keyinroq "Aloqa ma'lumotlari" bosqichida kiritadi, lekin agar
+     HR oldindan bilsa shu yerda ham kiritib qo'yishi mumkin. -->
+<div class="modal-overlay" id="wl-emp-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 data-i18n="add_employee"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="grid cols-2">
+        <div class="field" style="margin:0;"><label data-i18n="hr_emp_field_firstname"></label><input id="wl-emp-firstname"></div>
+        <div class="field" style="margin:0;"><label data-i18n="hr_emp_field_lastname"></label><input id="wl-emp-lastname"></div>
+      </div>
+      <div class="field"><label data-i18n="profile_field_patronymic"></label><input id="wl-emp-patronymic"></div>
+      <div class="field"><label data-i18n="profile_field_position"></label>
+        <select id="wl-emp-position"></select>
+      </div>
+      <div class="grid cols-2">
+        <div class="field" style="margin:0;"><label data-i18n="hr_emp_field_login"></label><input id="wl-emp-login" placeholder="ism.familiya"></div>
+        <div class="field" style="margin:0;"><label data-i18n="hr_emp_field_password"></label><input id="wl-emp-password" type="text" placeholder="••••••••"></div>
+      </div>
+      <div class="field"><label data-i18n="hr_emp_field_email"></label><input id="wl-emp-email" type="email" placeholder="ism.familiya@company.uz"></div>
+      <div class="locked-note" id="wl-emp-note"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-emp-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Tahrirlash — to'liq profil wizard'i (app.js, wlInitProfileWizard) —
+     xuddi xodimning o'z Account sahifasidagidek, faqat HR uchun (istalgan
+     xodimni tahrirlay oladi). -->
+<div class="modal-overlay" id="wl-emp-edit-modal">
+  <div class="modal" style="max-width:760px;">
+    <div class="modal-head">
+      <div>
+        <h3 id="wl-emp-edit-title"></h3>
+        <p class="muted" style="font-size:11px; margin-top:2px;" id="wl-emp-edit-pct"></p>
+      </div>
+      <button class="modal-close">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div id="wl-emp-edit-wizard"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn primary" data-modal-cancel data-i18n="hr_process_close"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Excel orqali ko'p hodim qo'shish — Employees (directory.html)dan shu HR
+     panelga ko'chirildi (2026-08-10, davomi #25): bulk-import haqiqiy admin
+     harakati bo'lgani uchun umumiy Xodimlar sahifasidan ko'ra HR panel'ga
+     mosroq joy. Kelajakda haqiqiy ko'p-xodimli import (bitta faylda bir
+     nechta qator) qo'shiladi — hozircha mockup, boshqa "Excel yuklash"
+     oynalari bilan bir xil naqsh. -->
+<div class="modal-overlay" id="wl-dir-excel-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 data-i18n="dir_excel_title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <p class="muted" style="font-size:11.5px; margin-bottom:12px;" data-i18n="dir_excel_hint"></p>
+      <div class="file-drop-row" id="wl-dir-excel-drop">
+        <div style="width:40px; height:40px; border-radius:10px; background:var(--green-50); color:var(--green); display:grid; place-items:center; flex-shrink:0;" id="wl-dir-excel-ico"></div>
+        <div style="flex:1;">
+          <div style="font-size:13px; font-weight:700;" id="wl-dir-excel-drop-title" data-i18n="dir_excel_drop_title"></div>
+          <div class="muted" style="font-size:11.5px;" data-i18n="dir_excel_drop_desc"></div>
+        </div>
+      </div>
+      <input type="file" id="wl-dir-excel-input" accept=".xlsx,.xls,.csv" style="display:none;">
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-dir-excel-upload" data-i18n="dir_excel_upload"></button>
+    </div>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlRenderShell('hr-employees', 'nav_hr_employees');
+wlInitModals();
+wlInitTabs();
+document.getElementById('wl-dir-excel-open').innerHTML = `${wlIcon('upload')} <span data-i18n="dir_excel_btn"></span>`;
+
+function renderEmployees() {
+  document.getElementById('wl-emp-tbody').innerHTML = WL_EMPLOYEES.map(e => {
+    const mgr = e.manager ? wlEmployee(e.manager) : null;
+    const pct = wlProfileCompletionPct(e);
+    const ok = pct >= WL_PROFILE_THRESHOLD.pct;
+    return `
+    <tr>
+      <td><div style="display:flex; align-items:center; gap:10px;">${wlAvatar(e, 28)}<span style="font-weight:700;">${e.name}</span></div></td>
+      <td>${wlRoleOf(e)}</td>
+      <td>${e.dept || '—'}</td>
+      <td>${mgr ? mgr.name : '—'}</td>
+      <td class="muted" style="white-space:nowrap;">${wlFmtDate(e.hireDate)}</td>
+      <td>
+        <div style="display:flex; align-items:center; gap:8px; min-width:120px;">
+          <div class="bar-track" style="width:70px; flex-shrink:0;"><div class="bar-fill" style="width:${pct}%; background:${ok ? 'var(--green)' : 'var(--amber)'};"></div></div>
+          <span class="chip ${ok ? 'green' : 'amber'}" style="font-size:10px;">${pct}%</span>
+        </div>
+      </td>
+      <td><button class="btn sm" onclick="wlOpenEmpEdit('${e.id}')" data-i18n="action_edit"></button></td>
+    </tr>`;
+  }).join('');
+  wlApplyI18n(document.getElementById('wl-emp-tbody'));
+}
+renderEmployees();
+document.getElementById('wl-emp-note').innerHTML = `${wlIcon('lock')} <span data-i18n="hr_emp_minimal_hint"></span>`;
+wlApplyI18n(document.getElementById('wl-emp-note'));
+
+/* ============================================================
+   Excel orqali ko'p hodimni bir yo'lda qo'shish (mockup — real fayl
+   o'qilmaydi, boshqa "Excel yuklash" oynalari bilan bir xil naqsh:
+   fayl tanlansa, "muvaffaqiyatli import" simulyatsiya qilinadi va
+   bir nechta namunaviy yozuv ro'yxatga qo'shiladi. Sahifa xotirasida
+   — qayta yuklansa yo'qoladi, boshqa "add" amallari bilan bir xil
+   cheklov, backend yo'q.)
+   ============================================================ */
+document.getElementById('wl-dir-excel-ico').innerHTML = wlIcon('upload');
+let wlDirExcelFile = null;
+wlSetupFileZone(
+  document.getElementById('wl-dir-excel-drop'),
+  document.getElementById('wl-dir-excel-input'),
+  (file) => {
+    wlDirExcelFile = file;
+    document.getElementById('wl-dir-excel-drop-title').textContent = file.name;
+    document.getElementById('wl-dir-excel-drop').classList.add('has-file');
+  }
+);
+document.getElementById('wl-dir-excel-open').onclick = () => wlOpenModal('wl-dir-excel-modal');
+
+const WL_DIR_IMPORT_NAMES = [
+  { name: "Diyor Rahmonov", role: 'Backend dasturchi', dept: 'Backend', pal: 'pal-3' },
+  { name: 'Zarina Yusupova', role: 'Frontend dasturchi', dept: 'Frontend', pal: 'pal-5' },
+  { name: "Sherzod Aliyev", role: 'QA Muhandis', dept: 'Backend', pal: 'pal-2' },
+];
+document.getElementById('wl-dir-excel-upload').onclick = (e) => {
+  if (!wlDirExcelFile) { wlToast("Avval faylni tanlang."); return; }
+  wlBtnLoading(e.currentTarget, () => {
+    WL_DIR_IMPORT_NAMES.forEach((p, i) => {
+      const id = 'u-import-' + Date.now() + '-' + i;
+      WL_EMPLOYEES.push({
+        id, name: p.name, initials: p.name.split(' ').map(w => w[0]).join(''), pal: p.pal,
+        role: p.role, roleRu: p.role, dept: p.dept, tenure: '0 yil 0 oy', manager: 'u-em',
+        projects: [], photo: null, hireDate: new Date().toISOString().slice(0, 10),
+        techStack: [], interests: [], probation: true,
+      });
+    });
+    wlCloseModal('wl-dir-excel-modal');
+    wlDirExcelFile = null;
+    document.getElementById('wl-dir-excel-drop').classList.remove('has-file');
+    document.getElementById('wl-dir-excel-drop-title').textContent = wlT('dir_excel_drop_title');
+    renderEmployees();
+    wlToast(`${WL_DIR_IMPORT_NAMES.length} ta hodim qo'shildi.`);
+  });
+};
+
+document.getElementById('wl-emp-position').innerHTML = WL_POSITIONS.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+
+document.getElementById('wl-add-emp').onclick = () => wlOpenModal('wl-emp-modal');
+
+document.getElementById('wl-emp-save').onclick = () => {
+  const firstName = document.getElementById('wl-emp-firstname').value.trim();
+  const lastName = document.getElementById('wl-emp-lastname').value.trim();
+  const patronymic = document.getElementById('wl-emp-patronymic').value.trim();
+  const positionId = document.getElementById('wl-emp-position').value;
+  const login = document.getElementById('wl-emp-login').value.trim();
+  const password = document.getElementById('wl-emp-password').value;
+  const email = document.getElementById('wl-emp-email').value.trim();
+  if (!firstName || !lastName || !login || !password) { wlToast(wlT('hr_emp_err_required')); return; }
+  const position = WL_POSITIONS.find(p => p.id === positionId);
+  const name = `${firstName} ${lastName}`;
+  const initials = (firstName[0] + lastName[0]).toUpperCase();
+  const emp = {
+    id: 'u-' + Date.now(), name, initials, pal: 'pal-3',
+    role: position ? position.name : '', roleRu: position ? position.name : '', roleEn: position ? position.name : '',
+    dept: '', tenure: '0 oy', manager: null, projects: [], photo: null,
+    positionId: positionId || null, roleId: 'role-employee', hireDate: wlDateStr(new Date()),
+    techStack: [], interests: [], probation: true,
+    patronymic, login, password, email: email || '',
+  };
+  WL_EMPLOYEES.push(emp);
+  wlSaveEmployees();
+  renderEmployees();
+  wlCloseModal('wl-emp-modal');
+  wlToast(wlT('hr_emp_created_toast').replace('{name}', name));
+  ['wl-emp-firstname', 'wl-emp-lastname', 'wl-emp-patronymic', 'wl-emp-login', 'wl-emp-password', 'wl-emp-email'].forEach(id => document.getElementById(id).value = '');
+};
+
+function wlOpenEmpEdit(id) {
+  const emp = wlEmployee(id);
+  document.getElementById('wl-emp-edit-title').textContent = emp.name;
+  const setPct = (pct) => { document.getElementById('wl-emp-edit-pct').textContent = `${wlT('hr_emp_col_profile')}: ${pct}%`; renderEmployees(); };
+  setPct(wlProfileCompletionPct(emp));
+  wlInitProfileWizard(document.getElementById('wl-emp-edit-wizard'), id, setPct);
+  wlOpenModal('wl-emp-edit-modal');
+}
+
+wlApplyI18n();
+</script>
+</body>
+</html>

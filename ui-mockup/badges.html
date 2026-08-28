@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — Badge &amp; Coin</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <h1 data-i18n="badges_title"></h1>
+        <p data-i18n="badges_sub"></p>
+      </div>
+
+      <div class="grid dash">
+        <div id="wl-badge-cats" style="display:flex; flex-direction:column; gap:16px;"></div>
+
+        <div class="card">
+          <div class="card-head"><h3 data-i18n="leaderboard"></h3></div>
+          <div id="wl-leaderboard" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <div class="card-head">
+          <h3 data-i18n="rewards_shop_title"></h3>
+          <div class="coin-pill"><span class="ico">₩</span><b id="wl-rewards-balance">0</b></div>
+        </div>
+        <p class="muted" style="font-size:12px; margin-bottom:14px;" data-i18n="rewards_shop_sub"></p>
+        <div class="grid cols-4" id="wl-rewards-grid"></div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <div class="card-head"><h3 data-i18n="rewards_history_title"></h3></div>
+        <div id="wl-rewards-history" style="display:flex; flex-direction:column; gap:0;"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-send-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 data-i18n="send_badge"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span id="wl-send-ico"></span>
+        <span style="font-size:13px; font-weight:700;" id="wl-send-name"></span>
+      </div>
+      <div class="field"><label>Kimga</label>
+        <select id="wl-send-to"></select>
+      </div>
+      <div class="field"><label>Nima uchun (ixtiyoriy)</label><textarea id="wl-send-note" placeholder="Masalan: bugun konferens-zalda joy topishga yordam berdi"></textarea></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-send-confirm" data-i18n="send"></button>
+    </div>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlRenderShell('badges', 'nav_badges');
+
+function renderBadgeCats() {
+  const cats = [...new Set(WL_BADGES.map(b => b.cat))];
+  document.getElementById('wl-badge-cats').innerHTML = cats.map(cat => `
+    <div class="card">
+      <div class="card-head"><h3>${cat}</h3></div>
+      <div class="grid cols-4">
+        ${WL_BADGES.filter(b => b.cat === cat).map(b => `
+          <div class="badge-tile" onclick="wlOpenModal('wl-badge-modal-${b.id}')">
+            ${wlBadgeVisual(b)}
+            <div class="bname">${wlBadgeName(b)}</div>
+            <div class="bcount">${b.holders.length} <span data-i18n="in_people"></span></div>
+            ${b.peer ? `<span class="chip primary" style="font-size:9.5px; padding:1px 7px;" data-i18n="peer_badge_hint"></span>` : ''}
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `).join('') + WL_BADGES.map(b => `
+    <div class="modal-overlay" id="wl-badge-modal-${b.id}">
+      <div class="modal">
+        <div class="modal-head">
+          <h3>${wlBadgeName(b)}</h3>
+          <button class="modal-close">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div style="display:flex; align-items:center; gap:12px;">
+            ${wlBadgeVisual(b, { size: 56 })}
+            <p class="text-2" style="font-size:13px; flex:1;">${b.desc}</p>
+          </div>
+          ${b.peer ? `<button class="btn primary sm" style="align-self:flex-start;" onclick="wlOpenSend('${b.id}')" data-i18n="send_badge"></button>` : ''}
+          <div class="divider"></div>
+          <div class="label" style="margin-bottom:8px;"><span data-i18n="who_has_it"></span> (${b.holders.length})</div>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            ${b.holders.map(hid => {
+              const h = wlEmployee(hid);
+              return `<a href="${h.id === WL_ME_ID ? 'index.html' : 'colleague-profile.html?id=' + h.id}" style="display:flex; align-items:center; gap:8px;">
+                ${wlAvatar(h, 28)}<span style="font-size:12.5px; font-weight:600;">${h.name}</span>
+              </a>`;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+  wlInitModals();
+  wlApplyI18n();
+}
+renderBadgeCats();
+
+function renderLeaderboard() {
+  const ranked = [...WL_EMPLOYEES].sort((a, b) => wlCoinsOf(b.id) - wlCoinsOf(a.id)).slice(0, 8);
+  document.getElementById('wl-leaderboard').innerHTML = ranked.map((e, i) => `
+    <div style="display:flex; align-items:center; gap:10px;">
+      <span class="muted tnum" style="width:16px; font-size:12px; font-weight:700;">${i + 1}</span>
+      ${wlAvatar(e, 32)}
+      <div style="flex:1;">
+        <div style="font-size:12.5px; font-weight:700;">${e.name}</div>
+        <div class="muted" style="font-size:11px;">${wlRoleOf(e)}</div>
+      </div>
+      <div class="coin-pill"><span class="ico">₩</span><b id="wl-lb-coin-${e.id}">0</b></div>
+    </div>
+  `).join('');
+  ranked.forEach((e, i) => {
+    const el = document.getElementById('wl-lb-coin-' + e.id);
+    setTimeout(() => wlAnimateCount(wlCoinsOf(e.id), 500, v => el.textContent = v), i * 60);
+  });
+}
+renderLeaderboard();
+
+let wlSendBadgeId = null;
+function wlOpenSend(badgeId) {
+  const b = WL_BADGES.find(x => x.id === badgeId);
+  wlSendBadgeId = badgeId;
+  document.getElementById('wl-send-ico').innerHTML = wlBadgeVisual(b, { size: 40 });
+  document.getElementById('wl-send-name').textContent = wlBadgeName(b);
+  document.getElementById('wl-send-to').innerHTML = WL_EMPLOYEES
+    .filter(e => e.id !== WL_ME_ID && !b.holders.includes(e.id))
+    .map(e => `<option value="${e.id}">${e.name} — ${wlRoleOf(e)}</option>`).join('');
+  document.querySelectorAll('.modal-overlay.open').forEach(ov => ov.classList.remove('open'));
+  wlOpenModal('wl-send-modal');
+}
+document.getElementById('wl-send-confirm').onclick = (e) => {
+  const toId = document.getElementById('wl-send-to').value;
+  if (!toId) { wlToast("Qabul qiluvchini tanlang."); return; }
+  const btn = e.currentTarget;
+  wlBtnLoading(btn, () => {
+  const b = WL_BADGES.find(x => x.id === wlSendBadgeId);
+  wlSendBadge(wlSendBadgeId, toId);
+  wlConfettiBurst(btn);
+  wlCloseModal('wl-send-modal');
+  document.getElementById('wl-send-note').value = '';
+  renderBadgeCats();
+  renderLeaderboard();
+  wlToast(`${wlBadgeName(b)} badge ${wlEmployee(toId).name}'ga yuborildi!`);
+  });
+};
+
+function renderRewards() {
+  const balance = wlCoinsOf(WL_ME_ID);
+  document.getElementById('wl-rewards-balance').textContent = balance;
+  document.getElementById('wl-rewards-grid').innerHTML = WL_REWARDS.map(r => {
+    const canAfford = balance >= r.cost;
+    return `
+    <div class="card" style="text-align:center;">
+      <div class="avatar ${r.pal}" style="width:48px; height:48px; margin:0 auto 10px; display:grid; place-items:center;">${wlIcon(r.icon)}</div>
+      <div style="font-size:13px; font-weight:700;">${r.name}</div>
+      <p class="muted" style="font-size:11px; margin-top:4px;">${r.desc}</p>
+      <div class="coin-pill" style="margin:10px auto 0; width:fit-content;"><span class="ico">₩</span><b>${r.cost}</b></div>
+      <div style="margin-top:10px;">
+        <button class="btn sm primary" ${canAfford ? '' : 'disabled'} onclick="wlBuyReward('${r.id}')" data-i18n="${canAfford ? 'rewards_buy' : 'rewards_not_enough'}"></button>
+      </div>
+    </div>`;
+  }).join('');
+  wlApplyI18n(document.getElementById('wl-rewards-grid'));
+}
+renderRewards();
+
+function renderRewardsHistory() {
+  const history = wlRedemptionsOf(WL_ME_ID);
+  document.getElementById('wl-rewards-history').innerHTML = history.map((r, i) => {
+    const reward = WL_REWARDS.find(x => x.id === r.rewardId);
+    return `
+    <div style="display:flex; align-items:center; gap:10px; padding:10px 0; ${i > 0 ? 'border-top:1px solid var(--border);' : ''}">
+      <div class="avatar ${reward ? reward.pal : ''}" style="width:32px; height:32px; display:grid; place-items:center;">${wlIcon(reward ? reward.icon : 'badge')}</div>
+      <div style="flex:1;">
+        <div style="font-size:12.5px; font-weight:700;">${reward ? reward.name : "O'chirilgan sovg'a"}</div>
+        <div class="muted" style="font-size:11px;">${wlFmtDateUz(r.redeemedAt)}</div>
+      </div>
+      <span class="chip slate">-${reward ? reward.cost : 0} ₩</span>
+    </div>`;
+  }).join('') || `<p class="muted" style="font-size:12.5px;" data-i18n="rewards_no_history"></p>`;
+  wlApplyI18n(document.getElementById('wl-rewards-history'));
+}
+renderRewardsHistory();
+
+function wlBuyReward(rewardId) {
+  const reward = WL_REWARDS.find(r => r.id === rewardId);
+  const ok = wlRedeemReward(rewardId, WL_ME_ID);
+  if (!ok) { wlToast("Balansingiz yetarli emas."); return; }
+  renderRewards();
+  renderRewardsHistory();
+  renderLeaderboard();
+  wlToast(`"${reward.name}" sotib olindi!`);
+}
+
+wlApplyI18n();
+</script>
+</body>
+</html>

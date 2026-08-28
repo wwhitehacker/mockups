@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass Business — Tashkilot strukturasi</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <h1 data-i18n="owner_nav_structure"></h1>
+        <p data-i18n="owner_structure_sub"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3 data-i18n="owner_nav_structure"></h3>
+          <button class="btn sm primary" id="wl-org-add-root" data-i18n="owner_org_add_root"></button>
+        </div>
+
+        <div class="tabs" id="wl-org-view-tabs">
+          <button class="tab-btn active" data-tab="wl-org-tab-list" data-i18n="owner_org_view_list"></button>
+          <button class="tab-btn" data-tab="wl-org-tab-chart" data-i18n="owner_org_view_chart"></button>
+        </div>
+
+        <div class="tab-panel active" id="wl-org-tab-list">
+          <div id="wl-org-tree"></div>
+        </div>
+        <div class="tab-panel" id="wl-org-tab-chart">
+          <div class="wl-org-chart-wrap">
+            <ul class="wl-org-chart" id="wl-org-chart"></ul>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-org-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="wl-org-modal-title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label data-i18n="owner_org_field_name"></label><input id="wl-org-name" placeholder="Masalan: IT departamenti"></div>
+      <div class="field"><label data-i18n="owner_org_field_type"></label><input id="wl-org-type" placeholder="Masalan: Departament"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-org-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<script src="../mock-data.js"></script>
+<script src="../i18n.js"></script>
+<script src="../app.js"></script>
+<script src="business-app.js"></script>
+<script>
+wlRenderBusinessShell('structure', 'owner_nav_structure');
+wlInitModals();
+wlInitTabs();
+
+function orgManageActions(unit) {
+  return `
+    <div style="margin-left:auto; display:flex; gap:6px;">
+      <button class="icon-btn" title="${wlT('owner_org_add_root')}" onclick="wlOpenOrgModal(null, '${unit.id}')">${wlIcon('plus')}</button>
+      <button class="icon-btn" title="${wlT('action_edit')}" onclick="wlOpenOrgModal('${unit.id}', null)">${wlIcon('edit')}</button>
+      <button class="icon-btn" title="${wlT('action_delete')}" onclick="wlDeleteOrgUnit('${unit.id}')">${wlIcon('minus')}</button>
+    </div>`;
+}
+function orgListNodeHtml(unit, isLeaf) {
+  return `
+    <span style="font-weight:700; font-size:12.5px;">${unit.name}</span>
+    <span class="chip slate" style="font-size:10px;">${unit.type || '—'}</span>
+    ${isLeaf ? `<span class="chip primary" style="font-size:9.5px;">${wlT('owner_org_leaf_badge')}</span>` : ''}
+    ${orgManageActions(unit)}`;
+}
+function orgChartNodeHtml(unit, isLeaf) {
+  return `
+    <div style="font-weight:800; font-size:12px; text-align:center;">${unit.name}</div>
+    <span class="chip slate" style="font-size:9px; margin-top:5px;">${unit.type || '—'}</span>
+    ${isLeaf ? `<span class="chip primary" style="font-size:8.5px; margin-top:4px;">${wlT('owner_org_leaf_badge')}</span>` : ''}
+    <div style="display:flex; gap:4px; justify-content:center; margin-top:8px;">
+      <button class="icon-btn" style="width:24px; height:24px;" title="${wlT('owner_org_add_root')}" onclick="wlOpenOrgModal(null, '${unit.id}')">${wlIcon('plus')}</button>
+      <button class="icon-btn" style="width:24px; height:24px;" title="${wlT('action_edit')}" onclick="wlOpenOrgModal('${unit.id}', null)">${wlIcon('edit')}</button>
+      <button class="icon-btn" style="width:24px; height:24px;" title="${wlT('action_delete')}" onclick="wlDeleteOrgUnit('${unit.id}')">${wlIcon('minus')}</button>
+    </div>`;
+}
+
+function renderOrgTree() {
+  document.getElementById('wl-org-tree').innerHTML = wlOrgRenderList(WL_ORG_UNITS, null, 0, orgListNodeHtml) || `<p class="muted" style="font-size:12.5px;">${wlT('owner_org_empty')}</p>`;
+  document.getElementById('wl-org-chart').innerHTML = wlOrgRenderChart(WL_ORG_UNITS, null, orgChartNodeHtml);
+}
+renderOrgTree();
+
+let wlEditingOrgId = null;
+let wlOrgParentId = null;
+
+function wlOpenOrgModal(editId, parentId) {
+  wlEditingOrgId = editId;
+  wlOrgParentId = parentId;
+  const unit = editId ? WL_ORG_UNITS.find(u => u.id === editId) : null;
+  document.getElementById('wl-org-modal-title').textContent = unit ? unit.name : wlT('owner_org_add');
+  document.getElementById('wl-org-name').value = unit ? unit.name : '';
+  document.getElementById('wl-org-type').value = unit ? unit.type : '';
+  wlOpenModal('wl-org-modal');
+}
+document.getElementById('wl-org-add-root').onclick = () => wlOpenOrgModal(null, null);
+
+document.getElementById('wl-org-save').onclick = (e) => {
+  const name = document.getElementById('wl-org-name').value.trim();
+  if (!name) { wlToast("Nomini kiriting."); return; }
+  const type = document.getElementById('wl-org-type').value.trim();
+  wlBtnLoading(e.currentTarget, () => {
+    if (wlEditingOrgId) {
+      const u = WL_ORG_UNITS.find(x => x.id === wlEditingOrgId);
+      u.name = name;
+      u.type = type;
+      wlToast("Yangilandi.");
+    } else {
+      WL_ORG_UNITS.push({ id: 'org-' + Date.now(), name, type, parentId: wlOrgParentId });
+      wlToast("Qo'shildi.");
+    }
+    renderOrgTree();
+    wlCloseModal('wl-org-modal');
+  });
+};
+
+function wlDeleteOrgUnit(id) {
+  const toDelete = new Set([id]);
+  let changed = true;
+  while (changed) {
+    changed = false;
+    WL_ORG_UNITS.forEach(u => {
+      if (u.parentId && toDelete.has(u.parentId) && !toDelete.has(u.id)) { toDelete.add(u.id); changed = true; }
+    });
+  }
+  for (let i = WL_ORG_UNITS.length - 1; i >= 0; i--) {
+    if (toDelete.has(WL_ORG_UNITS[i].id)) WL_ORG_UNITS.splice(i, 1);
+  }
+  renderOrgTree();
+  wlToast("O'chirildi.");
+}
+
+wlApplyI18n();
+</script>
+</body>
+</html>

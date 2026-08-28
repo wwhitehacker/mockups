@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — HR Kalendar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <h1 data-i18n="hr_calendar_title"></h1>
+        <p data-i18n="hr_calendar_sub"></p>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div style="display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap;">
+          <div class="field" style="margin:0;"><label data-i18n="hrcal_from"></label><input type="date" id="wl-hrcal-from"></div>
+          <div class="field" style="margin:0;"><label data-i18n="hrcal_to"></label><input type="date" id="wl-hrcal-to"></div>
+          <button class="btn primary" id="wl-hrcal-apply" data-i18n="hrcal_apply"></button>
+          <button class="btn" id="wl-hrcal-export"><span id="wl-hrcal-export-ico"></span><span data-i18n="hrcal_export_btn"></span></button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3 data-i18n="hrcal_table_title"></h3></div>
+        <p class="muted" style="font-size:11.5px; margin-bottom:2px;" data-i18n="hrcal_table_hint"></p>
+        <div class="wl-hrcal-legend" id="wl-hrcal-legend"></div>
+        <div class="wl-hrcal-wrap">
+          <table class="wl-hrcal-table" id="wl-hrcal-table"></table>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-hrcal-picker-modal">
+  <div class="modal" style="max-width:360px;">
+    <div class="modal-head"><h3 id="wl-hrcal-picker-title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="wl-hrcal-picker" id="wl-hrcal-picker-list"></div>
+    </div>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlRenderShell('hr-calendar', 'nav_hr_calendar');
+wlInitModals();
+
+document.getElementById('wl-hrcal-legend').innerHTML = wlHrCalLegendHtml();
+document.getElementById('wl-hrcal-export-ico').innerHTML = wlIcon('excel');
+
+let wlHrCalCurrentDays = [];
+function wlHrCalRender() {
+  const from = document.getElementById('wl-hrcal-from').value;
+  const to = document.getElementById('wl-hrcal-to').value;
+  if (!from || !to || from > to) { wlToast(wlT('hrcal_invalid_range')); return; }
+  wlHrCalCurrentDays = wlHrCalDaysBetween(from, to);
+  document.getElementById('wl-hrcal-table').innerHTML = wlHrCalTableHtml(WL_EMPLOYEES, wlHrCalCurrentDays, true);
+}
+wlHrCalOnPick = wlHrCalRender;
+
+document.getElementById('wl-hrcal-apply').onclick = wlHrCalRender;
+document.getElementById('wl-hrcal-export').onclick = () => wlHrCalExportCsv(WL_EMPLOYEES, wlHrCalCurrentDays);
+
+// default range: last 14 days ending today
+const wlHrCalToday = new Date();
+const wlHrCalFrom = new Date(); wlHrCalFrom.setDate(wlHrCalToday.getDate() - 13);
+document.getElementById('wl-hrcal-to').value = wlDateStr(wlHrCalToday);
+document.getElementById('wl-hrcal-from').value = wlDateStr(wlHrCalFrom);
+wlHrCalRender();
+
+wlApplyI18n();
+</script>
+</body>
+</html>

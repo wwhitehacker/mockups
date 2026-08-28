@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — Kameralar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <h1 data-i18n="cameras_title"></h1>
+        <p data-i18n="cameras_sub"></p>
+      </div>
+
+      <div id="wl-building-switcher" style="margin-bottom:16px;"></div>
+
+      <div class="tabs" id="wl-cam-tabs">
+        <button class="tab-btn active" data-tab="wl-cam-tab-floors" data-i18n="cam_view_floors"></button>
+        <button class="tab-btn" data-tab="wl-cam-tab-grid" data-i18n="cam_view_grid"></button>
+      </div>
+
+      <div class="tab-panel active" id="wl-cam-tab-floors">
+        <div class="grid dash">
+          <div class="wl-building">
+            <div class="wl-building-roof"></div>
+            <div id="wl-cam-floors"></div>
+          </div>
+
+          <div class="card">
+            <div class="cam-feed" id="wl-cam-feed"></div>
+            <div id="wl-cam-info" style="margin-top:16px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="wl-cam-tab-grid">
+        <div class="grid" id="wl-cam-grid" style="grid-template-columns: repeat(auto-fill, minmax(200px,1fr)); gap:14px;"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-cam-modal">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-head"><h3 id="wl-cam-modal-title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="cam-zoom-wrap">
+        <div class="cam-feed" id="wl-cam-modal-feed"></div>
+      </div>
+      <div class="cam-zoom-controls">
+        <button class="btn" id="wl-cam-zoom-out">&minus;</button>
+        <span id="wl-cam-zoom-pct">100%</span>
+        <button class="btn" id="wl-cam-zoom-in">+</button>
+        <button class="btn" id="wl-cam-zoom-reset" data-i18n="cam_zoom_reset"></button>
+      </div>
+      <div id="wl-cam-modal-info" style="margin-top:14px;"></div>
+    </div>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlRenderShell('security-cameras', 'nav_cameras');
+wlInitTabs();
+wlInitModals();
+
+let wlActiveBuildingId = WL_BUILDINGS[0] ? WL_BUILDINGS[0].id : null;
+let wlSelectedCam = null;
+
+function wlActiveBuilding() { return WL_BUILDINGS.find(b => b.id === wlActiveBuildingId); }
+function wlBuildingFloor(floorId) { return wlActiveBuilding().floors.find(f => f.id === floorId); }
+function wlCamLastMotion(c) { return c.lastMotion || (c.status === 'online' ? 'Hozir faol' : 'Uzoq vaqt harakatsiz'); }
+
+function renderBuildingSwitcher() {
+  const wrap = document.getElementById('wl-building-switcher');
+  if (WL_BUILDINGS.length < 2) { wrap.innerHTML = ''; return; }
+  wrap.innerHTML = `<div class="tabs">${WL_BUILDINGS.map(b => `<button class="tab-btn ${b.id === wlActiveBuildingId ? 'active' : ''}" data-bld="${b.id}">${b.name}</button>`).join('')}</div>`;
+  wrap.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.onclick = () => {
+      wlActiveBuildingId = btn.dataset.bld;
+      wlSelectedCam = null;
+      renderBuildingSwitcher();
+      renderCamFloors();
+      renderCamPanel();
+      renderCamGrid();
+    };
+  });
+}
+
+function renderCamFloors() {
+  const building = wlActiveBuilding();
+  const floorsTopDown = [...building.floors].reverse();
+  document.getElementById('wl-cam-floors').innerHTML = floorsTopDown.map(fl => {
+    const cams = building.cameras.filter(c => c.floorId === fl.id);
+    return `
+    <div class="wl-floor">
+      <div class="wl-floor-head">
+        <div class="wl-floor-badge">
+          <div class="wl-floor-num">${(fl.level || fl.name).charAt(0)}</div>
+          <div>
+            <div class="wl-floor-name">${fl.name}</div>
+            <div class="wl-floor-level">${fl.level || ''}</div>
+          </div>
+        </div>
+        <span class="chip slate">${cams.length} kamera</span>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        ${cams.map(c => `
+          <button class="cam-btn ${c.status}" id="wl-cam-btn-${c.id}" onclick="wlSelectCam('${c.id}')">
+            ${wlIcon('camera')}<span>${c.name}</span><span class="status-dot"></span>
+          </button>
+        `).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function wlSelectCam(id) {
+  wlSelectedCam = wlActiveBuilding().cameras.find(c => c.id === id);
+  document.querySelectorAll('.cam-btn').forEach(b => b.classList.remove('selected'));
+  document.getElementById('wl-cam-btn-' + id).classList.add('selected');
+  renderCamPanel();
+}
+
+function renderCamPanel() {
+  const c = wlSelectedCam;
+  const feed = document.getElementById('wl-cam-feed');
+  const info = document.getElementById('wl-cam-info');
+  if (!c) {
+    feed.className = 'cam-feed';
+    feed.innerHTML = `${wlIcon('camera')}<span style="font-size:12.5px; font-weight:600;">${wlT('cam_select_hint')}</span>`;
+    info.innerHTML = '';
+    return;
+  }
+  feed.className = 'cam-feed' + (c.status === 'offline' ? ' offline' : '');
+  feed.innerHTML = `
+    ${c.status === 'online' ? `<div class="live-badge"><span class="dot"></span>LIVE</div>` : ''}
+    <button class="enlarge-btn" id="wl-cam-enlarge" title="${wlT('cam_enlarge')}">${wlIcon('expand')}</button>
+    ${wlIcon('camera')}
+    <span style="font-size:12px; font-weight:600;">${c.status === 'online' ? wlT('cam_live_placeholder') : wlT('cam_status_offline')}</span>
+  `;
+  document.getElementById('wl-cam-enlarge').onclick = () => wlOpenCamModal(c);
+  const fl = wlBuildingFloor(c.floorId);
+  info.innerHTML = `
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+      <div style="font-size:14px; font-weight:800;">${c.name}</div>
+      <span class="chip ${c.status === 'online' ? 'green' : 'slate'}">${c.status === 'online' ? wlT('cam_status_online') : wlT('cam_status_offline')}</span>
+    </div>
+    <div class="muted" style="font-size:12px; margin-bottom:6px;">${fl.name} &middot; ${fl.level || ''}</div>
+    <div style="display:flex; justify-content:space-between; font-size:12px; padding-top:10px; border-top:1px solid var(--border);">
+      <span class="muted" data-i18n="cam_last_motion"></span><span style="font-weight:700;">${wlCamLastMotion(c)}</span>
+    </div>
+  `;
+  wlApplyI18n();
+}
+renderCamFloors();
+renderCamPanel();
+
+/* --- "Barcha kameralar" grid tab --- */
+function renderCamGrid() {
+  document.getElementById('wl-cam-grid').innerHTML = wlActiveBuilding().cameras.map(c => {
+    const fl = wlBuildingFloor(c.floorId);
+    return `
+    <div class="cam-tile" onclick='wlSelectCamById("${c.id}")'>
+      <div class="cam-feed ${c.status === 'offline' ? 'offline' : ''}">
+        ${c.status === 'online' ? `<div class="live-badge"><span class="dot"></span>LIVE</div>` : ''}
+        ${wlIcon('camera')}
+      </div>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+        <span style="font-size:12px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${c.name}</span>
+        <span class="chip ${c.status === 'online' ? 'green' : 'slate'}" style="flex-shrink:0; font-size:10px; padding:3px 8px;">${c.status === 'online' ? wlT('cam_status_online') : wlT('cam_status_offline')}</span>
+      </div>
+      <div class="muted" style="font-size:10.5px; margin-top:2px;">${fl.name}</div>
+    </div>`;
+  }).join('');
+}
+renderCamGrid();
+renderBuildingSwitcher();
+
+function wlSelectCamById(id) {
+  wlOpenCamModal(wlActiveBuilding().cameras.find(c => c.id === id));
+}
+
+/* --- Enlarge + zoom modal (used by both the floor-panel enlarge button and grid tiles) --- */
+let wlCamZoom = 1;
+function wlSetCamZoom(z) {
+  wlCamZoom = Math.min(2.5, Math.max(1, Math.round(z * 100) / 100));
+  document.getElementById('wl-cam-modal-feed').style.transform = 'scale(' + wlCamZoom + ')';
+  document.getElementById('wl-cam-zoom-pct').textContent = Math.round(wlCamZoom * 100) + '%';
+}
+document.getElementById('wl-cam-zoom-in').onclick = () => wlSetCamZoom(wlCamZoom + 0.25);
+document.getElementById('wl-cam-zoom-out').onclick = () => wlSetCamZoom(wlCamZoom - 0.25);
+document.getElementById('wl-cam-zoom-reset').onclick = () => wlSetCamZoom(1);
+
+function wlOpenCamModal(c) {
+  document.getElementById('wl-cam-modal-title').textContent = c.name;
+  const modalFeed = document.getElementById('wl-cam-modal-feed');
+  modalFeed.className = 'cam-feed' + (c.status === 'offline' ? ' offline' : '');
+  modalFeed.innerHTML = `
+    ${c.status === 'online' ? `<div class="live-badge"><span class="dot"></span>LIVE</div>` : ''}
+    ${wlIcon('camera')}
+    <span style="font-size:12px; font-weight:600;">${c.status === 'online' ? wlT('cam_live_placeholder') : wlT('cam_status_offline')}</span>
+  `;
+  const fl = wlBuildingFloor(c.floorId);
+  document.getElementById('wl-cam-modal-info').innerHTML = `
+    <div style="display:flex; align-items:center; justify-content:space-between;">
+      <span class="chip ${c.status === 'online' ? 'green' : 'slate'}">${c.status === 'online' ? wlT('cam_status_online') : wlT('cam_status_offline')}</span>
+      <span class="muted" style="font-size:11.5px;">${fl.name} &middot; ${fl.level || ''}</span>
+    </div>
+    <div style="display:flex; justify-content:space-between; font-size:12px; padding-top:10px; margin-top:10px; border-top:1px solid var(--border);">
+      <span class="muted">${wlT('cam_last_motion')}</span><span style="font-weight:700;">${wlCamLastMotion(c)}</span>
+    </div>
+  `;
+  wlSetCamZoom(1);
+  wlOpenModal('wl-cam-modal');
+}
+
+wlApplyI18n();
+</script>
+</body>
+</html>

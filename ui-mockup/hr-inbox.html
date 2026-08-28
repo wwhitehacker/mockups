@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — HR Inbox</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <h1 data-i18n="hr_inbox_title"></h1>
+        <p data-i18n="hr_inbox_sub"></p>
+      </div>
+
+      <div class="tabs" id="wl-hr-tabs">
+        <button class="tab-btn active" data-tab="wl-hr-all"><span data-i18n="hr_inbox_tab_all"></span> <span class="chip slate" id="wl-cnt-all"></span></button>
+        <button class="tab-btn" data-tab="wl-hr-referral">Referallar <span class="chip slate" id="wl-cnt-referral"></span></button>
+        <button class="tab-btn" data-tab="wl-hr-vacation">Otpuska <span class="chip slate" id="wl-cnt-vacation"></span></button>
+        <button class="tab-btn" data-tab="wl-hr-unpaid">O'z hisobidan ta'til <span class="chip slate" id="wl-cnt-unpaid"></span></button>
+        <button class="tab-btn" data-tab="wl-hr-levelup">Level-up <span class="chip slate" id="wl-cnt-levelup"></span></button>
+      </div>
+
+      <div id="wl-hr-all" class="tab-panel active"><div class="card"><div id="wl-list-all"></div></div></div>
+      <div id="wl-hr-referral" class="tab-panel"><div class="card"><div id="wl-list-referral"></div></div></div>
+      <div id="wl-hr-vacation" class="tab-panel"><div class="card"><div id="wl-list-vacation"></div></div></div>
+      <div id="wl-hr-unpaid" class="tab-panel"><div class="card"><div id="wl-list-unpaid"></div></div></div>
+      <div id="wl-hr-levelup" class="tab-panel">
+        <div class="card" style="margin-bottom:16px;"><div id="wl-list-levelup"></div></div>
+        <div class="card">
+          <div class="card-head"><h3 data-i18n="levelup_scheduled_sessions"></h3></div>
+          <div id="wl-levelup-scheduled" style="display:flex; flex-direction:column; gap:0;"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlRenderShell('hr-inbox', 'nav_hr_inbox');
+wlInitTabs();
+
+function rowShell(avatarHtml, title, meta, extra, dataAttrs) {
+  return `
+  <div class="wl-hr-row" ${dataAttrs || ''} style="display:flex; align-items:center; gap:12px; padding:14px 0; border-top:1px solid var(--border);">
+    ${avatarHtml}
+    <div style="flex:1; min-width:0;">
+      <div style="font-size:13px; font-weight:700;">${title}</div>
+      <div class="muted" style="font-size:11.5px; margin-top:2px;">${meta}</div>
+    </div>
+    ${extra}
+    <div style="display:flex; gap:6px; flex-shrink:0;">
+      <button class="btn sm primary" data-i18n="approve" onclick="wlHrAction(this, true)"></button>
+      <button class="btn sm" data-i18n="reject" onclick="wlHrAction(this, false)"></button>
+    </div>
+  </div>`;
+}
+
+/* Level-up so'rovi tasdiqlanganda — agar 'le-levelup' so'rov-turining
+   so'nggi bosqichiga bog'langan ssenariy bo'lsa (WL_SCENARIOS'da
+   triggerRequestType==='le-levelup'), shu ssenariy asosida QORALAMA
+   jarayon avtomatik yaratiladi (wlCreateDraftProcess) va HR+sozlangan
+   odamlarga xabar boradi (wlNotifyScenarioTrigger) — HR uni Jarayonlar
+   bo'limida to'ldirib boshlaydi. Boshqa so'rov turlari (referral/vacation/
+   unpaid) hozircha bunday avtomatik bog'lanishga ega emas. */
+function wlHrAction(btn, approved) {
+  const row = btn.closest('.wl-hr-row');
+  row.style.opacity = '0.35';
+  row.style.pointerEvents = 'none';
+  if (approved && row.dataset.type === 'levelup') {
+    const req = WL_HR_REQUESTS.levelup.find(r => r.id === row.dataset.reqId);
+    const scenario = WL_SCENARIOS.find(s => s.triggerRequestType === 'le-levelup');
+    if (req && scenario) {
+      const process = wlCreateDraftProcess(scenario, req.employee, req.id);
+      wlNotifyScenarioTrigger(scenario, req.employee, process);
+      wlToast(wlT('hr_inbox_process_created'));
+      return;
+    }
+  }
+  wlToast("Amal bajarildi.");
+}
+
+const statusChip = { pending: 'slate', interview: 'blue', hired: 'green', rejected: 'rose' };
+
+function renderList(containerId, countId, items, mapFn) {
+  const html = items.map(mapFn).join('');
+  document.getElementById(containerId).innerHTML = html || `<p class="muted" style="font-size:12.5px; padding-top:12px;">Bo'sh</p>`;
+  document.getElementById(containerId).querySelectorAll('.wl-hr-row').forEach((row, i) => { if (i === 0) row.style.borderTop = 'none'; });
+  document.getElementById(countId).textContent = items.length;
+}
+
+renderList('wl-list-referral', 'wl-cnt-referral', WL_HR_REQUESTS.referral, r => {
+  return rowShell(
+    `<div class="avatar sz-40">${r.candidate.split(' ').map(w => w[0]).join('')}</div>`,
+    r.candidate,
+    `${r.vacancy} &middot; ${r.updated}`,
+    `<span class="chip ${statusChip[r.status]}">${r.status}</span>`
+  );
+});
+
+renderList('wl-list-vacation', 'wl-cnt-vacation', WL_HR_REQUESTS.vacation, r => {
+  const e = wlEmployee(r.employee);
+  return rowShell(wlAvatar(e, 40), e.name, `${r.date} &middot; ${r.reason}`, '');
+});
+
+renderList('wl-list-unpaid', 'wl-cnt-unpaid', WL_HR_REQUESTS.unpaid, r => {
+  const e = wlEmployee(r.employee);
+  return rowShell(wlAvatar(e, 40), e.name, `${r.date} &middot; ${r.reason}`, '');
+});
+
+renderList('wl-list-levelup', 'wl-cnt-levelup', WL_HR_REQUESTS.levelup, r => {
+  const e = wlEmployee(r.employee);
+  const stageChip = r.stage === 'hr' ? '<span class="chip primary">HR navbatida</span>' : '<span class="chip blue">Team Lead navbatida</span>';
+  return rowShell(wlAvatar(e, 40), e.name, `${r.reason} &middot; ${r.date}<br>${r.note}`, stageChip, `data-type="levelup" data-req-id="${r.id}"`);
+});
+
+/* Barchasi — 4 ta turdagi so'rovlarni bitta ro'yxatda, har birida turi
+   (kichik chip) bilan birga ko'rsatadi. Har bir qatorning Tasdiqlash/Rad
+   etish tugmalari xuddi o'z alohida tabidagidek ishlaydi (wlHrAction —
+   faqat levelup turi uchun avto-ssenariy-trigger hali ham amal qiladi,
+   chunki dataAttrs har doim saqlanadi). */
+const WL_HR_TYPE_LABEL_KEY = { referral: 'hr_inbox_type_referral', vacation: 'hr_inbox_type_vacation', unpaid: 'hr_inbox_type_unpaid', levelup: 'hr_inbox_type_levelup' };
+function wlTypeChip(type) { return `<span class="chip slate" style="font-size:9.5px;">${wlT(WL_HR_TYPE_LABEL_KEY[type])}</span>`; }
+
+function wlHrAllRows() {
+  const rows = [];
+  WL_HR_REQUESTS.referral.forEach(r => rows.push(rowShell(
+    `<div class="avatar sz-40">${r.candidate.split(' ').map(w => w[0]).join('')}</div>`,
+    r.candidate, `${r.vacancy} &middot; ${r.updated}`,
+    `${wlTypeChip('referral')}<span class="chip ${statusChip[r.status]}">${r.status}</span>`,
+    `data-type="referral"`
+  )));
+  WL_HR_REQUESTS.vacation.forEach(r => {
+    const e = wlEmployee(r.employee);
+    rows.push(rowShell(wlAvatar(e, 40), e.name, `${r.date} &middot; ${r.reason}`, wlTypeChip('vacation'), `data-type="vacation"`));
+  });
+  WL_HR_REQUESTS.unpaid.forEach(r => {
+    const e = wlEmployee(r.employee);
+    rows.push(rowShell(wlAvatar(e, 40), e.name, `${r.date} &middot; ${r.reason}`, wlTypeChip('unpaid'), `data-type="unpaid"`));
+  });
+  WL_HR_REQUESTS.levelup.forEach(r => {
+    const e = wlEmployee(r.employee);
+    const stageChip = r.stage === 'hr' ? '<span class="chip primary">HR navbatida</span>' : '<span class="chip blue">Team Lead navbatida</span>';
+    rows.push(rowShell(wlAvatar(e, 40), e.name, `${r.reason} &middot; ${r.date}<br>${r.note}`, `${wlTypeChip('levelup')}${stageChip}`, `data-type="levelup" data-req-id="${r.id}"`));
+  });
+  return rows;
+}
+
+document.getElementById('wl-list-all').innerHTML = wlHrAllRows().join('') || `<p class="muted" style="font-size:12.5px; padding-top:12px;">Bo'sh</p>`;
+document.getElementById('wl-list-all').querySelectorAll('.wl-hr-row').forEach((row, i) => { if (i === 0) row.style.borderTop = 'none'; });
+document.getElementById('wl-cnt-all').textContent = WL_HR_REQUESTS.referral.length + WL_HR_REQUESTS.vacation.length + WL_HR_REQUESTS.unpaid.length + WL_HR_REQUESTS.levelup.length;
+
+const scheduled = WL_LEVELUPS.filter(l => l.status === 'planned');
+document.getElementById('wl-levelup-scheduled').innerHTML = scheduled.map((l, i) => {
+  const e = wlEmployee(l.empId);
+  const examiners = l.examiners.map(id => wlEmployee(id).name).join(', ');
+  return `
+  <div style="display:flex; align-items:center; gap:12px; padding:14px 0; ${i > 0 ? 'border-top:1px solid var(--border);' : ''}">
+    ${wlAvatar(e, 36)}
+    <div style="flex:1; min-width:0;">
+      <div style="font-size:13px; font-weight:700;">${e.name} — ${l.fromRole} &rarr; ${l.toRole}</div>
+      <div class="muted" style="font-size:11.5px; margin-top:2px;">${l.domain} &middot; <span data-i18n="levelup_examiners"></span>: ${examiners}</div>
+    </div>
+    <span class="chip primary">${wlFmtDateUz(l.date)}</span>
+  </div>`;
+}).join('') || `<p class="muted" style="font-size:12.5px; padding-top:12px;">—</p>`;
+
+wlApplyI18n();
+</script>
+</body>
+</html>

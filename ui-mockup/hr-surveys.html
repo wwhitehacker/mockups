@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — So'rovnomalar (HR)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <h1 data-i18n="owner_nav_surveys"></h1>
+        <p data-i18n="sv_owner_sub"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3 data-i18n="sv_owner_list_title"></h3>
+          <button class="btn sm primary" id="wl-sv-add" data-i18n="sv_owner_add"></button>
+        </div>
+        <div style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; padding-bottom:14px;">
+          <div class="field" style="margin:0; min-width:170px;">
+            <label style="font-size:11px;" data-i18n="sv_filter_type_label"></label>
+            <select id="wl-sv-filter-type">
+              <option value="" data-i18n="sv_filter_type_all"></option>
+              <option value="single" data-i18n="sv_type_single"></option>
+              <option value="multi" data-i18n="sv_type_multi"></option>
+              <option value="questionnaire" data-i18n="sv_type_questionnaire"></option>
+              <option value="rating" data-i18n="sv_type_rating"></option>
+            </select>
+          </div>
+          <div class="field" style="margin:0;">
+            <label style="font-size:11px;" data-i18n="sv_filter_date_from"></label>
+            <input type="date" id="wl-sv-filter-date-from">
+          </div>
+          <div class="field" style="margin:0;">
+            <label style="font-size:11px;" data-i18n="sv_filter_date_to"></label>
+            <input type="date" id="wl-sv-filter-date-to">
+          </div>
+          <button type="button" class="btn sm" id="wl-sv-filter-clear" data-i18n="sv_filter_clear"></button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="wl-table">
+            <thead>
+              <tr>
+                <th data-i18n="sv_owner_col_name"></th>
+                <th data-i18n="sv_owner_col_type"></th>
+                <th data-i18n="sv_owner_col_start"></th>
+                <th data-i18n="sv_owner_col_recurrence"></th>
+                <th data-i18n="sv_owner_col_status"></th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="wl-sv-list"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-sv-modal">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-head"><h3 id="wl-sv-modal-title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label data-i18n="sv_field_name"></label><input id="wl-sv-name"></div>
+      <div class="field">
+        <label data-i18n="sv_field_type"></label>
+        <select id="wl-sv-type">
+          <option value="single" data-i18n="sv_type_single"></option>
+          <option value="multi" data-i18n="sv_type_multi"></option>
+          <option value="questionnaire" data-i18n="sv_type_questionnaire"></option>
+          <option value="rating" data-i18n="sv_type_rating"></option>
+        </select>
+      </div>
+
+      <div id="wl-sv-rating-group">
+        <div class="field">
+          <label data-i18n="sv_field_rating_style"></label>
+          <div style="display:flex; gap:16px;">
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="radio" name="wl-sv-rating-style" value="points" checked><span data-i18n="sv_rating_style_points"></span></label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="radio" name="wl-sv-rating-style" value="stars"><span data-i18n="sv_rating_style_stars"></span></label>
+          </div>
+        </div>
+        <div class="field">
+          <label data-i18n="sv_field_criteria"></label>
+          <div id="wl-sv-criteria-rows" style="display:flex; flex-direction:column; gap:8px;"></div>
+          <button type="button" class="btn sm" id="wl-sv-add-criterion" style="margin-top:8px;" data-i18n="sv_add_criterion"></button>
+        </div>
+      </div>
+
+      <div id="wl-sv-choice-group" style="display:none;">
+        <div class="field"><label data-i18n="sv_field_question"></label><textarea id="wl-sv-question"></textarea></div>
+        <div class="field">
+          <label data-i18n="sv_field_options"></label>
+          <div id="wl-sv-option-rows" style="display:flex; flex-direction:column; gap:8px;"></div>
+          <button type="button" class="btn sm" id="wl-sv-add-option" style="margin-top:8px;" data-i18n="sv_add_option"></button>
+        </div>
+      </div>
+
+      <div id="wl-sv-questionnaire-group" style="display:none;">
+        <div class="field">
+          <label data-i18n="sv_field_questions"></label>
+          <div id="wl-sv-question-rows" style="display:flex; flex-direction:column; gap:10px;"></div>
+          <button type="button" class="btn sm" id="wl-sv-add-question" style="margin-top:8px;" data-i18n="sv_add_question"></button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label data-i18n="sv_field_audience"></label>
+        <div style="display:flex; gap:16px; margin-bottom:8px; flex-wrap:wrap;">
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="radio" name="wl-sv-audience-mode" value="all" checked><span data-i18n="sv_audience_all"></span></label>
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="radio" name="wl-sv-audience-mode" value="orgUnit"><span data-i18n="sv_audience_orgunit"></span></label>
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="radio" name="wl-sv-audience-mode" value="people"><span data-i18n="sv_audience_people"></span></label>
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="radio" name="wl-sv-audience-mode" value="teams"><span data-i18n="sv_audience_teams"></span></label>
+        </div>
+        <button type="button" class="btn sm" id="wl-sv-orgunit-btn" style="display:none;" data-i18n="sv_pick_orgunit"></button>
+        <div class="muted" id="wl-sv-orgunit-display" style="font-size:12px; margin-top:4px;"></div>
+        <div id="wl-sv-people-box" style="display:none; flex-direction:column; gap:6px; max-height:160px; overflow-y:auto; border:1px solid var(--border); border-radius:var(--radius-sm); padding:8px;"></div>
+        <div id="wl-sv-teams-box" style="display:none; flex-direction:column; gap:6px; max-height:160px; overflow-y:auto; border:1px solid var(--border); border-radius:var(--radius-sm); padding:8px;"></div>
+        <p class="muted" id="wl-sv-mandatory-hint" style="display:none; font-size:11px; margin-top:6px;" data-i18n="sv_mandatory_hint"></p>
+      </div>
+
+      <div class="field">
+        <label data-i18n="sv_field_result_viewers"></label>
+        <div id="wl-sv-result-viewers" style="max-height:160px; overflow-y:auto; display:flex; flex-direction:column; gap:6px; border:1px solid var(--border); border-radius:var(--radius-sm); padding:8px;"></div>
+      </div>
+
+      <div class="field">
+        <label data-i18n="sv_field_schedule"></label>
+        <div style="display:flex; gap:16px; margin-bottom:8px; flex-wrap:wrap;">
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="radio" name="wl-sv-schedule-mode" value="once" checked><span data-i18n="sv_schedule_once"></span></label>
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="radio" name="wl-sv-schedule-mode" value="monthly"><span data-i18n="sv_schedule_monthly"></span></label>
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="radio" name="wl-sv-schedule-mode" value="weekly"><span data-i18n="sv_schedule_weekly"></span></label>
+        </div>
+        <div id="wl-sv-schedule-once" style="display:flex; gap:10px;">
+          <input type="date" id="wl-sv-start-date">
+          <input type="date" id="wl-sv-end-date">
+        </div>
+        <div id="wl-sv-schedule-monthly" style="display:none;">
+          <input type="number" id="wl-sv-day" min="1" max="31" placeholder="29">
+        </div>
+        <div id="wl-sv-schedule-weekly" style="display:none;">
+          <select id="wl-sv-weekday"></select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label data-i18n="sv_field_expiry"></label>
+        <p class="muted" style="font-size:11px; margin:-2px 0 8px;" data-i18n="sv_field_expiry_hint"></p>
+        <div style="display:flex; gap:16px; margin-bottom:8px; flex-wrap:wrap;">
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="radio" name="wl-sv-expiry-mode" value="none" checked><span data-i18n="sv_expiry_none"></span></label>
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="radio" name="wl-sv-expiry-mode" value="exact"><span data-i18n="sv_expiry_exact"></span></label>
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="radio" name="wl-sv-expiry-mode" value="relative"><span data-i18n="sv_expiry_relative"></span></label>
+        </div>
+        <div id="wl-sv-expiry-exact" style="display:none;">
+          <input type="datetime-local" id="wl-sv-expiry-at" style="width:100%;">
+        </div>
+        <div id="wl-sv-expiry-relative" style="display:none; align-items:center; gap:8px;">
+          <input type="number" min="1" id="wl-sv-expiry-days" style="width:90px;" placeholder="3">
+          <span class="muted" style="font-size:12.5px;" data-i18n="sv_expiry_days_suffix"></span>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-sv-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-sv-org-picker-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 data-i18n="owner_nav_structure"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="tabs" id="wl-sv-org-picker-tabs">
+        <button class="tab-btn active" data-tab="wl-sv-org-picker-tab-list" data-i18n="owner_org_view_list"></button>
+        <button class="tab-btn" data-tab="wl-sv-org-picker-tab-chart" data-i18n="owner_org_view_chart"></button>
+      </div>
+      <div class="tab-panel active" id="wl-sv-org-picker-tab-list"><div id="wl-sv-org-picker-list"></div></div>
+      <div class="tab-panel" id="wl-sv-org-picker-tab-chart">
+        <div class="wl-org-chart-wrap"><ul class="wl-org-chart" id="wl-sv-org-picker-chart"></ul></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-sv-details-modal">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-head">
+      <div>
+        <h3 id="wl-sv-details-title"></h3>
+        <div id="wl-sv-details-meta" style="display:flex; gap:8px; align-items:center; margin-top:6px; flex-wrap:wrap;"></div>
+      </div>
+      <button class="modal-close">&times;</button>
+    </div>
+    <div class="modal-body" id="wl-sv-details-body"></div>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlRenderShell('hr-surveys', 'owner_nav_surveys');
+wlInitModals();
+wlInitTabs();
+
+document.getElementById('wl-sv-weekday').innerHTML = WL_WEEKDAY_LABELS.map((label, i) => `<option value="${i}">${label}</option>`).join('');
+
+function svTypeSummary(sv) { return wlT('sv_type_' + sv.type); }
+function svTypeChipClass(type) { return { single: 'blue', multi: 'accent', questionnaire: 'amber', rating: 'primary' }[type] || 'slate'; }
+function svAudienceSummary(sv) {
+  const a = sv.audience;
+  if (a.mode === 'all') return wlT('sv_audience_all');
+  if (a.mode === 'people') return (a.employeeIds || []).map(id => { const e = wlEmployee(id); return e ? e.name : id; }).join(', ') || wlT('sv_audience_people');
+  if (a.mode === 'teams') return (a.groupIds || []).map(id => { const t = WL_TEAMS.find(x => x.id === id); return t ? t.name : id; }).join(', ') || wlT('sv_audience_teams');
+  const unit = WL_ORG_UNITS.find(u => u.id === a.orgUnitId);
+  return unit ? unit.name : wlT('sv_audience_orgunit');
+}
+
+/* Holat endi IKKI qatlamli: (1) ADMIN hayot-sikli (`sv.status` — draft/
+   active/paused/stopped, wlSurveyStart/Pause/Resume/Stop orqali
+   boshqariladi — "yaralgandan birdan ishga tushib ketmaydi, start
+   qilinguncha tahrirlanadi, start qilinsa ishga tushadi, pauza vaqtincha,
+   to'xtatish butunlay to'xtatadi"), (2) shu ichida, FAQAT 'active' bo'lsa —
+   "Bir martalik" (once) so'rovnomalar uchun jadval-holati (Kutilmoqda/
+   Faol/Tugagan). Oylik/haftalik so'rovnomalar doimiy takrorlanadigan
+   kampaniya, tugash tushunchasi yo'q, shu sabab 'active' ichida har doim
+   "Faol" hisoblanadi. */
+function svStatus(sv) {
+  if (sv.status && sv.status !== 'active') return sv.status;
+  if (sv.schedule.mode === 'once') {
+    const today = wlTodayDateStr();
+    if (sv.schedule.startDate && today < sv.schedule.startDate) return 'upcoming';
+    if (sv.schedule.endDate && today > sv.schedule.endDate) return 'ended';
+  }
+  return 'active';
+}
+function svStatusChipHtml(sv) {
+  const status = svStatus(sv);
+  const cls = { draft: 'slate', paused: 'amber', stopped: 'rose', upcoming: 'amber', active: 'green', ended: 'slate' }[status];
+  return `<span class="chip ${cls}">${wlT('sv_status_' + status)}</span>`;
+}
+function svLifecycleButtonsHtml(sv) {
+  if (sv.status === 'draft') return `<button class="icon-btn" title="${wlT('sv_action_start')}" onclick="event.stopPropagation(); wlSurveyStart('${sv.id}'); renderSurveyList();">${wlIcon('play')}</button>`;
+  if (sv.status === 'active') return `
+    <button class="icon-btn" title="${wlT('sv_action_pause')}" onclick="event.stopPropagation(); wlSurveyPause('${sv.id}'); renderSurveyList();">${wlIcon('pause')}</button>
+    <button class="icon-btn" title="${wlT('sv_action_stop')}" onclick="event.stopPropagation(); wlSurveyStop('${sv.id}'); renderSurveyList();">${wlIcon('cross')}</button>`;
+  if (sv.status === 'paused') return `
+    <button class="icon-btn" title="${wlT('sv_action_resume')}" onclick="event.stopPropagation(); wlSurveyResume('${sv.id}'); renderSurveyList();">${wlIcon('play')}</button>
+    <button class="icon-btn" title="${wlT('sv_action_stop')}" onclick="event.stopPropagation(); wlSurveyStop('${sv.id}'); renderSurveyList();">${wlIcon('cross')}</button>`;
+  return '';
+}
+/* "Boshlanish vaqti" (aniq sana/kun) va "qaytarilish turi" (kategoriya)
+   ATAYLAB IKKITA alohida ustun — avval ikkalasi bitta xira matnga
+   ("audience · schedule") qorishtirilgan edi, shu sabab tushunish qiyin
+   edi. */
+function svStartLabel(sv) {
+  const s = sv.schedule;
+  if (s.mode === 'once') return s.startDate || '—';
+  if (s.mode === 'monthly') return `${s.day}-${wlT('sv_owner_day_suffix')}`;
+  if (s.mode === 'weekly') return WL_WEEKDAY_LABELS[s.weekday];
+  return '—';
+}
+function svRecurrenceLabel(sv) {
+  return { once: wlT('sv_schedule_once'), monthly: wlT('sv_schedule_monthly'), weekly: wlT('sv_schedule_weekly') }[sv.schedule.mode] || '—';
+}
+
+/* Filtr — turi (aniq bitta yoki bo'sh="barchasi") va yaratilgan sana
+   oralig'i (from/to, ikkalasi ham ixtiyoriy). */
+function svFilteredSurveys() {
+  const type = document.getElementById('wl-sv-filter-type').value;
+  const from = document.getElementById('wl-sv-filter-date-from').value;
+  const to = document.getElementById('wl-sv-filter-date-to').value;
+  return WL_SURVEYS.filter(sv => {
+    if (type && sv.type !== type) return false;
+    const created = sv.createdAt || '';
+    if (from && created < from) return false;
+    if (to && created > to) return false;
+    return true;
+  });
+}
+
+function renderSurveyList() {
+  const list = svFilteredSurveys();
+  const canManage = wlCanManageSurveys(WL_ME_ID);
+  document.getElementById('wl-sv-list').innerHTML = list.map((sv) => `
+    <tr style="cursor:pointer;" onclick="wlOpenSurveyDetails('${sv.id}')">
+      <td>
+        <div style="font-weight:700;">${sv.name}</div>
+        <div class="muted" style="font-size:11px; margin-top:2px;">${svAudienceSummary(sv)}${wlSurveyIsMandatory(sv) ? ` &middot; <span style="color:var(--rose);">${wlT('sv_mandatory_badge')}</span>` : ''}</div>
+      </td>
+      <td><span class="chip ${svTypeChipClass(sv.type)}">${svTypeSummary(sv)}</span></td>
+      <td>${svStartLabel(sv)}</td>
+      <td>${svRecurrenceLabel(sv)}</td>
+      <td>${svStatusChipHtml(sv)}</td>
+      <td>
+        <div style="display:flex; gap:6px; justify-content:flex-end;">
+          ${svLifecycleButtonsHtml(sv)}
+          <button class="icon-btn" title="${sv.status === 'draft' ? wlT('action_edit') : wlT('sv_edit_locked_hint')}" onclick="event.stopPropagation(); wlOpenSurveyModal('${sv.id}')">${wlIcon('edit')}</button>
+          ${canManage ? `<button class="icon-btn" title="${wlT('action_delete')}" onclick="event.stopPropagation(); wlDeleteSurvey('${sv.id}')">${wlIcon('minus')}</button>` : ''}
+        </div>
+      </td>
+    </tr>
+  `).join('') || `<tr><td colspan="6" class="muted" style="text-align:center; padding:14px 0;">${WL_SURVEYS.length ? wlT('sv_filter_empty') : '—'}</td></tr>`;
+}
+renderSurveyList();
+document.getElementById('wl-sv-filter-type').onchange = renderSurveyList;
+document.getElementById('wl-sv-filter-date-from').onchange = renderSurveyList;
+document.getElementById('wl-sv-filter-date-to').onchange = renderSurveyList;
+document.getElementById('wl-sv-filter-clear').onclick = () => {
+  document.getElementById('wl-sv-filter-type').value = '';
+  document.getElementById('wl-sv-filter-date-from').value = '';
+  document.getElementById('wl-sv-filter-date-to').value = '';
+  renderSurveyList();
+};
+
+function wlDeleteSurvey(id) {
+  if (!wlCanManageSurveys(WL_ME_ID)) { wlToast(wlT('sv_delete_denied')); return; }
+  const idx = WL_SURVEYS.findIndex(s => s.id === id);
+  if (idx > -1) WL_SURVEYS.splice(idx, 1);
+  wlSaveSurveys();
+  renderSurveyList();
+  wlToast("So'rovnoma o'chirildi.");
+}
+
+/* --- Criteria rows (rating type) --- */
+let wlBuilderCriteria = [];
+function renderCriteriaRows() {
+  document.getElementById('wl-sv-criteria-rows').innerHTML = wlBuilderCriteria.map((c, i) => `
+    <div style="display:flex; align-items:center; gap:8px;">
+      <input value="${c.name}" oninput="wlBuilderCriteria[${i}].name = this.value" style="flex:1;" placeholder="Mezon nomi">
+      <div class="wl-pal-picker" id="wl-sv-crit-pal-${i}"></div>
+      <button type="button" class="icon-btn" onclick="wlRemoveCriterion(${i})">${wlIcon('minus')}</button>
+    </div>
+  `).join('');
+  wlBuilderCriteria.forEach((c, i) => {
+    const el = document.getElementById(`wl-sv-crit-pal-${i}`);
+    el.innerHTML = wlPalPickerHtml(c.pal);
+    wlPalPickerInit(el, (pal) => wlBuilderCriteria[i].pal = pal);
+  });
+}
+function wlAddCriterion() { wlBuilderCriteria.push({ name: '', pal: '' }); renderCriteriaRows(); }
+function wlRemoveCriterion(i) { wlBuilderCriteria.splice(i, 1); renderCriteriaRows(); }
+document.getElementById('wl-sv-add-criterion').onclick = wlAddCriterion;
+
+/* --- Option rows (poll type) --- */
+let wlBuilderOptions = [];
+function renderOptionRows() {
+  document.getElementById('wl-sv-option-rows').innerHTML = wlBuilderOptions.map((o, i) => `
+    <div style="display:flex; align-items:center; gap:8px;">
+      <input value="${o.text}" oninput="wlBuilderOptions[${i}].text = this.value" style="flex:1;" placeholder="Variant matni">
+      <button type="button" class="icon-btn" onclick="wlRemoveOption(${i})">${wlIcon('minus')}</button>
+    </div>
+  `).join('');
+}
+function wlAddOption() { wlBuilderOptions.push({ id: 'op-' + Date.now() + '-' + wlBuilderOptions.length, text: '' }); renderOptionRows(); }
+function wlRemoveOption(i) { wlBuilderOptions.splice(i, 1); renderOptionRows(); }
+document.getElementById('wl-sv-add-option').onclick = wlAddOption;
+
+/* --- Question rows (savolnoma/questionnaire type) — har savol o'z ichida
+   mustaqil kind (single/multi/text) ega, tanlovli bo'lsa o'z options[]
+   ro'yxati bilan kengayadi. --- */
+let wlBuilderQuestions = [];
+function renderQuestionRows() {
+  document.getElementById('wl-sv-question-rows').innerHTML = wlBuilderQuestions.map((q, i) => `
+    <div class="card" style="margin:0; padding:10px;">
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+        <input value="${q.text}" oninput="wlBuilderQuestions[${i}].text = this.value" style="flex:1;" placeholder="Savol matni">
+        <select onchange="wlSetQuestionKind(${i}, this.value)" style="width:150px;">
+          <option value="single" ${q.kind === 'single' ? 'selected' : ''}>${wlT('sv_question_kind_single')}</option>
+          <option value="multi" ${q.kind === 'multi' ? 'selected' : ''}>${wlT('sv_question_kind_multi')}</option>
+          <option value="text" ${q.kind === 'text' ? 'selected' : ''}>${wlT('sv_question_kind_text')}</option>
+        </select>
+        <button type="button" class="icon-btn" onclick="wlRemoveQuestion(${i})">${wlIcon('minus')}</button>
+      </div>
+      ${q.kind !== 'text' ? `
+        <div id="wl-sv-q-opts-${i}" style="display:flex; flex-direction:column; gap:6px; margin-left:14px;"></div>
+        <button type="button" class="btn sm" style="margin-top:6px; margin-left:14px;" onclick="wlAddQuestionOption(${i})">${wlT('sv_add_option')}</button>
+      ` : ''}
+    </div>
+  `).join('');
+  wlBuilderQuestions.forEach((q, i) => { if (q.kind !== 'text') renderQuestionOptionRows(i); });
+}
+function renderQuestionOptionRows(qi) {
+  const el = document.getElementById(`wl-sv-q-opts-${qi}`);
+  if (!el) return;
+  el.innerHTML = (wlBuilderQuestions[qi].options || []).map((o, oi) => `
+    <div style="display:flex; align-items:center; gap:8px;">
+      <input value="${o.text}" oninput="wlBuilderQuestions[${qi}].options[${oi}].text = this.value" style="flex:1;" placeholder="Variant matni">
+      <button type="button" class="icon-btn" onclick="wlRemoveQuestionOption(${qi}, ${oi})">${wlIcon('minus')}</button>
+    </div>
+  `).join('');
+}
+function wlAddQuestion() { wlBuilderQuestions.push({ id: 'q-' + Date.now() + '-' + wlBuilderQuestions.length, text: '', kind: 'single', options: [{ id: 'qo-' + Date.now(), text: '' }] }); renderQuestionRows(); }
+function wlRemoveQuestion(i) { wlBuilderQuestions.splice(i, 1); renderQuestionRows(); }
+function wlSetQuestionKind(i, kind) {
+  wlBuilderQuestions[i].kind = kind;
+  if (kind === 'text') wlBuilderQuestions[i].options = null;
+  else if (!wlBuilderQuestions[i].options) wlBuilderQuestions[i].options = [{ id: 'qo-' + Date.now(), text: '' }];
+  renderQuestionRows();
+}
+function wlAddQuestionOption(qi) {
+  if (!wlBuilderQuestions[qi].options) wlBuilderQuestions[qi].options = [];
+  wlBuilderQuestions[qi].options.push({ id: 'qo-' + Date.now() + '-' + wlBuilderQuestions[qi].options.length, text: '' });
+  renderQuestionOptionRows(qi);
+}
+function wlRemoveQuestionOption(qi, oi) { wlBuilderQuestions[qi].options.splice(oi, 1); renderQuestionOptionRows(qi); }
+document.getElementById('wl-sv-add-question').onclick = wlAddQuestion;
+
+/* --- Type toggle --- */
+function svApplyTypeVisibility() {
+  const type = document.getElementById('wl-sv-type').value;
+  document.getElementById('wl-sv-rating-group').style.display = type === 'rating' ? '' : 'none';
+  document.getElementById('wl-sv-choice-group').style.display = (type === 'single' || type === 'multi') ? '' : 'none';
+  document.getElementById('wl-sv-questionnaire-group').style.display = type === 'questionnaire' ? '' : 'none';
+}
+document.getElementById('wl-sv-type').onchange = svApplyTypeVisibility;
+
+/* --- Audience toggle + org-unit picker + people/teams checkboxes --- */
+let wlBuilderOrgUnitId = null;
+function renderAudiencePeopleCheckboxes(selectedIds) {
+  const sel = selectedIds || [];
+  const allSelected = WL_EMPLOYEES.length > 0 && WL_EMPLOYEES.every(e => sel.includes(e.id));
+  document.getElementById('wl-sv-people-box').innerHTML = `
+    <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:700; cursor:pointer; padding-bottom:6px; margin-bottom:4px; border-bottom:1px solid var(--border-faint);">
+      <input type="checkbox" id="wl-sv-people-select-all" ${allSelected ? 'checked' : ''} onchange="wlToggleAllSvPeopleCheckboxes(this.checked)">
+      ${wlT('wl_select_all_employees')}
+    </label>
+    ${WL_EMPLOYEES.map(e => `
+    <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
+      <input type="checkbox" class="wl-sv-people-cb" value="${e.id}" ${sel.includes(e.id) ? 'checked' : ''} onchange="wlSyncSvPeopleSelectAll()">
+      ${e.name} — ${wlRoleOf(e)}
+    </label>`).join('')}
+  `;
+}
+function wlToggleAllSvPeopleCheckboxes(checked) {
+  document.querySelectorAll('.wl-sv-people-cb').forEach(cb => cb.checked = checked);
+}
+function wlSyncSvPeopleSelectAll() {
+  const all = document.getElementById('wl-sv-people-select-all');
+  const boxes = [...document.querySelectorAll('.wl-sv-people-cb')];
+  all.checked = boxes.length > 0 && boxes.every(cb => cb.checked);
+}
+function renderAudienceTeamsCheckboxes(selectedIds) {
+  const sel = selectedIds || [];
+  document.getElementById('wl-sv-teams-box').innerHTML = WL_TEAMS.map(t => `
+    <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
+      <input type="checkbox" class="wl-sv-teams-cb" value="${t.id}" ${sel.includes(t.id) ? 'checked' : ''}>
+      ${t.name}
+    </label>
+  `).join('');
+}
+document.querySelectorAll('input[name="wl-sv-audience-mode"]').forEach(r => r.onchange = () => {
+  const mode = document.querySelector('input[name="wl-sv-audience-mode"]:checked').value;
+  document.getElementById('wl-sv-orgunit-btn').style.display = mode === 'orgUnit' ? '' : 'none';
+  document.getElementById('wl-sv-people-box').style.display = mode === 'people' ? 'flex' : 'none';
+  document.getElementById('wl-sv-teams-box').style.display = mode === 'teams' ? 'flex' : 'none';
+  document.getElementById('wl-sv-mandatory-hint').style.display = (mode === 'people' || mode === 'teams') ? '' : 'none';
+});
+function svOrgPickNodeHtml(unit) {
+  return `<span style="font-weight:700; font-size:12.5px;">${unit.name}</span> <span class="chip slate" style="font-size:10px;">${unit.type || '—'}</span>`;
+}
+function renderSvOrgPicker() {
+  const pickAttrs = (u) => `class="wl-org-pick-row" onclick="wlPickSvOrgUnit('${u.id}')"`;
+  document.getElementById('wl-sv-org-picker-list').innerHTML = wlOrgRenderList(WL_ORG_UNITS, null, 0, svOrgPickNodeHtml, pickAttrs) || `<p class="muted" style="font-size:12.5px;">${wlT('owner_org_empty')}</p>`;
+  document.getElementById('wl-sv-org-picker-chart').innerHTML = wlOrgRenderChart(WL_ORG_UNITS, null, svOrgPickNodeHtml, pickAttrs);
+}
+document.getElementById('wl-sv-orgunit-btn').onclick = () => { renderSvOrgPicker(); wlOpenModal('wl-sv-org-picker-modal'); };
+function wlPickSvOrgUnit(id) {
+  const unit = WL_ORG_UNITS.find(u => u.id === id);
+  wlBuilderOrgUnitId = id;
+  document.getElementById('wl-sv-orgunit-display').textContent = unit.name + (unit.type ? ` (${unit.type})` : '');
+  wlCloseModal('wl-sv-org-picker-modal');
+}
+
+/* --- Result viewers checkboxes --- */
+function renderResultViewerCheckboxes(selectedIds) {
+  const sel = selectedIds || [];
+  document.getElementById('wl-sv-result-viewers').innerHTML = WL_EMPLOYEES.map(e => `
+    <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
+      <input type="checkbox" value="${e.id}" ${sel.includes(e.id) ? 'checked' : ''}>
+      ${e.name} — ${wlRoleOf(e)}
+    </label>
+  `).join('');
+}
+
+/* --- Schedule mode toggle --- */
+document.querySelectorAll('input[name="wl-sv-schedule-mode"]').forEach(r => r.onchange = () => {
+  const mode = document.querySelector('input[name="wl-sv-schedule-mode"]:checked').value;
+  document.getElementById('wl-sv-schedule-once').style.display = mode === 'once' ? '' : 'none';
+  document.getElementById('wl-sv-schedule-monthly').style.display = mode === 'monthly' ? '' : 'none';
+  document.getElementById('wl-sv-schedule-weekly').style.display = mode === 'weekly' ? '' : 'none';
+});
+
+/* --- Expiry mode toggle --- */
+document.querySelectorAll('input[name="wl-sv-expiry-mode"]').forEach(r => r.onchange = () => {
+  const mode = document.querySelector('input[name="wl-sv-expiry-mode"]:checked').value;
+  document.getElementById('wl-sv-expiry-exact').style.display = mode === 'exact' ? '' : 'none';
+  document.getElementById('wl-sv-expiry-relative').style.display = mode === 'relative' ? 'flex' : 'none';
+});
+
+/* --- Open / Save --- */
+let wlEditingSurveyId = null;
+function wlOpenSurveyModal(id) {
+  const sv = id ? WL_SURVEYS.find(s => s.id === id) : null;
+  if (sv && sv.status !== 'draft') { wlToast(wlT('sv_edit_locked_hint')); return; }
+  wlEditingSurveyId = sv ? sv.id : null;
+  document.getElementById('wl-sv-modal-title').textContent = sv ? sv.name : wlT('sv_owner_add');
+  document.getElementById('wl-sv-name').value = sv ? sv.name : '';
+  document.getElementById('wl-sv-type').value = sv ? sv.type : 'single';
+  svApplyTypeVisibility();
+
+  wlBuilderCriteria = sv && sv.criteria ? sv.criteria.map(c => ({ ...c })) : [];
+  renderCriteriaRows();
+  document.querySelector(`input[name="wl-sv-rating-style"][value="${sv && sv.ratingStyle ? sv.ratingStyle : 'points'}"]`).checked = true;
+  document.getElementById('wl-sv-question').value = sv ? (sv.question || '') : '';
+  wlBuilderOptions = sv && sv.options ? sv.options.map(o => ({ ...o })) : [];
+  renderOptionRows();
+  wlBuilderQuestions = sv && sv.questions ? sv.questions.map(q => ({ ...q, options: q.options ? q.options.map(o => ({ ...o })) : null })) : [];
+  renderQuestionRows();
+
+  const audMode = sv ? sv.audience.mode : 'all';
+  document.querySelector(`input[name="wl-sv-audience-mode"][value="${audMode}"]`).checked = true;
+  document.getElementById('wl-sv-orgunit-btn').style.display = audMode === 'orgUnit' ? '' : 'none';
+  document.getElementById('wl-sv-people-box').style.display = audMode === 'people' ? 'flex' : 'none';
+  document.getElementById('wl-sv-teams-box').style.display = audMode === 'teams' ? 'flex' : 'none';
+  document.getElementById('wl-sv-mandatory-hint').style.display = (audMode === 'people' || audMode === 'teams') ? '' : 'none';
+  wlBuilderOrgUnitId = sv ? sv.audience.orgUnitId : null;
+  const unit = wlBuilderOrgUnitId ? WL_ORG_UNITS.find(u => u.id === wlBuilderOrgUnitId) : null;
+  document.getElementById('wl-sv-orgunit-display').textContent = unit ? unit.name + (unit.type ? ` (${unit.type})` : '') : '';
+  renderAudiencePeopleCheckboxes(sv ? sv.audience.employeeIds : []);
+  renderAudienceTeamsCheckboxes(sv ? sv.audience.groupIds : []);
+
+  renderResultViewerCheckboxes(sv ? sv.resultViewerIds : []);
+
+  const schMode = sv ? sv.schedule.mode : 'once';
+  document.querySelector(`input[name="wl-sv-schedule-mode"][value="${schMode}"]`).checked = true;
+  document.getElementById('wl-sv-schedule-once').style.display = schMode === 'once' ? '' : 'none';
+  document.getElementById('wl-sv-schedule-monthly').style.display = schMode === 'monthly' ? '' : 'none';
+  document.getElementById('wl-sv-schedule-weekly').style.display = schMode === 'weekly' ? '' : 'none';
+  document.getElementById('wl-sv-start-date').value = sv && sv.schedule.startDate ? sv.schedule.startDate : '';
+  document.getElementById('wl-sv-end-date').value = sv && sv.schedule.endDate ? sv.schedule.endDate : '';
+  document.getElementById('wl-sv-day').value = sv && sv.schedule.day ? sv.schedule.day : '';
+  document.getElementById('wl-sv-weekday').value = sv && sv.schedule.weekday !== null && sv.schedule.weekday !== undefined ? sv.schedule.weekday : '5';
+
+  const expMode = sv && sv.expiry ? sv.expiry.mode : 'none';
+  document.querySelector(`input[name="wl-sv-expiry-mode"][value="${expMode}"]`).checked = true;
+  document.getElementById('wl-sv-expiry-exact').style.display = expMode === 'exact' ? '' : 'none';
+  document.getElementById('wl-sv-expiry-relative').style.display = expMode === 'relative' ? 'flex' : 'none';
+  document.getElementById('wl-sv-expiry-at').value = sv && sv.expiry && sv.expiry.exactAt ? sv.expiry.exactAt : '';
+  document.getElementById('wl-sv-expiry-days').value = sv && sv.expiry && sv.expiry.relativeDays ? sv.expiry.relativeDays : '';
+
+  wlOpenModal('wl-sv-modal');
+}
+document.getElementById('wl-sv-add').onclick = () => wlOpenSurveyModal(null);
+
+document.getElementById('wl-sv-save').onclick = (e) => {
+  const name = document.getElementById('wl-sv-name').value.trim();
+  if (!name) { wlToast("So'rovnoma nomini kiriting."); return; }
+  const type = document.getElementById('wl-sv-type').value;
+  if (type === 'rating' && wlBuilderCriteria.filter(c => c.name.trim()).length === 0) { wlToast("Kamida bitta mezon qo'shing."); return; }
+  const question = document.getElementById('wl-sv-question').value.trim();
+  if ((type === 'single' || type === 'multi') && (!question || wlBuilderOptions.filter(o => o.text.trim()).length < 2)) { wlToast("Savol va kamida 2 ta variant kiriting."); return; }
+  if (type === 'questionnaire') {
+    if (wlBuilderQuestions.length === 0) { wlToast("Kamida bitta savol qo'shing."); return; }
+    const bad = wlBuilderQuestions.some(q => !q.text.trim() || (q.kind !== 'text' && (q.options || []).filter(o => o.text.trim()).length < 2));
+    if (bad) { wlToast("Har bir savolga matn, tanlovli bo'lsa kamida 2 ta variant kiriting."); return; }
+  }
+
+  const audienceMode = document.querySelector('input[name="wl-sv-audience-mode"]:checked').value;
+  const employeeIds = [...document.querySelectorAll('.wl-sv-people-cb:checked')].map(cb => cb.value);
+  const groupIds = [...document.querySelectorAll('.wl-sv-teams-cb:checked')].map(cb => cb.value);
+  if (audienceMode === 'people' && employeeIds.length === 0) { wlToast("Kamida bitta xodimni tanlang."); return; }
+  if (audienceMode === 'teams' && groupIds.length === 0) { wlToast("Kamida bitta jamoani tanlang."); return; }
+  const resultViewerIds = [...document.querySelectorAll('#wl-sv-result-viewers input:checked')].map(cb => cb.value);
+  const scheduleMode = document.querySelector('input[name="wl-sv-schedule-mode"]:checked').value;
+  const expiryMode = document.querySelector('input[name="wl-sv-expiry-mode"]:checked').value;
+  if (expiryMode === 'exact' && !document.getElementById('wl-sv-expiry-at').value) { wlToast("Tugash sana va vaqtini tanlang."); return; }
+  if (expiryMode === 'relative' && !document.getElementById('wl-sv-expiry-days').value) { wlToast("Necha kundan keyin tugashini kiriting."); return; }
+
+  const existing = wlEditingSurveyId ? WL_SURVEYS.find(s => s.id === wlEditingSurveyId) : null;
+  const survey = {
+    id: wlEditingSurveyId || ('sv-' + Date.now()),
+    createdAt: existing ? existing.createdAt : wlDateStr(new Date()),
+    status: existing ? existing.status : 'draft',
+    name, type,
+    criteria: type === 'rating' ? wlBuilderCriteria.filter(c => c.name.trim()) : null,
+    ratingStyle: type === 'rating' ? document.querySelector('input[name="wl-sv-rating-style"]:checked').value : null,
+    question: (type === 'single' || type === 'multi') ? question : null,
+    options: (type === 'single' || type === 'multi') ? wlBuilderOptions.filter(o => o.text.trim()) : null,
+    questions: type === 'questionnaire' ? wlBuilderQuestions.map(q => ({ ...q, options: q.kind === 'text' ? null : q.options.filter(o => o.text.trim()) })) : null,
+    audience: {
+      mode: audienceMode,
+      orgUnitId: audienceMode === 'orgUnit' ? wlBuilderOrgUnitId : null,
+      employeeIds: audienceMode === 'people' ? employeeIds : null,
+      groupIds: audienceMode === 'teams' ? groupIds : null,
+    },
+    resultViewerIds,
+    schedule: {
+      mode: scheduleMode,
+      startDate: scheduleMode === 'once' ? (document.getElementById('wl-sv-start-date').value || null) : null,
+      endDate: scheduleMode === 'once' ? (document.getElementById('wl-sv-end-date').value || null) : null,
+      day: scheduleMode === 'monthly' ? Number(document.getElementById('wl-sv-day').value || 1) : null,
+      weekday: scheduleMode === 'weekly' ? Number(document.getElementById('wl-sv-weekday').value) : null,
+    },
+    expiry: {
+      mode: expiryMode,
+      exactAt: expiryMode === 'exact' ? document.getElementById('wl-sv-expiry-at').value : null,
+      relativeDays: expiryMode === 'relative' ? Number(document.getElementById('wl-sv-expiry-days').value) : null,
+    },
+  };
+
+  wlBtnLoading(e.currentTarget, () => {
+    if (wlEditingSurveyId) {
+      const idx = WL_SURVEYS.findIndex(s => s.id === wlEditingSurveyId);
+      if (idx > -1) WL_SURVEYS[idx] = survey;
+    } else {
+      WL_SURVEYS.push(survey);
+    }
+    wlSaveSurveys();
+    renderSurveyList();
+    wlCloseModal('wl-sv-modal');
+    wlToast("So'rovnoma saqlandi.");
+  });
+};
+
+/* --- Natijalar/tafsilotlar ko'rinishi (ro'yxatdagi qatorga bosilganda) ---
+   Oddiy turlar (single/multi/rating) — barcha ishtirokchilarning javobi
+   to'g'ridan-to'g'ri ro'yxatda + pastda umumiy statistika. Savolnoma
+   (questionnaire) — ishtirokchilar ro'yxati, ustiga bosilganda o'sha
+   kishining har-savol bo'yicha javoblari ochiladi, pastda esa har savol
+   uchun alohida statistika. */
+let wlSvDetailsSurveyId = null;
+let wlSvDetailsParticipantId = null;
+
+function svParticipantName(empId) { const e = wlEmployee(empId); return e ? e.name : empId; }
+
+function svRenderOptionStats(options, optionIdLists) {
+  const total = optionIdLists.reduce((sum, ids) => sum + ids.length, 0) || 1;
+  return (options || []).map(o => {
+    const count = optionIdLists.filter(ids => ids.includes(o.id)).length;
+    const pct = Math.round((count / total) * 100);
+    return `
+      <div style="margin-bottom:8px;">
+        <div style="display:flex; justify-content:space-between; font-size:11.5px; margin-bottom:3px;"><span>${o.text}</span><span class="muted">${count} (${pct}%)</span></div>
+        <div style="background:var(--surface-2); border-radius:6px; height:8px; overflow:hidden;">
+          <div style="background:var(--blue); height:100%; width:${pct}%;"></div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function svRenderResultsStats(sv, responses) {
+  if (sv.type === 'rating') {
+    const max = sv.ratingStyle === 'stars' ? 5 : 10;
+    return sv.criteria.map((c, i) => {
+      const vals = responses.filter(r => r.scores).map(r => r.scores[i]);
+      const avg = vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length) : 0;
+      return `
+        <div style="margin-bottom:8px;">
+          <div style="display:flex; justify-content:space-between; font-size:11.5px; margin-bottom:3px;">
+            <span><span class="avatar ${c.pal}" style="width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:6px;"></span>${c.name}</span>
+            <span class="muted">${avg.toFixed(1)} / ${max}</span>
+          </div>
+          <div style="background:var(--surface-2); border-radius:6px; height:8px; overflow:hidden;">
+            <div style="background:var(--primary); height:100%; width:${(avg / max) * 100}%;"></div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+  return svRenderOptionStats(sv.options, responses.map(r => r.optionIds || []));
+}
+
+function svAnswerChipsForResponse(sv, r) {
+  if (sv.type === 'rating') {
+    return sv.criteria.map((c, i) => `<span class="chip slate" style="font-size:10.5px; margin-right:4px;">${c.name}: ${r.scores[i]}${sv.ratingStyle === 'stars' ? '★' : ''}</span>`).join('');
+  }
+  return (sv.options || []).filter(o => r.optionIds && r.optionIds.includes(o.id)).map(o => `<span class="chip slate" style="font-size:10.5px; margin-right:4px;">${o.text}</span>`).join('');
+}
+
+function renderSimpleDetails(sv, audienceIds, responses) {
+  const rows = audienceIds.map(empId => {
+    const r = responses.find(x => x.empId === empId);
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border-faint);">
+        <span style="font-size:12.5px; font-weight:600;">${svParticipantName(empId)}</span>
+        <span>${r ? svAnswerChipsForResponse(sv, r) : `<span class="muted" style="font-size:11px;">${wlT('sv_details_pending')}</span>`}</span>
+      </div>`;
+  }).join('') || `<p class="muted" style="font-size:12.5px;">${wlT('sv_details_no_responses')}</p>`;
+
+  return `
+    <div style="font-weight:700; font-size:12.5px; margin-bottom:6px;">${wlT('sv_details_participants')}</div>
+    <div style="max-height:220px; overflow-y:auto; margin-bottom:16px;">${rows}</div>
+    <div class="divider"></div>
+    <div style="font-weight:700; font-size:12.5px; margin:12px 0 6px;">${wlT('sv_details_stats')}</div>
+    ${svRenderResultsStats(sv, responses)}
+  `;
+}
+
+function renderQuestionnaireDetails(sv, audienceIds, responses) {
+  if (wlSvDetailsParticipantId) {
+    const r = responses.find(x => x.empId === wlSvDetailsParticipantId);
+    return `
+      <button type="button" class="btn sm" style="margin-bottom:12px;" onclick="wlSvDetailsParticipantId=null; renderSurveyDetails();">&larr; ${wlT('sv_details_back')}</button>
+      <div style="font-weight:700; font-size:13px; margin-bottom:10px;">${svParticipantName(wlSvDetailsParticipantId)}</div>
+      ${sv.questions.map(q => {
+        const ans = r && r.answers ? r.answers.find(a => a.questionId === q.id) : null;
+        let answerHtml = `<span class="muted" style="font-size:11.5px;">${wlT('sv_details_pending')}</span>`;
+        if (ans) {
+          if (q.kind === 'text') answerHtml = `<p style="font-size:12.5px; margin:0;">${ans.text || '—'}</p>`;
+          else answerHtml = (q.options || []).filter(o => ans.optionIds && ans.optionIds.includes(o.id)).map(o => `<span class="chip slate" style="font-size:10.5px; margin-right:4px;">${o.text}</span>`).join('') || '—';
+        }
+        return `
+          <div style="margin-bottom:12px;">
+            <div class="muted" style="font-size:11.5px; margin-bottom:4px;">${q.text}</div>
+            ${answerHtml}
+          </div>`;
+      }).join('')}
+    `;
+  }
+
+  const rows = audienceIds.map(empId => {
+    const r = responses.find(x => x.empId === empId);
+    return `
+      <div class="wl-org-pick-row" style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border-faint); cursor:pointer;" onclick="wlSvDetailsParticipantId='${empId}'; renderSurveyDetails();">
+        <span style="font-size:12.5px; font-weight:600;">${svParticipantName(empId)}</span>
+        ${r ? `<span class="chip green" style="font-size:10px;">${wlT('sv_status_active')}</span>` : `<span class="muted" style="font-size:11px;">${wlT('sv_details_pending')}</span>`}
+      </div>`;
+  }).join('') || `<p class="muted" style="font-size:12.5px;">${wlT('sv_details_no_responses')}</p>`;
+
+  return `
+    <div style="font-weight:700; font-size:12.5px; margin-bottom:6px;">${wlT('sv_details_participants')}</div>
+    <div style="max-height:220px; overflow-y:auto; margin-bottom:16px;">${rows}</div>
+    <div class="divider"></div>
+    <div style="font-weight:700; font-size:12.5px; margin:12px 0 6px;">${wlT('sv_details_stats')}</div>
+    ${sv.questions.map(q => `
+      <div style="margin-bottom:14px;">
+        <div class="muted" style="font-size:11.5px; margin-bottom:6px;">${q.text}</div>
+        ${q.kind === 'text'
+          ? (responses.filter(r => r.answers).map(r => r.answers.find(a => a.questionId === q.id)).filter(a => a && a.text)
+              .map(a => `<p style="font-size:12px; margin:0 0 4px; padding:6px 8px; background:var(--surface-2); border-radius:6px;">${a.text}</p>`).join('') || `<span class="muted" style="font-size:11px;">${wlT('sv_details_no_responses')}</span>`)
+          : svRenderOptionStats(q.options, responses.filter(r => r.answers).map(r => { const a = r.answers.find(x => x.questionId === q.id); return a && a.optionIds ? a.optionIds : []; }))}
+      </div>
+    `).join('')}
+  `;
+}
+
+function renderSurveyDetails() {
+  const sv = WL_SURVEYS.find(s => s.id === wlSvDetailsSurveyId);
+  if (!sv) return;
+  const audienceIds = wlSurveyAudienceIds(sv);
+  const responses = wlResponsesFor(sv.id);
+  document.getElementById('wl-sv-details-title').textContent = sv.name;
+  document.getElementById('wl-sv-details-meta').innerHTML = `
+    <span class="chip ${svTypeChipClass(sv.type)}">${svTypeSummary(sv)}</span>
+    ${wlSurveyIsMandatory(sv) ? `<span class="chip rose">${wlT('sv_mandatory_badge')}</span>` : ''}
+    <span class="muted" style="font-size:12px;">${responses.length} / ${audienceIds.length} ${wlT('sv_details_responded_of')}</span>
+  `;
+  document.getElementById('wl-sv-details-body').innerHTML = sv.type === 'questionnaire'
+    ? renderQuestionnaireDetails(sv, audienceIds, responses)
+    : renderSimpleDetails(sv, audienceIds, responses);
+}
+
+function wlOpenSurveyDetails(id) {
+  wlSvDetailsSurveyId = id;
+  wlSvDetailsParticipantId = null;
+  renderSurveyDetails();
+  wlOpenModal('wl-sv-details-modal');
+}
+
+wlApplyI18n();
+</script>
+</body>
+</html>

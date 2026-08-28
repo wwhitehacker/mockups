@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — Eslatmalar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head" style="display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h1 data-i18n="hr_reminders_title"></h1>
+          <p data-i18n="hr_reminders_sub"></p>
+        </div>
+        <button class="btn primary" id="wl-rem-add" data-i18n="add_reminder"></button>
+      </div>
+
+      <div class="card">
+        <div id="wl-rem-list" style="display:flex; flex-direction:column; gap:0;"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-rem-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 data-i18n="add_reminder"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label data-i18n="field_text"></label><textarea id="wl-rem-text" placeholder="Masalan: Idishlardan foydalangach yuvib qo'ying"></textarea></div>
+      <div class="field"><label>Kimlarga</label>
+        <select id="wl-rem-audience">
+          <option value="all">Hammaga</option>
+          <option value="new">Yangi hodimlarga</option>
+        </select>
+      </div>
+      <div class="field" id="wl-rem-days-field" style="display:none;"><label>Necha kun davomida (ishga kirgan kunidan)</label><input id="wl-rem-newdays" type="number" min="1" value="30"></div>
+      <div class="field">
+        <label>Qaysi kunlarda</label>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;" id="wl-rem-weekdays">
+          <label class="chip slate" style="cursor:pointer;"><input type="checkbox" value="Du" checked style="margin-right:4px;">Du</label>
+          <label class="chip slate" style="cursor:pointer;"><input type="checkbox" value="Se" checked style="margin-right:4px;">Se</label>
+          <label class="chip slate" style="cursor:pointer;"><input type="checkbox" value="Chor" checked style="margin-right:4px;">Chor</label>
+          <label class="chip slate" style="cursor:pointer;"><input type="checkbox" value="Pay" checked style="margin-right:4px;">Pay</label>
+          <label class="chip slate" style="cursor:pointer;"><input type="checkbox" value="Ju" checked style="margin-right:4px;">Ju</label>
+          <label class="chip slate" style="cursor:pointer;"><input type="checkbox" value="Sha" style="margin-right:4px;">Sha</label>
+          <label class="chip slate" style="cursor:pointer;"><input type="checkbox" value="Yak" style="margin-right:4px;">Yak</label>
+        </div>
+      </div>
+      <div class="grid cols-2">
+        <div class="field"><label data-i18n="field_start_date"></label><input id="wl-rem-start" type="date"></div>
+        <div class="field"><label data-i18n="field_end_date_opt"></label><input id="wl-rem-end" type="date"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-rem-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlRenderShell('hr-reminders', 'nav_hr_reminders');
+wlInitModals();
+
+function fmtDays(r) {
+  if (r.days === 'daily') return 'Har kuni';
+  return Array.isArray(r.days) ? r.days.join(', ') : r.days;
+}
+
+function renderReminders() {
+  document.getElementById('wl-rem-list').innerHTML = WL_REMINDERS.map((r, i) => `
+    <div style="display:flex; align-items:center; gap:12px; padding:14px 0; ${i > 0 ? 'border-top:1px solid var(--border);' : ''}">
+      <div style="width:36px; height:36px; border-radius:9px; background:var(--primary-50); color:var(--primary-700); display:grid; place-items:center; flex-shrink:0;">${wlIcon('bell', 'ico-sm')}</div>
+      <div style="flex:1; min-width:0;">
+        <div style="font-size:13px; font-weight:700;">${r.text}</div>
+        <div class="muted" style="font-size:11.5px; margin-top:3px;">
+          ${r.audience === 'new' ? `Yangi hodimlarga (ishga kirgandan ${r.newEmployeeDays} kun)` : 'Hammaga'} &middot; ${fmtDays(r)} &middot; ${r.start}${r.end ? ' — ' + r.end : ' — muddatsiz'}
+        </div>
+      </div>
+      <span class="chip ${r.active ? 'green' : 'slate'}">${r.active ? 'Faol' : "To'xtatilgan"}</span>
+    </div>
+  `).join('') || `<p class="muted" style="font-size:12.5px; padding:14px 0;">Eslatmalar yo'q</p>`;
+}
+renderReminders();
+
+document.getElementById('wl-rem-audience').addEventListener('change', (e) => {
+  document.getElementById('wl-rem-days-field').style.display = e.target.value === 'new' ? '' : 'none';
+});
+
+document.getElementById('wl-rem-add').onclick = () => wlOpenModal('wl-rem-modal');
+document.getElementById('wl-rem-save').onclick = (e) => {
+  const text = document.getElementById('wl-rem-text').value.trim();
+  if (!text) { wlToast("Eslatma matnini kiriting."); return; }
+  wlBtnLoading(e.currentTarget, () => {
+    const audience = document.getElementById('wl-rem-audience').value;
+    const checkedDays = [...document.querySelectorAll('#wl-rem-weekdays input:checked')].map(c => c.value);
+    const start = document.getElementById('wl-rem-start').value || new Date().toISOString().slice(0, 10);
+    const end = document.getElementById('wl-rem-end').value || null;
+    WL_REMINDERS.unshift({
+      id: 'rm-' + Date.now(),
+      text,
+      audience,
+      newEmployeeDays: audience === 'new' ? Number(document.getElementById('wl-rem-newdays').value || 30) : undefined,
+      days: checkedDays.length === 7 ? 'daily' : checkedDays,
+      start, end, active: true,
+    });
+    renderReminders();
+    wlCloseModal('wl-rem-modal');
+    wlToast("Eslatma qo'shildi.");
+    document.getElementById('wl-rem-text').value = '';
+  });
+};
+
+wlApplyI18n();
+</script>
+</body>
+</html>

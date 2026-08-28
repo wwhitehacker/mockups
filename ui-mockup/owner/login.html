@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass Owner — Kirish</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+<style>
+  body { overflow: hidden; }
+  /* 2026-08-11 (davomi #3) — batafsil izoh login.html'da: brend-panel
+     endi asosiy-tizim foni bilan BAYNAN BIR XIL formula ishlatadi,
+     hech qanday rangli blok/dekorativ shakl yo'q. */
+  .wl-login-shell {
+    display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh;
+    background-image: linear-gradient(100deg, var(--bg-grad-start) 0%, var(--bg-grad-end) 100%);
+  }
+  @media (max-width: 860px) {
+    .wl-login-shell { grid-template-columns: 1fr; }
+    .wl-login-brand { display: none; }
+  }
+
+  .wl-login-brand {
+    position: relative;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 44px 48px;
+  }
+  .wl-login-brand-top { display:flex; align-items:center; gap:12px; position: absolute; top: 44px; left: 48px; z-index: 1; }
+  .wl-login-brand-mark { width: 38px; height: 38px; display:grid; place-items:center; }
+  .wl-login-brand-mark svg, .wl-login-brand-mark img { width: 100%; height: 100%; object-fit: contain; }
+  .wl-login-brand-name { font-size: 17px; font-weight: 800; letter-spacing: -0.01em; display:flex; align-items:center; gap:8px; color: var(--text); }
+
+  .wl-login-brand-mid { position: relative; z-index: 1; max-width: 420px; }
+  .wl-login-brand-mid h1 { font-size: 34px; font-weight: 800; line-height: 1.25; letter-spacing: -0.01em; color: var(--text); }
+  .wl-login-brand-mid p { margin-top: 14px; font-size: 14.5px; line-height: 1.6; color: var(--text-2); }
+
+  .wl-login-right { display:flex; align-items:center; justify-content:center; padding: 32px; position: relative; }
+  .wl-login-lang { position: absolute; top: 28px; right: 32px; }
+  .wl-login-card { width: 100%; max-width: 380px; }
+  .wl-login-card h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
+  .wl-login-card .sub { margin-top: 6px; font-size: 13.5px; color: var(--text-3); }
+
+  .wl-login-field { margin-top: 20px; }
+  .wl-login-field label { display:block; font-size: 12.5px; font-weight: 700; color: var(--text-2); margin-bottom: 6px; }
+  .wl-login-input-wrap { position: relative; }
+  .wl-login-input-wrap svg { position:absolute; left: 13px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--muted); }
+  .wl-login-input-wrap input {
+    width: 100%; padding: 11px 14px 11px 38px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    font-size: 13.5px; background: var(--surface); color: var(--text); transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .wl-login-input-wrap input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-100); }
+  .wl-login-input-wrap.has-toggle input { padding-right: 42px; }
+  .wl-login-toggle-pw { position:absolute; right: 10px; top: 50%; transform: translateY(-50%); border:none; background:none; cursor:pointer; color: var(--muted); padding: 4px; }
+  .wl-login-toggle-pw svg { width: 16px; height: 16px; }
+
+  .wl-login-submit { width: 100%; margin-top: 24px; padding: 12px; font-size: 14px; }
+  .wl-login-hint { margin-top: 16px; text-align: center; font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wl-login-shell">
+
+  <div class="wl-login-brand">
+    <div class="wl-login-brand-top">
+      <div class="wl-login-brand-mark" id="wl-login-mark"></div>
+      <div class="wl-login-brand-name">
+        <span>Compass</span>
+        <span class="owner-badge">Owner</span>
+      </div>
+    </div>
+
+    <div class="wl-login-brand-mid">
+      <h1 data-i18n="saas_login_h1"></h1>
+      <p data-i18n="saas_login_tagline"></p>
+    </div>
+  </div>
+
+  <div class="wl-login-right">
+    <div class="wl-login-lang">
+      <div class="icon-btn" id="wl-lang-btn"></div>
+    </div>
+
+    <div class="wl-login-card">
+      <h2 data-i18n="login_welcome"></h2>
+      <p class="sub" data-i18n="login_welcome_sub"></p>
+
+      <form id="wl-login-form">
+        <div class="wl-login-field">
+          <label for="wl-login-user" data-i18n="login_field_user"></label>
+          <div class="wl-login-input-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.3 3.1-6 7-6s7 2.7 7 6"/></svg>
+            <input id="wl-login-user" type="text" placeholder="ism.familiya" required>
+          </div>
+        </div>
+        <div class="wl-login-field">
+          <label for="wl-login-pass" data-i18n="login_field_pass"></label>
+          <div class="wl-login-input-wrap has-toggle">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="10.5" width="13" height="9" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>
+            <input id="wl-login-pass" type="password" placeholder="••••••••" required>
+            <button type="button" class="wl-login-toggle-pw" id="wl-login-toggle-pw">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="btn primary wl-login-submit" data-i18n="login_submit"></button>
+        <p class="wl-login-hint" data-i18n="login_demo_hint"></p>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="../mock-data.js"></script>
+<script src="../i18n.js"></script>
+<script src="../app.js"></script>
+<script>
+wlPageLoadFlash();
+document.getElementById('wl-login-mark').innerHTML = '<img src="../images/main_icon.svg" alt="Compass" style="width:100%; height:100%; object-fit:contain;">';
+
+const wlLangBtn = document.getElementById('wl-lang-btn');
+wlLangBtn.innerHTML = wlIcon('globe');
+wlLangBtn.title = wlT('lang_toggle_hint');
+wlLangBtn.onclick = (e) => wlToggleLangMenu(e.currentTarget);
+
+document.getElementById('wl-login-toggle-pw').onclick = () => {
+  const input = document.getElementById('wl-login-pass');
+  input.type = input.type === 'password' ? 'text' : 'password';
+};
+
+document.getElementById('wl-login-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  wlLoaderOn();
+  setTimeout(() => {
+    wlLoaderOff();
+    location.href = 'index.html';
+  }, 500);
+});
+
+wlApplyI18n();
+</script>
+</body>
+</html>

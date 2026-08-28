@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — Buxgalteriya</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <h1 data-i18n="hr_payroll_title"></h1>
+        <p data-i18n="hr_payroll_sub"></p>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="file-drop-row" id="wl-payroll-drop">
+          <div style="width:40px; height:40px; border-radius:10px; background:var(--green-50); color:var(--green); display:grid; place-items:center; flex-shrink:0;" id="wl-payroll-ico"></div>
+          <div style="flex:1;">
+            <div style="font-size:13px; font-weight:700;" id="wl-payroll-title">Excel fayl orqali ommaviy yuklash</div>
+            <div class="muted" style="font-size:11.5px;" id="wl-payroll-desc">.xlsx — barcha xodimlarning oylik ma'lumotlari bitta faylda</div>
+          </div>
+          <button class="btn primary" id="wl-payroll-upload" data-i18n="upload_excel"></button>
+        </div>
+        <input type="file" id="wl-payroll-input" accept=".xlsx,.xls,.csv" style="display:none;">
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3 id="wl-payroll-month"></h3>
+          <span class="chip slate" id="wl-payroll-count"></span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="wl-table">
+            <thead>
+              <tr>
+                <th>Xodim</th>
+                <th class="num">Asosiy oylik</th>
+                <th class="num">Bonus</th>
+                <th class="num">Ushlanma</th>
+                <th class="num">Yakuniy</th>
+              </tr>
+            </thead>
+            <tbody id="wl-payroll-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlRenderShell('hr-payroll', 'nav_hr_payroll');
+
+document.getElementById('wl-payroll-ico').innerHTML = wlIcon('excel');
+document.getElementById('wl-payroll-month').textContent = WL_PAYROLL_MONTH + ' oyi uchun oyliklar';
+document.getElementById('wl-payroll-count').textContent = WL_PAYROLL.length + ' xodim';
+
+function fmt(n) { return n.toLocaleString('ru-RU') + " so'm"; }
+
+function renderPayroll() {
+  document.getElementById('wl-payroll-tbody').innerHTML = WL_PAYROLL.map(p => {
+    const e = wlEmployee(p.employee);
+    return `
+    <tr>
+      <td><div style="display:flex; align-items:center; gap:10px;">${wlAvatar(e, 28)}<span style="font-weight:700;">${e.name}</span></div></td>
+      <td class="num">${fmt(p.base)}</td>
+      <td class="num" style="color:var(--green);">${p.bonus ? '+' + fmt(p.bonus) : '—'}</td>
+      <td class="num" style="color:var(--rose);">${fmt(p.deduction)}</td>
+      <td class="num" style="font-weight:800;">${fmt(p.total)}</td>
+    </tr>`;
+  }).join('');
+}
+renderPayroll();
+
+let wlPayrollFile = null;
+const wlPayrollDrop = document.getElementById('wl-payroll-drop');
+const wlPayrollInput = document.getElementById('wl-payroll-input');
+function renderPayrollDrop() {
+  wlPayrollDrop.classList.toggle('has-file', !!wlPayrollFile);
+  document.getElementById('wl-payroll-ico').innerHTML = wlIcon(wlPayrollFile ? 'check' : 'excel');
+  document.getElementById('wl-payroll-title').textContent = wlPayrollFile ? wlPayrollFile.name : 'Excel fayl orqali ommaviy yuklash';
+  document.getElementById('wl-payroll-desc').textContent = wlPayrollFile ? "Fayl tanlandi — tizimga yuklash uchun tugmani bosing" : ".xlsx — barcha xodimlarning oylik ma'lumotlari bitta faylda";
+  document.getElementById('wl-payroll-upload').textContent = wlPayrollFile ? "Tizimga yuklash" : wlT('upload_excel');
+}
+wlSetupFileZone(wlPayrollDrop, wlPayrollInput, (file) => { wlPayrollFile = file; renderPayrollDrop(); });
+
+document.getElementById('wl-payroll-upload').onclick = (evt) => {
+  evt.stopPropagation();
+  if (!wlPayrollFile) { wlPayrollInput.click(); return; }
+  wlToast(`"${wlPayrollFile.name}" yuklandi — ${WL_PAYROLL.length} ta yozuv tizimga tushdi va barcha xodimlarga ko'rinadi.`);
+  wlPayrollFile = null;
+  renderPayrollDrop();
+};
+
+wlApplyI18n();
+</script>
+</body>
+</html>

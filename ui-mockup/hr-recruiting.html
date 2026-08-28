@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — Recruiting</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <h1 data-i18n="recruit_title"></h1>
+        <p data-i18n="recruit_sub"></p>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="wl-recruit-sourced" data-i18n="recruit_tab_sourced"></button>
+        <button class="tab-btn" data-tab="wl-recruit-applications" data-i18n="recruit_tab_applications"></button>
+        <button class="tab-btn" data-tab="wl-recruit-analytics" data-i18n="recruit_tab_analytics"></button>
+      </div>
+
+      <div id="wl-recruit-sourced" class="tab-panel active"></div>
+      <div id="wl-recruit-applications" class="tab-panel"></div>
+
+      <div id="wl-recruit-analytics" class="tab-panel">
+        <div class="grid cols-4" id="wl-recruit-stats" style="margin-bottom:16px;"></div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <div class="card-head"><h3 data-i18n="recruit_funnel_title"></h3></div>
+          <div id="wl-recruit-funnel"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3 data-i18n="recruit_by_vacancy_title"></h3></div>
+          <div style="overflow-x:auto;">
+            <table class="wl-table">
+              <thead>
+                <tr>
+                  <th data-i18n="recruit_col_vacancy"></th>
+                  <th data-i18n="recruit_col_sourced"></th>
+                  <th data-i18n="recruit_col_applications"></th>
+                  <th data-i18n="recruit_col_hired"></th>
+                </tr>
+              </thead>
+              <tbody id="wl-recruit-vacancy-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-recruit-chat-modal">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-head"><h3 id="wl-recruit-chat-title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="chat-wrap" style="height:280px;">
+        <div class="chat-log" id="wl-recruit-chat-log"></div>
+        <div class="chat-input-row">
+          <input id="wl-recruit-chat-input" placeholder="Xabar yozing...">
+          <button class="btn primary" id="wl-recruit-chat-send" data-i18n="send"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlRenderShell('hr-recruiting', 'nav_hr_recruiting');
+wlInitTabs();
+wlInitModals();
+
+const SOURCE_LABEL = { 'hh.uz': 'HH.uz', telegram: 'Telegram' };
+const SOURCED_STATUS_CHIP = { offered: 'blue', interested: 'green', declined: 'rose', no_response: 'slate' };
+const APP_STATUS_CHIP = { new: 'slate', reviewing: 'blue', interview: 'amber', hired: 'green', rejected: 'rose' };
+
+function renderSourced() {
+  document.getElementById('wl-recruit-sourced').innerHTML = WL_VACANCIES.map(v => {
+    const candidates = wlSourcedFor(v.id);
+    if (!candidates.length) return '';
+    return `
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-head"><h3>${v.title}</h3><span class="chip slate">${v.techTags.join(', ')}</span></div>
+      <div style="display:flex; flex-direction:column; gap:0;">
+        ${candidates.map((c, i) => {
+          const matched = wlMatchedTags(c.techTags, v.techTags);
+          return `
+          <div style="display:flex; align-items:center; gap:12px; padding:12px 0; ${i > 0 ? 'border-top:1px solid var(--border);' : ''}">
+            <div style="flex:1; min-width:0;">
+              <div style="font-size:13px; font-weight:700;">${c.name}</div>
+              <div class="muted" style="font-size:11.5px; margin-top:2px;">
+                ${SOURCE_LABEL[c.source]} &middot; ${c.experienceYears} yil tajriba &middot; ${c.location}
+              </div>
+              <div style="margin-top:6px; display:flex; gap:4px; flex-wrap:wrap;">
+                ${c.techTags.map(t => `<span class="chip ${matched.includes(t) ? 'primary' : 'slate'}" style="font-size:10px;">${t}</span>`).join('')}
+              </div>
+            </div>
+            <button class="btn sm" data-i18n="recruit_message" onclick="wlOpenCandidateChat('${c.name.replace(/'/g, "\\'")}', '${c.source}')"></button>
+            ${c.status === 'found' ? `
+              <button class="btn sm primary" data-i18n="recruit_send_offer" onclick="wlSendOffer('${c.id}')"></button>
+            ` : c.status === 'offered' ? `
+              <div style="display:flex; gap:6px; flex-shrink:0;">
+                <button class="btn sm primary" data-i18n="recruit_mark_interested" onclick="wlMarkSourced('${c.id}', 'interested')"></button>
+                <button class="btn sm" data-i18n="recruit_mark_declined" onclick="wlMarkSourced('${c.id}', 'declined')"></button>
+              </div>
+            ` : `<span class="chip ${SOURCED_STATUS_CHIP[c.status]}">${wlT('recruit_status_' + c.status)}</span>`}
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }).join('') || `<p class="muted" style="font-size:12.5px;" data-i18n="recruit_no_sourced"></p>`;
+  wlApplyI18n(document.getElementById('wl-recruit-sourced'));
+}
+renderSourced();
+
+function wlSendOffer(id) {
+  wlSetSourcedStatus(id, 'offered');
+  renderSourced();
+  wlToast("Taklif yuborildi.");
+}
+
+function wlMarkSourced(id, status) {
+  wlSetSourcedStatus(id, status);
+  renderSourced();
+  wlToast("Holat yangilandi.");
+}
+
+function renderApplications() {
+  document.getElementById('wl-recruit-applications').innerHTML = WL_VACANCIES.map(v => {
+    const apps = wlApplicationsFor(v.id);
+    if (!apps.length) return '';
+    return `
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-head"><h3>${v.title}</h3></div>
+      <div style="display:flex; flex-direction:column; gap:0;">
+        ${apps.map((a, i) => `
+          <div style="display:flex; align-items:center; gap:12px; padding:12px 0; ${i > 0 ? 'border-top:1px solid var(--border);' : ''}">
+            <div style="flex:1; min-width:0;">
+              <div style="font-size:13px; font-weight:700;">${a.name}</div>
+              <div class="muted" style="font-size:11.5px; margin-top:2px;">${SOURCE_LABEL[a.source]} &middot; ${wlFmtDateUz(a.appliedDate)}</div>
+              <p class="text-2" style="font-size:12px; margin-top:6px;">${a.note}</p>
+            </div>
+            <button class="btn sm" data-i18n="recruit_message" onclick="wlOpenCandidateChat('${a.name.replace(/'/g, "\\'")}', '${a.source}')"></button>
+            <select class="wl-status-select ${APP_STATUS_CHIP[a.status]}" style="flex-shrink:0;" onchange="wlMarkApplication('${a.id}', this.value)">
+              ${['new', 'reviewing', 'interview', 'hired', 'rejected'].map(s => `<option value="${s}" ${a.status === s ? 'selected' : ''}>${wlT('recruit_status_' + s)}</option>`).join('')}
+            </select>
+          </div>
+        `).join('')}
+      </div>
+    </div>`;
+  }).join('') || `<p class="muted" style="font-size:12.5px;" data-i18n="recruit_no_applications"></p>`;
+  wlApplyI18n(document.getElementById('wl-recruit-applications'));
+}
+renderApplications();
+
+function wlMarkApplication(id, status) {
+  wlSetApplicationStatus(id, status);
+  renderApplications();
+  wlToast("Holat yangilandi.");
+}
+
+function renderAnalytics() {
+  const totalSourced = WL_SOURCED_CANDIDATES.length;
+  const totalOffered = WL_SOURCED_CANDIDATES.filter(c => c.status !== 'found').length;
+  const totalInterested = WL_SOURCED_CANDIDATES.filter(c => c.status === 'interested').length;
+  const totalApplications = WL_APPLICATIONS.length;
+  const totalHired = WL_APPLICATIONS.filter(a => a.status === 'hired').length;
+
+  document.getElementById('wl-recruit-stats').innerHTML = `
+    <div class="card" style="text-align:center;"><div class="stat"><span class="v tnum">${totalSourced}</span></div><div class="muted" style="font-size:11px;" data-i18n="recruit_stat_sourced"></div></div>
+    <div class="card" style="text-align:center;"><div class="stat"><span class="v tnum">${totalOffered}</span></div><div class="muted" style="font-size:11px;" data-i18n="recruit_stat_offered_count"></div></div>
+    <div class="card" style="text-align:center;"><div class="stat"><span class="v tnum">${totalApplications}</span></div><div class="muted" style="font-size:11px;" data-i18n="recruit_stat_applications_count"></div></div>
+    <div class="card" style="text-align:center;"><div class="stat"><span class="v tnum">${totalHired}</span></div><div class="muted" style="font-size:11px;" data-i18n="recruit_stat_hired"></div></div>
+  `;
+
+  const funnelSteps = [
+    { key: 'recruit_funnel_sourced', value: totalSourced },
+    { key: 'recruit_funnel_offered', value: totalOffered },
+    { key: 'recruit_funnel_interested', value: totalInterested },
+  ];
+  const maxV = funnelSteps[0].value || 1;
+  document.getElementById('wl-recruit-funnel').innerHTML = funnelSteps.map(s => `
+    <div class="bar-row">
+      <span class="lbl" style="width:170px;" data-i18n="${s.key}"></span>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(s.value / maxV * 100)}%"></div></div>
+      <span class="val">${s.value}</span>
+    </div>
+  `).join('');
+
+  document.getElementById('wl-recruit-vacancy-tbody').innerHTML = WL_VACANCIES.map(v => {
+    const sourced = wlSourcedFor(v.id).length;
+    const apps = wlApplicationsFor(v.id).length;
+    const hired = wlApplicationsFor(v.id).filter(a => a.status === 'hired').length;
+    return `<tr><td>${v.title}</td><td>${sourced}</td><td>${apps}</td><td>${hired}</td></tr>`;
+  }).join('');
+
+  wlApplyI18n(document.getElementById('wl-recruit-analytics'));
+}
+renderAnalytics();
+
+/* --- Multi-channel candidate messaging (mock) — same chat UI pattern as
+   my-team.html, adapted for a candidate (no WL_EMPLOYEES record, so a
+   small fake avatar object is built from their name's initials). */
+function wlChatTime() {
+  const d = new Date();
+  return d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0');
+}
+function wlCandidateAvatarObj(name) {
+  const initials = name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  return { name, initials, photo: null, pal: 'pal-3' };
+}
+const CANDIDATE_REPLIES = [
+  "Salom! Ha, albatta gaplashishga tayyorman.",
+  "Rahmat, ma'lumot uchun. Qachon suhbat bo'lishi mumkin?",
+  "Yaxshi, kutib turaman.",
+];
+
+let wlChatCandidate = null;
+function wlOpenCandidateChat(name, source) {
+  wlChatCandidate = wlCandidateAvatarObj(name);
+  document.getElementById('wl-recruit-chat-title').textContent = name + ' — ' + SOURCE_LABEL[source];
+  const log = document.getElementById('wl-recruit-chat-log');
+  log.innerHTML = `<div class="chat-row bot">${wlAvatar(wlChatCandidate, 28)}<div><div class="chat-bubble">Salom! ${SOURCE_LABEL[source]} orqali murojaat qildingiz.</div><div class="chat-time">${wlChatTime()}</div></div></div>`;
+  wlOpenModal('wl-recruit-chat-modal');
+}
+
+document.getElementById('wl-recruit-chat-send').onclick = () => {
+  const input = document.getElementById('wl-recruit-chat-input');
+  if (!input.value.trim()) return;
+  const log = document.getElementById('wl-recruit-chat-log');
+  const me = wlEmployee(WL_ME_ID);
+  const row = document.createElement('div');
+  row.className = 'chat-row user';
+  row.innerHTML = `${wlAvatar(me, 28)}<div><div class="chat-bubble">${input.value.trim()}</div><div class="chat-time">${wlChatTime()}</div></div>`;
+  log.appendChild(row);
+  log.scrollTop = log.scrollHeight;
+  input.value = '';
+
+  const typing = document.createElement('div');
+  typing.className = 'chat-row bot';
+  typing.id = 'wl-recruit-chat-typing';
+  typing.innerHTML = `${wlAvatar(wlChatCandidate, 28)}<div class="chat-bubble chat-typing"><span></span><span></span><span></span></div>`;
+  log.appendChild(typing);
+  log.scrollTop = log.scrollHeight;
+
+  setTimeout(() => {
+    document.getElementById('wl-recruit-chat-typing')?.remove();
+    const reply = CANDIDATE_REPLIES[Math.floor(Math.random() * CANDIDATE_REPLIES.length)];
+    const replyRow = document.createElement('div');
+    replyRow.className = 'chat-row bot';
+    replyRow.innerHTML = `${wlAvatar(wlChatCandidate, 28)}<div><div class="chat-bubble">${reply}</div><div class="chat-time">${wlChatTime()}</div></div>`;
+    log.appendChild(replyRow);
+    log.scrollTop = log.scrollHeight;
+  }, 900);
+};
+
+wlApplyI18n();
+</script>
+</body>
+</html>

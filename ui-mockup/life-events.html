@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — So'rovlar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <h1 data-i18n="le_title"></h1>
+        <p class="text-3">Voqea, otpuska, o'z hisobidan ta'til yoki level-up bo'yicha ariza qoldirish uchun kartani tanlang.</p>
+      </div>
+
+      <div class="grid cols-4" id="wl-le-cards" style="margin-bottom:20px;"></div>
+
+      <div class="card">
+        <div class="card-head"><h3 data-i18n="my_requests"></h3></div>
+        <div id="wl-my-requests" style="display:flex; flex-direction:column; gap:0;"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-le-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="wl-le-modal-title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body" id="wl-le-modal-body"></div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-le-send" data-i18n="send"></button>
+    </div>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlRenderShell('life-events', 'nav_life_events');
+wlInitModals();
+
+document.getElementById('wl-le-cards').innerHTML = WL_LIFE_EVENTS_CATALOG.map(le => `
+  <div class="card" style="text-align:center; cursor:pointer;" onclick="wlOpenLe('${le.id}')">
+    <div class="badge-ico avatar ${le.pal}" style="margin:0 auto 10px;">${wlIcon(le.icon)}</div>
+    <div style="font-size:13px; font-weight:700;">${le.name}</div>
+    ${le.levelup ? `<div class="muted" style="font-size:10.5px; margin-top:4px;">Team Lead &rarr; HR</div>` : ''}
+  </div>
+`).join('');
+
+let wlOpenLeId = null;
+function wlOpenLe(id) {
+  wlOpenLeId = id;
+  const le = WL_LIFE_EVENTS_CATALOG.find(x => x.id === id);
+  document.getElementById('wl-le-modal-title').textContent = le.name + " — ariza";
+  document.getElementById('wl-le-modal-body').innerHTML = wlLeRequestBody(le);
+  wlOpenModal('wl-le-modal');
+  wlApplyI18n();
+}
+document.getElementById('wl-le-send').onclick = (e) => {
+  wlBtnLoading(e.currentTarget, () => {
+    const le = WL_LIFE_EVENTS_CATALOG.find(x => x.id === wlOpenLeId);
+    wlSubmitRequest(le.id, wlLeCollectFormSummary(le));
+    wlCloseModal('wl-le-modal');
+    wlToast("So'rovingiz yuborildi. Ko'rib chiqilgach xabar beriladi.");
+  });
+};
+
+const reqStatus = {
+  approved: { l: 'Tasdiqlandi', c: 'green' },
+  pending: { l: "Kutilmoqda", c: 'slate' },
+  rejected: { l: 'Rad etildi', c: 'rose' },
+  'levelup-teamlead': { l: 'Team Lead ko\'rib chiqmoqda', c: 'blue' },
+  'levelup-hr': { l: 'HR tasdiqlashi kutilmoqda', c: 'primary' },
+};
+document.getElementById('wl-my-requests').innerHTML = WL_MY_REQUESTS.map((r, i) => `
+  <div style="display:flex; align-items:center; gap:12px; padding:12px 0; ${i > 0 ? 'border-top:1px solid var(--border);' : ''}">
+    <div style="flex:1;">
+      <div style="font-size:13px; font-weight:700;">${r.cat}</div>
+      <div class="muted" style="font-size:11.5px;">${r.date}${r.note ? ' &middot; ' + r.note : ''}</div>
+    </div>
+    <span class="chip ${reqStatus[r.status].c}">${reqStatus[r.status].l}</span>
+  </div>
+`).join('') || `<p class="muted" style="font-size:12.5px;">So'rovlar yo'q</p>`;
+
+wlApplyI18n();
+</script>
+</body>
+</html>

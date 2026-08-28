@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — So'rovnomalar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <h1 data-i18n="sv_hub_title"></h1>
+        <p data-i18n="sv_hub_sub"></p>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-head"><h3 data-i18n="sv_hub_active_title"></h3></div>
+        <div id="wl-sv-hub-active" style="display:flex; flex-direction:column; gap:16px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3 data-i18n="sv_hub_other_title"></h3></div>
+        <div id="wl-sv-hub-other" style="display:flex; flex-direction:column; gap:16px;"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlRenderShell('surveys', 'nav_surveys');
+
+const wlSurveyDrafts = {};
+
+/* 'draft' so'rovnomalar hali ISHGA TUSHIRILMAGAN — xodimlarga UMUMAN
+   ko'rinmasligi kerak ("start qilinguncha... odamlarga bormaydi"), hatto
+   "hozircha faol emas" ro'yxatida ham emas. 'paused'/'stopped' — allaqachon
+   bir marta ishga tushirilgan, xodimlar allaqachon bilgan holatlar, shu
+   sabab ko'rinishda qoladi (wlIsSurveyActive ularni "javob berish mumkin
+   emas" deb belgilaydi, lekin ro'yxatdan yashirmaydi). */
+function svMySurveys() {
+  return WL_SURVEYS.filter(sv => sv.status !== 'draft' && wlSurveyAudienceIds(sv).includes(WL_ME_ID));
+}
+
+function svInitDraft(sv) {
+  if (wlSurveyDrafts[sv.id]) return wlSurveyDrafts[sv.id];
+  let draft;
+  if (sv.type === 'rating') draft = { scores: sv.criteria.map(() => (sv.ratingStyle === 'stars' ? 0 : 5)) };
+  else if (sv.type === 'questionnaire') draft = { answers: sv.questions.map(q => ({ questionId: q.id, optionIds: q.kind === 'text' ? null : [], text: q.kind === 'text' ? '' : null })) };
+  else draft = { optionIds: [] };
+  wlSurveyDrafts[sv.id] = draft;
+  return draft;
+}
+
+function svStarPickerHtml(svId, ci, value) {
+  return `<div>${[1, 2, 3, 4, 5].map(n => `
+    <span onclick="svSetStar('${svId}', ${ci}, ${n})" style="cursor:pointer; display:inline-block; color:${n <= value ? 'var(--amber)' : 'var(--border)'};">${wlIcon(n <= value ? 'starfill' : 'star', 'ico-xs')}</span>
+  `).join('')}</div>`;
+}
+function svSetStar(svId, ci, n) {
+  wlSurveyDrafts[svId].scores[ci] = n;
+  svRefreshParticipation(svId);
+}
+function svRefreshParticipation(svId) {
+  const el = document.getElementById(`wl-sv-participation-${svId}`);
+  const sv = WL_SURVEYS.find(s => s.id === svId);
+  if (el && sv) { el.innerHTML = svRenderParticipation(sv); wlApplyI18n(el); }
+}
+
+function svRenderQuestionInput(sv, q, qi) {
+  const ans = wlSurveyDrafts[sv.id].answers[qi];
+  if (q.kind === 'text') {
+    return `
+      <div>
+        <div style="font-size:12.5px; font-weight:600; margin-bottom:6px;">${q.text}</div>
+        <textarea data-i18n-ph="sv_hub_text_placeholder" oninput="wlSurveyDrafts['${sv.id}'].answers[${qi}].text = this.value" style="width:100%; min-height:60px;">${ans.text || ''}</textarea>
+      </div>`;
+  }
+  const inputType = q.kind === 'multi' ? 'checkbox' : 'radio';
+  return `
+    <div>
+      <div style="font-size:12.5px; font-weight:600; margin-bottom:6px;">${q.text}</div>
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        ${q.options.map(o => `
+          <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
+            <input type="${inputType}" name="wl-sv-q-${sv.id}-${qi}" value="${o.id}" ${ans.optionIds.includes(o.id) ? 'checked' : ''}
+              onchange="svToggleQuestionOption('${sv.id}', ${qi}, '${o.id}', ${q.kind === 'multi'}, this.checked)">
+            ${o.text}
+          </label>
+        `).join('')}
+      </div>
+    </div>`;
+}
+function svToggleQuestionOption(surveyId, qi, optionId, multi, checked) {
+  const ans = wlSurveyDrafts[surveyId].answers[qi];
+  if (!multi) { ans.optionIds = checked ? [optionId] : []; return; }
+  if (checked) ans.optionIds.push(optionId);
+  else ans.optionIds = ans.optionIds.filter(id => id !== optionId);
+}
+
+function svRenderParticipation(sv) {
+  const draft = svInitDraft(sv);
+
+  if (sv.type === 'rating') {
+    return `
+      <div id="wl-sv-participation-${sv.id}">
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          ${sv.criteria.map((c, i) => `
+            <div>
+              <div style="display:flex; align-items:center; gap:6px; font-size:12px; margin-bottom:4px;">
+                <span class="avatar ${c.pal}" style="width:10px; height:10px; border-radius:50%; display:inline-block;"></span>
+                <span>${c.name}</span>
+                ${sv.ratingStyle !== 'stars' ? `<span class="muted" id="wl-sv-val-${sv.id}-${i}" style="margin-left:auto;">${draft.scores[i]}</span>` : ''}
+              </div>
+              ${sv.ratingStyle === 'stars' ? svStarPickerHtml(sv.id, i, draft.scores[i]) : `
+                <input type="range" min="1" max="10" value="${draft.scores[i]}" style="width:100%;"
+                  oninput="wlSurveyDrafts['${sv.id}'].scores[${i}] = Number(this.value); document.getElementById('wl-sv-val-${sv.id}-${i}').textContent = this.value;">
+              `}
+            </div>
+          `).join('')}
+        </div>
+        <button class="btn primary sm" style="margin-top:10px;" data-i18n="sv_hub_submit" onclick="svSubmit('${sv.id}')"></button>
+      </div>`;
+  }
+
+  if (sv.type === 'questionnaire') {
+    return `
+      <div id="wl-sv-participation-${sv.id}">
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          ${sv.questions.map((q, qi) => svRenderQuestionInput(sv, q, qi)).join('')}
+        </div>
+        <button class="btn primary sm" style="margin-top:10px;" data-i18n="sv_hub_submit" onclick="svSubmit('${sv.id}')"></button>
+      </div>`;
+  }
+
+  const inputType = sv.type === 'multi' ? 'checkbox' : 'radio';
+  return `
+    <div id="wl-sv-participation-${sv.id}">
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        ${sv.options.map(o => `
+          <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
+            <input type="${inputType}" name="wl-sv-poll-${sv.id}" value="${o.id}" ${draft.optionIds.includes(o.id) ? 'checked' : ''}
+              onchange="svTogglePollOption('${sv.id}', '${o.id}', ${sv.type === 'multi'}, this.checked)">
+            ${o.text}
+          </label>
+        `).join('')}
+      </div>
+      <button class="btn primary sm" style="margin-top:10px;" data-i18n="sv_hub_submit" onclick="svSubmit('${sv.id}')"></button>
+    </div>`;
+}
+
+function svTogglePollOption(surveyId, optionId, multi, checked) {
+  const draft = wlSurveyDrafts[surveyId];
+  if (!multi) { draft.optionIds = checked ? [optionId] : []; return; }
+  if (checked) draft.optionIds.push(optionId);
+  else draft.optionIds = draft.optionIds.filter(id => id !== optionId);
+}
+
+function svSubmit(surveyId) {
+  const sv = WL_SURVEYS.find(s => s.id === surveyId);
+  const draft = wlSurveyDrafts[surveyId];
+  if ((sv.type === 'single' || sv.type === 'multi') && draft.optionIds.length === 0) { wlToast("Kamida bitta variant tanlang."); return; }
+  if (sv.type === 'questionnaire') {
+    const missing = sv.questions.some((q, qi) => q.kind !== 'text' && draft.answers[qi].optionIds.length === 0);
+    if (missing) { wlToast("Har bir tanlovli savolga javob bering."); return; }
+  }
+  wlSubmitResponse(surveyId, WL_ME_ID, {
+    scores: sv.type === 'rating' ? draft.scores : null,
+    optionIds: (sv.type === 'single' || sv.type === 'multi') ? draft.optionIds : null,
+    answers: sv.type === 'questionnaire' ? draft.answers : null,
+  });
+  wlToast("Javobingiz yuborildi.");
+  renderHub();
+}
+
+function svRenderOptionStats(options, optionIdLists) {
+  const total = optionIdLists.reduce((sum, ids) => sum + ids.length, 0) || 1;
+  return (options || []).map(o => {
+    const count = optionIdLists.filter(ids => ids.includes(o.id)).length;
+    const pct = Math.round((count / total) * 100);
+    return `
+      <div style="margin-bottom:8px;">
+        <div style="display:flex; justify-content:space-between; font-size:11.5px; margin-bottom:3px;"><span>${o.text}</span><span class="muted">${count} (${pct}%)</span></div>
+        <div style="background:var(--surface-2); border-radius:6px; height:8px; overflow:hidden;">
+          <div style="background:var(--blue); height:100%; width:${pct}%;"></div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function svRenderResults(sv) {
+  const responses = wlResponsesFor(sv.id);
+  if (sv.type === 'rating') {
+    const max = sv.ratingStyle === 'stars' ? 5 : 10;
+    return sv.criteria.map((c, i) => {
+      const vals = responses.filter(r => r.scores).map(r => r.scores[i]);
+      const avg = vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length) : 0;
+      return `
+        <div style="margin-bottom:8px;">
+          <div style="display:flex; justify-content:space-between; font-size:11.5px; margin-bottom:3px;">
+            <span><span class="avatar ${c.pal}" style="width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:6px;"></span>${c.name}</span>
+            <span class="muted">${avg.toFixed(1)} / ${max}</span>
+          </div>
+          <div style="background:var(--surface-2); border-radius:6px; height:8px; overflow:hidden;">
+            <div style="background:var(--primary); height:100%; width:${(avg / max) * 100}%;"></div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+  if (sv.type === 'questionnaire') {
+    return sv.questions.map(q => `
+      <div style="margin-bottom:14px;">
+        <div class="muted" style="font-size:11px; margin-bottom:6px;">${q.text}</div>
+        ${q.kind === 'text'
+          ? (responses.filter(r => r.answers).map(r => r.answers.find(a => a.questionId === q.id)).filter(a => a && a.text)
+              .map(a => `<p style="font-size:12px; margin:0 0 4px; padding:6px 8px; background:var(--surface-2); border-radius:6px;">${a.text}</p>`).join('') || `<span class="muted" style="font-size:11px;">—</span>`)
+          : svRenderOptionStats(q.options, responses.filter(r => r.answers).map(r => { const a = r.answers.find(x => x.questionId === q.id); return a && a.optionIds ? a.optionIds : []; }))}
+      </div>
+    `).join('');
+  }
+  return svRenderOptionStats(sv.options, responses.map(r => r.optionIds || []));
+}
+
+function svRenderMyResponse(sv, myResp) {
+  if (sv.type === 'rating') {
+    return sv.criteria.map((c, i) => `<span class="chip slate" style="font-size:10.5px; margin-right:4px;">${c.name}: ${myResp.scores[i]}${sv.ratingStyle === 'stars' ? '★' : ''}</span>`).join('');
+  }
+  if (sv.type === 'questionnaire') {
+    return sv.questions.map(q => {
+      const a = myResp.answers ? myResp.answers.find(x => x.questionId === q.id) : null;
+      if (!a) return '';
+      if (q.kind === 'text') return a.text ? `<div style="font-size:11.5px; margin-bottom:4px;"><b>${q.text}:</b> ${a.text}</div>` : '';
+      const chips = (q.options || []).filter(o => a.optionIds && a.optionIds.includes(o.id)).map(o => o.text).join(', ');
+      return chips ? `<div style="font-size:11.5px; margin-bottom:4px;"><b>${q.text}:</b> ${chips}</div>` : '';
+    }).join('');
+  }
+  return sv.options.filter(o => myResp.optionIds.includes(o.id)).map(o => `<span class="chip slate" style="font-size:10.5px; margin-right:4px;">${o.text}</span>`).join('');
+}
+
+function renderHub() {
+  const mine = svMySurveys();
+  const active = [];
+  const other = [];
+  mine.forEach(sv => {
+    const myResp = wlMyResponse(sv.id, WL_ME_ID);
+    if (wlIsSurveyActive(sv) && !myResp) active.push(sv);
+    else other.push({ sv, myResp });
+  });
+
+  document.getElementById('wl-sv-hub-active').innerHTML = active.map(sv => `
+    <div class="card" style="margin:0;">
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+        <div style="font-size:13.5px; font-weight:700;">${sv.name}</div>
+        ${wlSurveyIsMandatory(sv) ? `<span class="chip rose" style="font-size:10px;" data-i18n="sv_hub_mandatory"></span>` : ''}
+      </div>
+      ${(sv.type === 'single' || sv.type === 'multi') ? `<p class="text-2" style="font-size:12.5px; margin-bottom:8px;">${sv.question}</p>` : ''}
+      ${svRenderParticipation(sv)}
+    </div>
+  `).join('') || `<p class="muted" style="font-size:12.5px;" data-i18n="sv_hub_no_active"></p>`;
+
+  document.getElementById('wl-sv-hub-other').innerHTML = other.map(({ sv, myResp }) => {
+    const canSeeAll = wlCanSeeAllResults(sv, WL_ME_ID);
+    return `
+    <div class="card" style="margin:0; opacity:0.85;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <div style="font-size:13.5px; font-weight:700;">${sv.name}</div>
+        <span class="chip slate" style="font-size:10.5px;">${wlScheduleSummary(sv.schedule)}</span>
+      </div>
+      ${myResp ? `
+        <div style="margin-bottom:8px;">
+          <div class="muted" style="font-size:11px; margin-bottom:4px;" data-i18n="sv_hub_my_response"></div>
+          ${svRenderMyResponse(sv, myResp)}
+        </div>
+      ` : `<p class="muted" style="font-size:12px;" data-i18n="sv_hub_not_active_yet"></p>`}
+      ${canSeeAll ? `
+        <div class="divider"></div>
+        <div class="muted" style="font-size:11px; margin-bottom:6px;" data-i18n="sv_hub_results"></div>
+        ${svRenderResults(sv)}
+      ` : ''}
+    </div>`;
+  }).join('') || `<p class="muted" style="font-size:12.5px;" data-i18n="sv_hub_no_other"></p>`;
+
+  wlApplyI18n(document.getElementById('wl-sv-hub-active'));
+  wlApplyI18n(document.getElementById('wl-sv-hub-other'));
+}
+renderHub();
+
+wlApplyI18n();
+</script>
+</body>
+</html>

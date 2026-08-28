@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — Loyiha taxtasi</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page page-wide">
+      <div class="page-head" style="display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <div>
+          <a href="tasks.html" class="muted" style="font-size:11.5px; font-weight:700;" data-i18n="task_back_to_projects"></a>
+          <h1 id="wl-board-title" style="margin-top:4px;"></h1>
+          <p id="wl-board-description" class="muted"></p>
+        </div>
+        <div class="segmented" id="wl-board-view-toggle"></div>
+      </div>
+
+      <div class="wl-task-filterbar">
+        <input type="text" id="wl-filter-search" data-i18n-ph="filter_search_ph" oninput="wlApplyFilters()">
+        <select id="wl-filter-direction" onchange="wlApplyFilters()"></select>
+        <select id="wl-filter-assignee" onchange="wlApplyFilters()"></select>
+        <input type="date" id="wl-filter-due-from" onchange="wlApplyFilters()">
+        <input type="date" id="wl-filter-due-to" onchange="wlApplyFilters()">
+        <button type="button" class="btn sm" onclick="wlClearFilters()" data-i18n="filter_clear"></button>
+      </div>
+
+      <div id="wl-kanban-board" class="wl-kanban-board"></div>
+      <div id="wl-list-view" class="card" style="display:none;"></div>
+    </main>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-col-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="wl-col-modal-title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label data-i18n="task_col_name"></label><input id="wl-col-name"></div>
+      <div class="field"><label data-i18n="task_col_color"></label>
+        <select id="wl-col-color">
+          <option value="slate">Slate</option>
+          <option value="blue">Blue</option>
+          <option value="amber">Amber</option>
+          <option value="primary">Primary</option>
+          <option value="green">Green</option>
+          <option value="rose">Rose</option>
+          <option value="accent">Accent</option>
+        </select>
+      </div>
+      <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:600; margin-top:4px;">
+        <input type="checkbox" id="wl-col-isdone"><span data-i18n="task_col_is_done"></span>
+      </label>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="wl-col-delete" style="display:none;" data-i18n="action_delete"></button>
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-col-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-col-delete-confirm-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 data-i18n="task_col_delete_confirm_title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <p id="wl-col-delete-confirm-text"></p>
+      <div class="field"><label data-i18n="task_col_delete_move_to"></label><select id="wl-col-delete-target"></select></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-col-delete-confirm-btn" data-i18n="action_delete"></button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-task-modal">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-head"><h3 data-i18n="task_detail_title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label data-i18n="task_field_title"></label><input id="wl-task-title"></div>
+      <div class="field"><label data-i18n="task_field_description"></label><textarea id="wl-task-description" rows="3"></textarea></div>
+      <div class="grid cols-2">
+        <div class="field"><label data-i18n="task_field_assignee"></label><select id="wl-task-assignee"></select></div>
+        <div class="field"><label data-i18n="task_field_priority"></label>
+          <select id="wl-task-priority">
+            <option value="low" data-i18n="priority_low"></option>
+            <option value="medium" data-i18n="priority_medium"></option>
+            <option value="high" data-i18n="priority_high"></option>
+            <option value="urgent" data-i18n="priority_urgent"></option>
+          </select>
+        </div>
+      </div>
+      <div class="grid cols-2">
+        <div class="field"><label data-i18n="task_field_due_date"></label><input type="date" id="wl-task-due"></div>
+        <div class="field"><label data-i18n="task_field_column"></label><select id="wl-task-column"></select></div>
+      </div>
+      <div class="grid cols-2">
+        <div class="field"><label data-i18n="task_field_direction"></label>
+          <select id="wl-task-direction">
+            <option value="frontend" data-i18n="direction_frontend"></option>
+            <option value="backend" data-i18n="direction_backend"></option>
+            <option value="design" data-i18n="direction_design"></option>
+            <option value="qa" data-i18n="direction_qa"></option>
+            <option value="devops" data-i18n="direction_devops"></option>
+            <option value="other" data-i18n="direction_other"></option>
+          </select>
+        </div>
+        <div class="field"><label data-i18n="task_field_parent"></label><select id="wl-task-parent"></select></div>
+      </div>
+      <div id="wl-task-subtasks-wrap" style="display:none; margin-top:10px;">
+        <div class="label" style="margin-bottom:6px;" data-i18n="task_subtasks_title"></div>
+        <div id="wl-task-subtasks" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+      </div>
+      <div class="divider" style="margin:16px 0;"></div>
+      <div class="label" style="margin-bottom:8px;" data-i18n="task_comments_title"></div>
+      <div id="wl-task-comments"></div>
+      <div class="news-composer" style="margin-top:10px;">
+        <input id="wl-task-comment-input" data-i18n-ph="task_comment_ph">
+        <button type="button" class="btn primary sm" onclick="wlPostTaskComment()" data-i18n="send"></button>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="wl-task-delete" data-i18n="action_delete"></button>
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-task-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlRenderShell('tasks', 'nav_tasks');
+
+const wlBoardProjectId = new URLSearchParams(location.search).get('id');
+let wlBoardProject = wlTaskProject(wlBoardProjectId);
+if (!wlBoardProject) { location.href = 'tasks.html'; }
+
+document.getElementById('wl-board-title').textContent = wlBoardProject?.name || '';
+document.getElementById('wl-board-description').textContent = wlBoardProject?.description || '';
+
+let wlBoardFilters = { search: '', direction: '', assigneeId: '', dueFrom: '', dueTo: '' };
+function wlFilteredTasksForProject(projectId) {
+  return wlTasksForProject(projectId).filter(t => {
+    if (wlBoardFilters.search && !t.title.toLowerCase().includes(wlBoardFilters.search)) return false;
+    if (wlBoardFilters.direction && t.direction !== wlBoardFilters.direction) return false;
+    if (wlBoardFilters.assigneeId && t.assigneeId !== wlBoardFilters.assigneeId) return false;
+    if (wlBoardFilters.dueFrom && (!t.dueDate || t.dueDate < wlBoardFilters.dueFrom)) return false;
+    if (wlBoardFilters.dueTo && (!t.dueDate || t.dueDate > wlBoardFilters.dueTo)) return false;
+    return true;
+  });
+}
+function wlInitFilterBar() {
+  document.getElementById('wl-filter-direction').innerHTML =
+    `<option value="">${wlT('filter_all_directions')}</option>` +
+    WL_DIRECTIONS.map(d => `<option value="${d}">${wlT('direction_' + d)}</option>`).join('');
+  document.getElementById('wl-filter-assignee').innerHTML =
+    `<option value="">${wlT('filter_all_assignees')}</option>` +
+    WL_EMPLOYEES.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
+  document.getElementById('wl-filter-due-from').title = wlT('filter_due_from');
+  document.getElementById('wl-filter-due-to').title = wlT('filter_due_to');
+}
+function wlApplyFilters() {
+  wlBoardFilters.search = document.getElementById('wl-filter-search').value.trim().toLowerCase();
+  wlBoardFilters.direction = document.getElementById('wl-filter-direction').value;
+  wlBoardFilters.assigneeId = document.getElementById('wl-filter-assignee').value;
+  wlBoardFilters.dueFrom = document.getElementById('wl-filter-due-from').value;
+  wlBoardFilters.dueTo = document.getElementById('wl-filter-due-to').value;
+  wlRenderBoard();
+}
+function wlClearFilters() {
+  document.getElementById('wl-filter-search').value = '';
+  document.getElementById('wl-filter-direction').value = '';
+  document.getElementById('wl-filter-assignee').value = '';
+  document.getElementById('wl-filter-due-from').value = '';
+  document.getElementById('wl-filter-due-to').value = '';
+  wlApplyFilters();
+}
+
+/* Kanban/Ro'yxat almashtirgichi — rooms.html'ning Bino/Calendar
+   almashtirgichi bilan bir xil naqsh (tanlov localStorage'da saqlanadi). */
+function wlBoardViewMode() {
+  try { return localStorage.getItem('wl_task_board_view') || 'kanban'; } catch (e) { return 'kanban'; }
+}
+function wlSetBoardView(mode) {
+  try { localStorage.setItem('wl_task_board_view', mode); } catch (e) {}
+}
+function wlInitBoardViewToggle() {
+  const wrap = document.getElementById('wl-board-view-toggle');
+  wrap.innerHTML = `
+    <button data-view="kanban">${wlT('task_view_kanban')}</button>
+    <button data-view="list">${wlT('task_view_list')}</button>
+  `;
+  const mode = wlBoardViewMode();
+  wrap.querySelectorAll('button').forEach(b => {
+    b.classList.toggle('active', b.dataset.view === mode);
+    b.onclick = () => {
+      wlSetBoardView(b.dataset.view);
+      wrap.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+      wlRenderBoard();
+    };
+  });
+}
+
+const WL_TASK_PRIORITY_CHIP = { low: 'slate', medium: 'blue', high: 'amber', urgent: 'rose' };
+function wlRenderListView() {
+  const tasks = wlFilteredTasksForProject(wlBoardProject.id);
+  const el = document.getElementById('wl-list-view');
+  if (!tasks.length) {
+    el.innerHTML = `<p class="muted" style="font-size:12.5px;">${wlT('task_col_empty')}</p>`;
+    return;
+  }
+  el.innerHTML = `
+    <div style="overflow-x:auto;">
+      <table class="wl-table">
+        <thead>
+          <tr>
+            <th>${wlT('task_field_title')}</th>
+            <th>${wlT('task_field_column')}</th>
+            <th>${wlT('task_field_direction')}</th>
+            <th>${wlT('task_field_assignee')}</th>
+            <th>${wlT('task_field_priority')}</th>
+            <th>${wlT('task_field_due_date')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${tasks.map(t => {
+            const col = wlBoardProject.columns.find(c => c.id === t.columnId);
+            const assignee = t.assigneeId ? wlEmployee(t.assigneeId) : null;
+            return `
+            <tr style="cursor:pointer;" onclick="wlOpenTaskModal('${t.id}')">
+              <td style="font-weight:700;">${t.title}</td>
+              <td><span class="chip ${col ? col.color : 'slate'}">${col ? col.name : '—'}</span></td>
+              <td><span class="chip ${WL_DIRECTION_CHIP[t.direction] || 'slate'}">${wlT('direction_' + (t.direction || 'other'))}</span></td>
+              <td>${assignee ? assignee.name : wlT('task_unassigned')}</td>
+              <td><span class="chip ${WL_TASK_PRIORITY_CHIP[t.priority]}">${wlT('priority_' + t.priority)}</span></td>
+              <td class="muted">${t.dueDate || '—'}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function wlRenderBoard() {
+  if (!wlBoardProject) return;
+  const isList = wlBoardViewMode() === 'list';
+  document.getElementById('wl-kanban-board').style.display = isList ? 'none' : 'flex';
+  document.getElementById('wl-list-view').style.display = isList ? 'block' : 'none';
+  if (isList) wlRenderListView(); else wlRenderKanbanBoard();
+}
+
+function wlKanbanCardHtml(t) {
+  const assignee = t.assigneeId ? wlEmployee(t.assigneeId) : null;
+  const overdue = t.dueDate && t.dueDate < wlTodayDateStr();
+  const subs = wlSubtasksOf(t.id);
+  const parent = t.parentTaskId ? WL_TASKS.find(x => x.id === t.parentTaskId) : null;
+  return `
+  <div class="wl-kanban-card priority-${t.priority}" draggable="true" data-task-id="${t.id}" onclick="wlOpenTaskModal('${t.id}')">
+    <div class="wl-task-source-badge ${t.source === 'jira' ? 'jira' : 'compass'}" title="${t.source === 'jira' ? wlT('task_source_jira') : wlT('task_source_compass')}">${wlIcon(t.source === 'jira' ? 'tag' : 'compass')}</div>
+    <div class="wl-kanban-card-title">${t.title}</div>
+    ${parent ? `<div class="wl-kanban-card-parent" onclick="event.stopPropagation(); wlOpenTaskModal('${parent.id}')" title="${wlT('task_parent_of')}: ${parent.title}">↳ ${parent.title}</div>` : ''}
+    <div class="wl-kanban-card-tags">
+      <span class="chip ${WL_DIRECTION_CHIP[t.direction] || 'slate'}">${wlT('direction_' + (t.direction || 'other'))}</span>
+      ${subs.length ? `<span class="chip slate" title="${subs.length} ${wlT('task_subtasks_count')}">🧩 ${subs.length}</span>` : ''}
+    </div>
+    <div class="wl-kanban-card-meta">
+      ${assignee ? wlAvatar(assignee, 22) : `<span class="muted" style="font-size:10px;">${wlT('task_unassigned')}</span>`}
+      <div style="display:flex; align-items:center; gap:6px;">
+        ${t.comments.length ? `<span class="wl-kanban-card-comments">💬 ${t.comments.length}</span>` : ''}
+        ${t.dueDate ? `<span class="wl-kanban-card-due ${overdue ? 'overdue' : ''}">${t.dueDate}</span>` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+
+let wlCollapsedColumns = new Set();
+function wlToggleColumnCollapse(columnId) {
+  if (wlCollapsedColumns.has(columnId)) wlCollapsedColumns.delete(columnId);
+  else wlCollapsedColumns.add(columnId);
+  wlRenderBoard();
+}
+
+/* Ustun-vazifalari qidiruv-modali — Bosh sahifa/sidebar'dagi "Barcha
+   bo'limlar" (App Grid) oynasi bilan bir xil vizual naqsh va texnika
+   (to'liq-ekran overlay + tepada qidiruv maydoni), shu klasslarni qayta
+   ishlatadi (`wl-appgrid-overlay/panel/head/search`), faqat tanа
+   ro'yxat-ko'rinishida (`wl-coltasks-list`). */
+let wlColTasksColumnId = null;
+function wlEnsureColTasksModal() {
+  if (document.getElementById('wl-coltasks-overlay')) return;
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `
+    <div class="wl-appgrid-overlay" id="wl-coltasks-overlay">
+      <div class="wl-appgrid-panel" style="max-width:480px;">
+        <div class="wl-appgrid-head">
+          <div class="wl-appgrid-search">
+            ${wlIcon('search')}
+            <input type="text" id="wl-coltasks-search-input" placeholder="${wlT('filter_search_ph')}">
+          </div>
+          <div class="icon-btn" id="wl-coltasks-close">${wlIcon('close')}</div>
+        </div>
+        <div class="wl-coltasks-title" id="wl-coltasks-title"></div>
+        <div class="wl-coltasks-list" id="wl-coltasks-list"></div>
+      </div>
+    </div>`;
+  document.body.appendChild(wrap);
+  document.getElementById('wl-coltasks-close').onclick = wlCloseColTasksModal;
+  document.getElementById('wl-coltasks-overlay').addEventListener('click', (e) => {
+    if (e.target.id === 'wl-coltasks-overlay') wlCloseColTasksModal();
+  });
+  document.getElementById('wl-coltasks-search-input').addEventListener('input', (e) => wlRenderColTasksList(e.target.value));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.getElementById('wl-coltasks-overlay')?.classList.contains('show')) wlCloseColTasksModal();
+  });
+}
+function wlOpenColumnTasksModal(columnId) {
+  wlEnsureColTasksModal();
+  wlColTasksColumnId = columnId;
+  const col = wlBoardProject.columns.find(c => c.id === columnId);
+  document.getElementById('wl-coltasks-title').textContent = col ? col.name : '';
+  document.getElementById('wl-coltasks-search-input').value = '';
+  wlRenderColTasksList('');
+  document.getElementById('wl-coltasks-overlay').classList.add('show');
+  setTimeout(() => document.getElementById('wl-coltasks-search-input')?.focus(), 60);
+}
+function wlCloseColTasksModal() {
+  document.getElementById('wl-coltasks-overlay')?.classList.remove('show');
+}
+function wlRenderColTasksList(filterText) {
+  const q = (filterText || '').trim().toLowerCase();
+  const tasks = WL_TASKS
+    .filter(t => t.projectId === wlBoardProject.id && t.columnId === wlColTasksColumnId)
+    .filter(t => !q || t.title.toLowerCase().includes(q))
+    .sort((a, b) => a.order - b.order);
+  const list = document.getElementById('wl-coltasks-list');
+  if (!tasks.length) {
+    list.innerHTML = `<p class="muted" style="text-align:center; padding:30px 0;">${wlT('task_col_empty')}</p>`;
+    return;
+  }
+  list.innerHTML = tasks.map(t => {
+    const assignee = t.assigneeId ? wlEmployee(t.assigneeId) : null;
+    return `
+    <div class="wl-kanban-card priority-${t.priority}" style="cursor:pointer;" onclick="wlCloseColTasksModal(); wlOpenTaskModal('${t.id}')">
+      <div class="wl-kanban-card-title">${t.title}</div>
+      <div class="wl-kanban-card-tags">
+        <span class="chip ${WL_DIRECTION_CHIP[t.direction] || 'slate'}">${wlT('direction_' + (t.direction || 'other'))}</span>
+      </div>
+      <div class="wl-kanban-card-meta">
+        ${assignee ? wlAvatar(assignee, 22) : `<span class="muted" style="font-size:10px;">${wlT('task_unassigned')}</span>`}
+        ${t.dueDate ? `<span class="wl-kanban-card-due">${t.dueDate}</span>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function wlRenderKanbanBoard() {
+  if (!wlBoardProject) return;
+  const container = document.getElementById('wl-kanban-board');
+  const cols = wlBoardProject.columns;
+  const filteredTasks = wlFilteredTasksForProject(wlBoardProject.id);
+  container.innerHTML = cols.map(col => {
+    const tasks = filteredTasks.filter(t => t.columnId === col.id).sort((a, b) => a.order - b.order);
+    if (wlCollapsedColumns.has(col.id)) {
+      return `
+      <div class="wl-kanban-col wl-kanban-col-collapsed ${col.color} shade-${col.shade || 'dark'}" onclick="wlOpenColumnTasksModal('${col.id}')">
+        <button class="icon-btn" style="width:24px; height:24px;" title="${wlT('task_col_expand')}" onclick="event.stopPropagation(); wlToggleColumnCollapse('${col.id}')">${wlIcon('expand')}</button>
+        <span class="wl-kanban-col-collapsed-label">${col.name}</span>
+        <span class="wl-kanban-col-count">${tasks.length}</span>
+      </div>`;
+    }
+    return `
+    <div class="wl-kanban-col ${col.color} shade-${col.shade || 'dark'}">
+      <div class="wl-kanban-col-head">
+        <div class="wl-kanban-col-title" style="cursor:pointer;" onclick="wlOpenColumnTasksModal('${col.id}')">
+          <span class="chip ${col.color}">${col.name}</span>
+          <span class="wl-kanban-col-count">${tasks.length}</span>
+        </div>
+        <div class="wl-kanban-col-headicons">
+          <button class="icon-btn wl-color-trigger" style="width:24px; height:24px;" title="${wlT('task_col_color')}" onclick="event.stopPropagation(); wlToggleColorPicker('${col.id}')">${wlIcon('palette')}</button>
+          <button class="icon-btn" style="width:24px; height:24px;" title="${wlT('task_col_menu')}" onclick="wlOpenColumnModal('${col.id}')">${wlIcon('edit')}</button>
+          <button class="icon-btn" style="width:24px; height:24px;" title="${wlT('task_col_collapse')}" onclick="wlToggleColumnCollapse('${col.id}')">${wlIcon('minus')}</button>
+          <div class="wl-kanban-col-colorpicker" id="wl-colorpicker-${col.id}">
+            <div class="wl-colorpicker-row">
+              <span class="wl-colorpicker-label">${wlT('task_col_shade_light')}</span>
+              <div class="wl-colorpicker-dots">
+                ${WL_KANBAN_COLORS.map(c => `<button type="button" class="wl-color-dot ${c} ${c === col.color && (col.shade || 'dark') === 'light' ? 'active' : ''}" title="${c}" onclick="wlSetColumnColor('${col.id}', '${c}', 'light')"></button>`).join('')}
+              </div>
+            </div>
+            <div class="wl-colorpicker-row">
+              <span class="wl-colorpicker-label">${wlT('task_col_shade_dark')}</span>
+              <div class="wl-colorpicker-dots">
+                ${WL_KANBAN_COLORS.map(c => `<button type="button" class="wl-color-dot ${c} ${c === col.color && (col.shade || 'dark') === 'dark' ? 'active' : ''}" title="${c}" onclick="wlSetColumnColor('${col.id}', '${c}', 'dark')"></button>`).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="wl-kanban-col-body" data-column-id="${col.id}">
+        ${tasks.length ? tasks.map(wlKanbanCardHtml).join('') : `<p class="muted" style="font-size:11px; text-align:center; padding:14px 0;">${wlT('task_col_empty')}</p>`}
+      </div>
+      <button type="button" class="wl-kanban-add-task" onclick="wlShowQuickAdd('${col.id}')">+ ${wlT('task_add_task')}</button>
+    </div>`;
+  }).join('') + `<div class="wl-kanban-add-col" onclick="wlOpenColumnModal(null)">+ ${wlT('task_add_column')}</div>`;
+  wlInitKanbanDrag();
+}
+
+let wlDraggedTaskId = null;
+
+/* Ustunlar orasida VA bitta ustun ichida qayta tartiblash — business/
+   settings.html'ning Ssenariy-qadamlari drag-and-drop naqshi (kutubxonadan
+   tortish + ichki qayta tartiblash) bilan bir xil g'oya, N ustunga
+   umumlashtirilgan. Har render()dan keyin qayta ulanadi, chunki DOM har
+   safar butunlay almashtiriladi. */
+function wlInitKanbanDrag() {
+  document.querySelectorAll('.wl-kanban-card').forEach(card => {
+    card.addEventListener('dragstart', () => {
+      wlDraggedTaskId = card.dataset.taskId;
+      card.classList.add('dragging');
+    });
+    card.addEventListener('dragend', () => {
+      card.classList.remove('dragging');
+      document.querySelectorAll('.drop-target').forEach(x => x.classList.remove('drop-target'));
+    });
+    card.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      if (card.dataset.taskId !== wlDraggedTaskId) card.classList.add('drop-target');
+    });
+    card.addEventListener('dragleave', () => card.classList.remove('drop-target'));
+    card.addEventListener('drop', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!wlDraggedTaskId || wlDraggedTaskId === card.dataset.taskId) return;
+      const body = card.closest('.wl-kanban-col-body');
+      const columnId = body.dataset.columnId;
+      const cardsInColumn = [...body.querySelectorAll('.wl-kanban-card')];
+      const targetIndex = cardsInColumn.indexOf(card);
+      wlMoveTask(wlDraggedTaskId, columnId, targetIndex);
+      wlDraggedTaskId = null;
+      wlRenderBoard();
+    });
+  });
+
+  document.querySelectorAll('.wl-kanban-col-body').forEach(body => {
+    body.addEventListener('dragover', (e) => { if (wlDraggedTaskId) e.preventDefault(); });
+    body.addEventListener('drop', (e) => {
+      if (!wlDraggedTaskId) return;
+      if (e.target.closest('.wl-kanban-card')) return; // handled by the card's own listener above
+      e.preventDefault();
+      const columnId = body.dataset.columnId;
+      const count = body.querySelectorAll('.wl-kanban-card').length;
+      wlMoveTask(wlDraggedTaskId, columnId, count);
+      wlDraggedTaskId = null;
+      wlRenderBoard();
+    });
+  });
+}
+
+wlInitModals();
+document.getElementById('wl-task-assignee').innerHTML =
+  `<option value="">${wlT('task_unassigned')}</option>` +
+  WL_EMPLOYEES.map(e => `<option value="${e.id}">${e.name} — ${wlRoleOf(e)}</option>`).join('');
+
+function wlShowQuickAdd(columnId) {
+  document.querySelectorAll('.wl-kanban-quickadd').forEach(x => x.remove());
+  const body = document.querySelector(`.wl-kanban-col-body[data-column-id="${columnId}"]`);
+  const form = document.createElement('div');
+  form.className = 'wl-kanban-quickadd';
+  form.innerHTML = `
+    <input type="text" placeholder="${wlT('task_title_ph')}" id="wl-quickadd-input">
+    <div style="display:flex; gap:6px; margin-top:6px;">
+      <button type="button" class="btn primary sm" onclick="wlSubmitQuickAdd('${columnId}')">${wlT('task_add_task')}</button>
+      <button type="button" class="btn sm" onclick="wlRenderBoard()">${wlT('cancel')}</button>
+    </div>`;
+  body.appendChild(form);
+  const input = document.getElementById('wl-quickadd-input');
+  input.focus();
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') wlSubmitQuickAdd(columnId); });
+}
+function wlSubmitQuickAdd(columnId) {
+  const input = document.getElementById('wl-quickadd-input');
+  const title = input.value.trim();
+  if (!title) return;
+  const task = wlCreateTask(wlBoardProject.id, columnId, title, {});
+  wlRenderBoard();
+  wlOpenTaskModal(task.id);
+}
+
+let wlOpenTaskId = null;
+function wlOpenTaskModal(taskId) {
+  const task = WL_TASKS.find(t => t.id === taskId);
+  if (!task) return;
+  wlOpenTaskId = taskId;
+  document.getElementById('wl-task-title').value = task.title;
+  document.getElementById('wl-task-description').value = task.description || '';
+  document.getElementById('wl-task-assignee').value = task.assigneeId || '';
+  document.getElementById('wl-task-priority').value = task.priority;
+  document.getElementById('wl-task-due').value = task.dueDate || '';
+  document.getElementById('wl-task-column').innerHTML = wlBoardProject.columns.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  document.getElementById('wl-task-column').value = task.columnId;
+  document.getElementById('wl-task-direction').value = task.direction || 'other';
+  document.getElementById('wl-task-parent').innerHTML =
+    `<option value="">${wlT('task_no_parent')}</option>` +
+    wlTasksForProject(wlBoardProject.id)
+      .filter(t => t.id !== taskId && !wlIsDescendantOf(t.id, taskId))
+      .map(t => `<option value="${t.id}">${t.title}</option>`).join('');
+  document.getElementById('wl-task-parent').value = task.parentTaskId || '';
+  const subs = wlSubtasksOf(taskId);
+  document.getElementById('wl-task-subtasks-wrap').style.display = subs.length ? '' : 'none';
+  document.getElementById('wl-task-subtasks').innerHTML = subs.map(s => `<span class="chip slate" style="cursor:pointer;" onclick="wlOpenTaskModal('${s.id}')">${s.title}</span>`).join('');
+  wlRenderTaskComments(task);
+  document.getElementById('wl-task-comment-input').value = '';
+  wlOpenModal('wl-task-modal');
+}
+
+function wlRenderTaskComments(task) {
+  const el = document.getElementById('wl-task-comments');
+  if (!task.comments.length) {
+    el.innerHTML = `<p class="muted" style="font-size:12px;">${wlT('task_no_comments')}</p>`;
+    return;
+  }
+  el.innerHTML = task.comments.map(c => {
+    const author = wlEmployee(c.authorId) || wlEmployee(WL_ME_ID);
+    return `
+    <div class="news-comment">
+      ${wlAvatar(author, 28)}
+      <div class="news-comment-body">
+        <div class="news-comment-head"><b>${author.name}</b><span class="muted">${c.createdAt}</span></div>
+        <p>${c.text}</p>
+      </div>
+    </div>`;
+  }).join('');
+}
+function wlPostTaskComment() {
+  const input = document.getElementById('wl-task-comment-input');
+  if (!input.value.trim()) return;
+  wlAddTaskComment(wlOpenTaskId, input.value);
+  input.value = '';
+  wlRenderTaskComments(WL_TASKS.find(t => t.id === wlOpenTaskId));
+}
+
+document.getElementById('wl-task-save').onclick = (e) => {
+  const task = WL_TASKS.find(t => t.id === wlOpenTaskId);
+  if (!task) return;
+  const title = document.getElementById('wl-task-title').value.trim();
+  if (!title) { wlToast("Sarlavhani kiriting."); return; }
+  wlBtnLoading(e.currentTarget, () => {
+    task.title = title;
+    task.description = document.getElementById('wl-task-description').value.trim();
+    task.assigneeId = document.getElementById('wl-task-assignee').value || null;
+    task.priority = document.getElementById('wl-task-priority').value;
+    task.dueDate = document.getElementById('wl-task-due').value || null;
+    task.direction = document.getElementById('wl-task-direction').value;
+    task.parentTaskId = document.getElementById('wl-task-parent').value || null;
+    const newColumnId = document.getElementById('wl-task-column').value;
+    if (newColumnId !== task.columnId) {
+      const count = WL_TASKS.filter(t => t.projectId === task.projectId && t.columnId === newColumnId).length;
+      wlMoveTask(task.id, newColumnId, count);
+    } else {
+      wlSaveTasks();
+    }
+    wlCloseModal('wl-task-modal');
+    wlRenderBoard();
+    wlToast(wlT('task_saved_toast'));
+  });
+};
+document.getElementById('wl-task-delete').onclick = () => {
+  WL_TASKS.forEach(t => { if (t.parentTaskId === wlOpenTaskId) t.parentTaskId = null; });
+  WL_TASKS = WL_TASKS.filter(t => t.id !== wlOpenTaskId);
+  wlSaveTasks();
+  wlCloseModal('wl-task-modal');
+  wlRenderBoard();
+  wlToast(wlT('task_deleted_toast'));
+};
+
+const WL_KANBAN_COLORS = ['slate', 'blue', 'amber', 'primary', 'green', 'rose', 'accent'];
+function wlToggleColorPicker(columnId) {
+  const target = document.getElementById('wl-colorpicker-' + columnId);
+  const wasOpen = target && target.classList.contains('open');
+  document.querySelectorAll('.wl-kanban-col-colorpicker.open').forEach(el => el.classList.remove('open'));
+  if (target && !wasOpen) target.classList.add('open');
+}
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.wl-kanban-col-colorpicker') && !e.target.closest('.wl-color-trigger')) {
+    document.querySelectorAll('.wl-kanban-col-colorpicker.open').forEach(el => el.classList.remove('open'));
+  }
+});
+function wlSetColumnColor(columnId, color, shade) {
+  const col = wlBoardProject.columns.find(c => c.id === columnId);
+  if (!col || (col.color === color && (col.shade || 'dark') === shade)) return;
+  col.color = color;
+  col.shade = shade;
+  wlSaveTaskProjects();
+  wlRenderBoard();
+}
+
+let wlOpenColumnId = null;
+function wlOpenColumnModal(columnId) {
+  wlOpenColumnId = columnId;
+  const col = columnId ? wlBoardProject.columns.find(c => c.id === columnId) : null;
+  document.getElementById('wl-col-modal-title').textContent = col ? wlT('task_col_edit_title') : wlT('task_col_new_title');
+  document.getElementById('wl-col-name').value = col ? col.name : '';
+  document.getElementById('wl-col-color').value = col ? col.color : 'slate';
+  document.getElementById('wl-col-isdone').checked = col ? col.isDone : false;
+  document.getElementById('wl-col-delete').style.display = col ? '' : 'none';
+  wlOpenModal('wl-col-modal');
+}
+document.getElementById('wl-col-save').onclick = (e) => {
+  const name = document.getElementById('wl-col-name').value.trim();
+  if (!name) { wlToast("Ustun nomini kiriting."); return; }
+  const color = document.getElementById('wl-col-color').value;
+  const isDone = document.getElementById('wl-col-isdone').checked;
+  wlBtnLoading(e.currentTarget, () => {
+    if (wlOpenColumnId) {
+      wlRenameTaskColumn(wlBoardProject, wlOpenColumnId, name, color, isDone);
+    } else {
+      wlAddTaskColumn(wlBoardProject, name, color, isDone);
+    }
+    wlCloseModal('wl-col-modal');
+    wlRenderBoard();
+  });
+};
+document.getElementById('wl-col-delete').onclick = () => {
+  if (wlBoardProject.columns.length <= 1) { wlToast(wlT('task_col_delete_blocked_last')); return; }
+  const columnId = wlOpenColumnId;
+  const count = WL_TASKS.filter(t => t.projectId === wlBoardProject.id && t.columnId === columnId).length;
+  wlCloseModal('wl-col-modal');
+  const targetSelect = document.getElementById('wl-col-delete-target');
+  targetSelect.innerHTML = wlBoardProject.columns.filter(c => c.id !== columnId).map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  document.getElementById('wl-col-delete-confirm-text').textContent = count > 0 ? wlT('task_col_delete_confirm_text').replace('{n}', count) : '';
+  document.getElementById('wl-col-delete-confirm-btn').onclick = () => {
+    wlDeleteTaskColumn(wlBoardProject, columnId, targetSelect.value);
+    wlCloseModal('wl-col-delete-confirm-modal');
+    wlRenderBoard();
+  };
+  wlOpenModal('wl-col-delete-confirm-modal');
+};
+
+wlInitFilterBar();
+wlInitBoardViewToggle();
+wlRenderBoard();
+wlApplyI18n();
+</script>
+</body>
+</html>

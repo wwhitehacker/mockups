@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass Business — AI Agent</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <h1 data-i18n="owner_nav_ai_agent"></h1>
+        <p data-i18n="ai_agent_sub"></p>
+      </div>
+
+      <div class="wl-banner">
+        <div class="ico"></div>
+        <div class="txt" data-i18n="ai_agent_disclaimer"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3 data-i18n="ai_agent_rules_title"></h3></div>
+        <div id="wl-ai-rules-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+        <div class="divider" style="margin:16px 0;"></div>
+        <button class="btn sm primary" id="wl-ai-rule-add" data-i18n="ai_agent_add_rule"></button>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <div class="card-head"><h3 data-i18n="ai_agent_live_preview_title"></h3></div>
+        <p class="muted" style="font-size:11.5px; margin-bottom:14px;" data-i18n="ai_agent_live_preview_hint"></p>
+        <div id="wl-ai-live-preview"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="../mock-data.js"></script>
+<script src="../i18n.js"></script>
+<script src="../app.js"></script>
+<script src="business-app.js"></script>
+<script>
+wlRenderBusinessShell('ai-agent', 'owner_nav_ai_agent');
+
+document.querySelector('.wl-banner .ico').innerHTML = wlIcon('sparkle');
+
+function wlRenderAiRules() {
+  const list = document.getElementById('wl-ai-rules-list');
+  if (!WL_AI_RULES.length) {
+    list.innerHTML = `<p class="muted" style="font-size:12.5px;">${wlT('ai_agent_no_rules')}</p>`;
+    return;
+  }
+  list.innerHTML = WL_AI_RULES.map(r => `
+    <div class="wl-ai-rule-row" data-rule-id="${r.id}">
+      <select class="wl-ai-rule-prediction">
+        ${WL_AI_PREDICTION_TYPES.map(p => `<option value="${p}" ${p === r.predictionType ? 'selected' : ''}>${wlT('ai_predict_' + p)}</option>`).join('')}
+      </select>
+      <input type="number" class="wl-ai-rule-threshold" min="0" value="${r.threshold}" title="${wlT('ai_agent_threshold')}">
+      <select class="wl-ai-rule-action">
+        ${WL_AI_ACTION_TYPES.map(a => `<option value="${a}" ${a === r.action ? 'selected' : ''}>${wlT('ai_action_' + a)}</option>`).join('')}
+      </select>
+      <label class="wl-ai-rule-toggle">
+        <input type="checkbox" class="wl-ai-rule-enabled" ${r.enabled ? 'checked' : ''}>
+        <span>${wlT('ai_agent_enabled')}</span>
+      </label>
+      <button type="button" class="icon-btn" onclick="wlDeleteAiRuleRow('${r.id}')">${wlIcon('close')}</button>
+    </div>
+  `).join('');
+  list.querySelectorAll('.wl-ai-rule-row').forEach(row => {
+    const ruleId = row.dataset.ruleId;
+    row.querySelector('.wl-ai-rule-prediction').onchange = (e) => { wlUpdateAiRule(ruleId, { predictionType: e.target.value }); wlRenderAiLivePreview(); };
+    row.querySelector('.wl-ai-rule-threshold').onchange = (e) => { wlUpdateAiRule(ruleId, { threshold: Number(e.target.value) || 0 }); wlRenderAiLivePreview(); };
+    row.querySelector('.wl-ai-rule-action').onchange = (e) => { wlUpdateAiRule(ruleId, { action: e.target.value }); wlRenderAiLivePreview(); };
+    row.querySelector('.wl-ai-rule-enabled').onchange = (e) => { wlUpdateAiRule(ruleId, { enabled: e.target.checked }); wlRenderAiLivePreview(); };
+  });
+}
+function wlDeleteAiRuleRow(ruleId) {
+  wlDeleteAiRule(ruleId);
+  wlRenderAiRules();
+  wlRenderAiLivePreview();
+}
+document.getElementById('wl-ai-rule-add').onclick = () => {
+  wlAddAiRule(WL_AI_PREDICTION_TYPES[0], 2, WL_AI_ACTION_TYPES[0]);
+  wlRenderAiRules();
+  wlRenderAiLivePreview();
+};
+
+/* Sozlash sahifasidagi "jonli ko'rinish" — yoqilgan qoidalarni hozirgi
+   ma'lumotlarga (barcha xodimlar bo'yicha, faqat joriy foydalanuvchi
+   emas — chunki bu Business admin ko'rinishi) qo'llab, natijani
+   ko'rsatadi. Hech narsa yuborilmaydi/saqlanmaydi — sof ko'rgazma. */
+function wlRenderAiLivePreview() {
+  const el = document.getElementById('wl-ai-live-preview');
+  const lines = [];
+  WL_AI_RULES.filter(r => r.enabled).forEach(rule => {
+    if (rule.predictionType === 'task_overdue_risk') {
+      const hits = wlPredictOverdueRiskTasks(rule.threshold);
+      if (hits.length) lines.push(`${wlT('ai_predict_task_overdue_risk')}: ${hits.length} — ` + hits.slice(0, 5).map(t => `"${t.title}"`).join(', ') + (hits.length > 5 ? '…' : ''));
+    } else if (rule.predictionType === 'employee_overload') {
+      const hits = wlPredictOverloadedEmployees(rule.threshold);
+      if (hits.length) lines.push(`${wlT('ai_predict_employee_overload')}: ` + hits.map(x => { const e = wlEmployee(x.empId); return `${e ? e.name : x.empId} (${x.count})`; }).join(', '));
+    } else if (rule.predictionType === 'leave_days_low') {
+      if (wlPredictLowLeaveDays(rule.threshold)) lines.push(`${wlT('ai_predict_leave_days_low')}: ${wlEmployee(WL_ME_ID).name} (${WL_HOURS.leaveDaysLeft})`);
+    }
+  });
+  if (!lines.length) {
+    el.innerHTML = `<p class="muted" style="font-size:12.5px;">${wlT('ai_agent_live_preview_empty')}</p>`;
+    return;
+  }
+  el.innerHTML = lines.map((l, i) => `<div style="font-size:12.5px; padding:8px 0; ${i > 0 ? 'border-top:1px solid var(--border-faint);' : ''}">${l}</div>`).join('');
+}
+
+wlRenderAiRules();
+wlRenderAiLivePreview();
+wlApplyI18n();
+</script>
+</body>
+</html>

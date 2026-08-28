@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — Kalendar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head" style="display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h1 data-i18n="cal_title"></h1>
+          <p id="wl-cal-month" class="text-3"></p>
+        </div>
+        <div style="display:flex; gap:14px; align-items:center;">
+          <span class="chip primary">RM 1:1</span>
+          <span class="chip blue">Meet</span>
+          <span class="chip accent">Xona bron</span>
+          <span class="chip green">Tadbir</span>
+        </div>
+      </div>
+
+      <div class="grid dash">
+        <div class="card">
+          <div class="cal-grid" id="wl-cal-heads"></div>
+          <div class="cal-grid" style="margin-top:8px;" id="wl-cal-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3 data-i18n="cal_upcoming"></h3></div>
+          <div class="timeline" id="wl-agenda"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlRenderShell('calendar', 'nav_calendar');
+
+const MONTHS_UZ = ['Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentabr','Oktabr','Noyabr','Dekabr'];
+const DAY_HEADS = ['Du','Se','Chor','Pay','Ju','Sha','Yak'];
+
+const today = new Date();
+document.getElementById('wl-cal-month').textContent = `${MONTHS_UZ[today.getMonth()]} ${today.getFullYear()}`;
+document.getElementById('wl-cal-heads').innerHTML = DAY_HEADS.map(d => `<div class="cal-day-head">${d}</div>`).join('');
+
+function buildMonthGrid(year, month) {
+  const first = new Date(year, month, 1);
+  const startOffset = (first.getDay() + 6) % 7; // Monday-first
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const daysInPrev = new Date(year, month, 0).getDate();
+  const cells = [];
+  for (let i = startOffset; i > 0; i--) cells.push({ day: daysInPrev - i + 1, other: true });
+  for (let d = 1; d <= daysInMonth; d++) cells.push({ day: d, other: false });
+  while (cells.length % 7 !== 0) cells.push({ day: cells.length, other: true });
+  return cells;
+}
+
+const cells = buildMonthGrid(today.getFullYear(), today.getMonth());
+document.getElementById('wl-cal-grid').innerHTML = cells.map(c => {
+  const evts = !c.other ? (WL_CALENDAR_EVENTS[c.day] || []) : [];
+  const isToday = !c.other && c.day === today.getDate();
+  return `
+  <div class="cal-cell ${c.other ? 'other' : ''} ${isToday ? 'today' : ''}">
+    <div class="dnum">${c.day}</div>
+    ${evts.map(e => `<div class="cal-evt ${e.ty}">${e.time} ${e.t}</div>`).join('')}
+  </div>`;
+}).join('');
+
+document.getElementById('wl-agenda').innerHTML = Object.entries(WL_CALENDAR_EVENTS).flatMap(([day, evts]) =>
+  evts.map(e => ({ day: Number(day), ...e }))
+).sort((a, b) => a.day - b.day).map(e => `
+  <div class="tl-item">
+    <div class="tl-dot">${wlIcon(e.ty === 'room' ? 'room' : e.ty === 'rm1' ? 'people' : e.ty === 'event' ? 'events' : 'calendar')}</div>
+    <div class="tl-body">
+      <div class="tl-title">${e.t}</div>
+      <div class="tl-meta">${MONTHS_UZ[today.getMonth()]} ${e.day}, ${e.time}</div>
+    </div>
+  </div>
+`).join('');
+
+wlApplyI18n();
+</script>
+</body>
+</html>

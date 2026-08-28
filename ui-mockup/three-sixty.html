@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — 360° Baholash</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head" style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
+        <div style="display:flex; align-items:center; gap:14px;">
+          <svg width="52" height="52" viewBox="0 0 52 52" style="flex-shrink:0;">
+            <circle cx="26" cy="26" r="23" fill="none" stroke="var(--border)" stroke-width="1.5"/>
+            <circle cx="26" cy="26" r="17" fill="none" stroke="var(--border)" stroke-width="1"/>
+            <g stroke="var(--primary)" stroke-width="1.5">
+              <line x1="26" y1="3" x2="26" y2="8"/>
+              <line x1="26" y1="44" x2="26" y2="49"/>
+              <line x1="3" y1="26" x2="8" y2="26"/>
+              <line x1="44" y1="26" x2="49" y2="26"/>
+            </g>
+            <text x="26" y="24" text-anchor="middle" font-size="11" font-weight="700" fill="var(--primary)">360</text>
+            <text x="26" y="34" text-anchor="middle" font-size="9" fill="var(--primary)">&deg;</text>
+          </svg>
+          <div>
+            <h1 data-i18n="t360_title"></h1>
+            <p data-i18n="t360_sub"></p>
+          </div>
+        </div>
+        <button class="btn primary" id="wl-360-new-open" style="display:none;" data-i18n="t360_create_btn"></button>
+      </div>
+
+      <div class="grid" style="grid-template-columns:300px 1fr; gap:16px; align-items:start;">
+        <div class="card">
+          <div class="search" style="margin-bottom:10px;"><input id="wl-360-search" data-i18n-ph="t360_search_ph" style="border:none; background:transparent; outline:none; width:100%; font-size:13px; color:var(--text);"></div>
+          <div id="wl-360-list" style="display:flex; flex-direction:column; gap:0;"></div>
+        </div>
+
+        <div class="card" id="wl-360-detail"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Yangi 360 yaratish — nishonlanadigan xodim, baholovchilar (o'zi
+     avtomatik qo'shiladi) va muddat. HR/admin/rahbariyat uchun. -->
+<div class="modal-overlay" id="wl-360-new-modal">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-head"><h3 data-i18n="t360_create_title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label data-i18n="t360_field_target"></label><select id="wl-360-new-target"></select></div>
+      <div class="field">
+        <label data-i18n="t360_field_reviewers"></label>
+        <p class="muted" style="font-size:10.5px; margin:-2px 0 8px;" data-i18n="t360_field_reviewers_hint"></p>
+        <div id="wl-360-new-reviewers" style="display:flex; flex-direction:column; gap:6px; max-height:220px; overflow-y:auto; padding:8px; border:1px solid var(--border); border-radius:var(--radius-sm);"></div>
+      </div>
+      <div class="field"><label data-i18n="t360_field_deadline"></label><input type="date" id="wl-360-new-deadline"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-360-new-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-360-evaluate-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 data-i18n="t360_evaluate_title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body" id="wl-360-evaluate-body"></div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-360-evaluate-save" data-i18n="sv_hub_submit"></button>
+    </div>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlRenderShell('three-sixty', 'nav_three_sixty');
+wlInitModals();
+
+/* ============================================================
+   Kimning KO'RA olishi — uch bosqichli ruxsat:
+   1) wlEmployeeCanSeeAll360() — TO'LIQ ko'rinish, har bir baholovchi
+      kim ekani va nima bergani bilan (admin/HR/rahbariyat).
+   2) Nishonlangan xodimning O'ZI — faqat UMUMLASHTIRILGAN natija (o'zi
+      vs boshqalar o'rtachasi), baholovchilar ismisiz (anonim, mavjud
+      grafik ko'rinishi).
+   3) Tanlangan baholovchi (na yuqoridagi, na nishonlangan) — HECH QANDAY
+      natija ko'rmaydi, faqat "Baholash" tugmasi/formasi.
+   Ro'yxatning o'zi ham shu ruxsatga qarab filtrlanadi — ruxsati yo'q
+   odam hatto BOSHQA birovning 360'ini ro'yxatda ko'rmaydi.
+   ============================================================ */
+function wlVisible360Reviews() {
+  if (wlEmployeeCanSeeAll360(WL_ME_ID)) return [...WL_360_REVIEWS];
+  return WL_360_REVIEWS.filter(r => r.targetEmpId === WL_ME_ID || r.reviewerIds.includes(WL_ME_ID));
+}
+document.getElementById('wl-360-new-open').style.display = wlEmployeeCanSeeAll360(WL_ME_ID) ? '' : 'none';
+
+let wl360SelectedId = null;
+function wl360Sorted(list) {
+  /* Meni baholovchi sifatida kutayotganlar (hali topshirmagan) eng
+     yuqorida — dashboard kartasidagi bilan bir xil "shoshilinch avval"
+     mantig'i. */
+  const pendingIds = new Set(wl360PendingForMe(WL_ME_ID).map(r => r.id));
+  return [...list].sort((a, b) => {
+    const w = (pendingIds.has(b.id) ? 1 : 0) - (pendingIds.has(a.id) ? 1 : 0);
+    if (w !== 0) return w;
+    return (b.createdAt || '').localeCompare(a.createdAt || '');
+  });
+}
+
+function renderList(filter) {
+  const q = (filter || '').toLowerCase();
+  const visible = wl360Sorted(wlVisible360Reviews());
+  const list = visible.filter(r => { const e = wlEmployee(r.targetEmpId); return e && e.name.toLowerCase().includes(q); });
+  if (!wl360SelectedId && list.length) wl360SelectedId = list[0].id;
+  const pendingIds = new Set(wl360PendingForMe(WL_ME_ID).map(r => r.id));
+  document.getElementById('wl-360-list').innerHTML = list.map((r, i) => {
+    const e = wlEmployee(r.targetEmpId);
+    const open = wl360IsOpen(r);
+    return `
+    <div class="wl-switch-user-row ${r.id === wl360SelectedId ? 'active' : ''}" style="${i > 0 ? 'border-top:1px solid var(--border);' : ''}" onclick="wlSelect360Review('${r.id}')">
+      ${wlAvatar(e, 32)}
+      <div style="flex:1; min-width:0;">
+        <div style="font-size:12.5px; font-weight:700;">${e ? e.name : ''}</div>
+        <div class="muted" style="font-size:10.5px;">${r.deadline ? wlT('t360_deadline_label') + ': ' + r.deadline : ''}</div>
+      </div>
+      ${pendingIds.has(r.id) ? `<span class="chip amber" style="font-size:9.5px;">${wlT('t360_pending_you')}</span>` : ''}
+      <span class="chip ${open ? 'blue' : 'slate'}" style="font-size:9.5px;">${open ? wlT('t360_status_open') : wlT('t360_status_closed')}</span>
+    </div>`;
+  }).join('') || `<p class="muted" style="font-size:12px; padding:10px 0;">${wlT('t360_list_empty')}</p>`;
+}
+renderList('');
+
+document.getElementById('wl-360-search').addEventListener('input', (e) => renderList(e.target.value));
+
+function wlSelect360Review(id) {
+  wl360SelectedId = id;
+  renderList(document.getElementById('wl-360-search').value);
+  renderDetail();
+}
+
+/* Three industry-standard 360-feedback visualizations, all plain 2D SVG/CSS
+   geometry (no 3D) — chosen after an earlier 3D experiment (globe, then a
+   molecule model) didn't read clearly. Same color-per-criterion encoding
+   throughout; self vs. others is shown via solid-vs-hollow/translucent.
+   Scale-aware — normalized against WL_360_SCALE (Compass Business,
+   "360° Baholash" tab), not a hardcoded 1–10. */
+function wl360Norm(score) {
+  const { min, max } = WL_360_SCALE;
+  return Math.max(0, Math.min(1, (score - min) / (max - min)));
+}
+function polarPoint(cx, cy, radius, angleDeg, score) {
+  const rad = (angleDeg - 90) * Math.PI / 180;
+  const r = radius * wl360Norm(score);
+  return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+}
+
+function renderRadar(scores) {
+  const cx = 150, cy = 150, radius = 110;
+  const n = WL_360_CRITERIA.length;
+  const ringLevels = [0.2, 0.4, 0.6, 0.8, 1.0];
+  const rings = ringLevels.map(level => {
+    const pts = WL_360_CRITERIA.map((_, i) => polarPoint(cx, cy, radius, i * (360 / n), WL_360_SCALE.min + level * (WL_360_SCALE.max - WL_360_SCALE.min)).join(',')).join(' ');
+    return `<polygon points="${pts}" fill="none" stroke="var(--border)" stroke-width="1"/>`;
+  }).join('');
+  const spokes = WL_360_CRITERIA.map((c, i) => {
+    const [x, y] = polarPoint(cx, cy, radius, i * (360 / n), WL_360_SCALE.max);
+    const [lx, ly] = polarPoint(cx, cy, radius + 22, i * (360 / n), WL_360_SCALE.max);
+    return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="var(--border)" stroke-width="1"/>
+      <text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="middle" font-size="10.5" fill="var(--text-2)">${c.name}</text>`;
+  }).join('');
+  let selfPoly = '', selfDots = '';
+  if (scores.self) {
+    const pts = scores.self.map((s, i) => polarPoint(cx, cy, radius, i * (360 / n), s).join(',')).join(' ');
+    selfPoly = `<polygon points="${pts}" fill="none" stroke="var(--text-2)" stroke-width="1.5"/>`;
+    selfDots = scores.self.map((s, i) => {
+      const [x, y] = polarPoint(cx, cy, radius, i * (360 / n), s);
+      return `<circle cx="${x}" cy="${y}" r="5" fill="${WL_PAL_HEX[WL_360_CRITERIA[i].pal]}" stroke="#fff" stroke-width="1.5"/>`;
+    }).join('');
+  }
+  let otherPoly = '', otherDots = '';
+  if (scores.others) {
+    const pts = scores.others.map((s, i) => polarPoint(cx, cy, radius, i * (360 / n), s).join(',')).join(' ');
+    otherPoly = `<polygon points="${pts}" fill="none" stroke="var(--text-2)" stroke-width="1.5" stroke-dasharray="4,3"/>`;
+    otherDots = scores.others.map((s, i) => {
+      const [x, y] = polarPoint(cx, cy, radius, i * (360 / n), s);
+      return `<circle cx="${x}" cy="${y}" r="5" fill="#fff" stroke="${WL_PAL_HEX[WL_360_CRITERIA[i].pal]}" stroke-width="2.5"/>`;
+    }).join('');
+  }
+  return `
+  <svg width="100%" height="320" viewBox="0 0 300 300">
+    ${rings}
+    ${spokes}
+    ${otherPoly}
+    ${selfPoly}
+    ${otherDots}
+    ${selfDots}
+  </svg>`;
+}
+
+/* Grouped bar chart — self vs. others as paired horizontal bars per
+   criterion. The most common visualization in mainstream HR tools
+   (Culture Amp, SAP SuccessFactors, Workday-style 360 reports). */
+function renderBarRow(labelKey, color, score, translucent) {
+  if (!Number.isFinite(score)) {
+    return `
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+        <span class="muted" style="font-size:10px; width:52px; flex-shrink:0;" data-i18n="${labelKey}"></span>
+        <span class="muted" style="font-size:10.5px;" data-i18n="t360_no_data_yet"></span>
+      </div>`;
+  }
+  return `
+    <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+      <span class="muted" style="font-size:10px; width:52px; flex-shrink:0;" data-i18n="${labelKey}"></span>
+      <div style="flex:1; background:var(--surface-2); border-radius:6px; height:10px; overflow:hidden;">
+        <div style="background:${color}; ${translucent ? 'opacity:0.4;' : ''} height:100%; width:${wl360Norm(score) * 100}%;"></div>
+      </div>
+      <span class="muted" style="font-size:10.5px; width:24px; text-align:right; flex-shrink:0;">${score}</span>
+    </div>`;
+}
+
+function renderBarChart(scores) {
+  const rows = WL_360_CRITERIA.map((c, i) => {
+    const color = WL_PAL_HEX[c.pal];
+    return `
+    <div style="margin-bottom:14px;">
+      <div style="font-size:12px; font-weight:700; margin-bottom:5px;">${c.name}</div>
+      ${renderBarRow('t360_legend_self', color, scores.self ? scores.self[i] : null, false)}
+      ${renderBarRow('t360_legend_others', color, scores.others ? scores.others[i] : null, true)}
+    </div>`;
+  }).join('');
+  return `<div style="width:290px;">${rows}</div>`;
+}
+
+/* Gap / dumbbell chart — two dots per criterion connected by a line,
+   showing the self-vs-others gap directly. A standard way 360 reports
+   (Gallup, McKinsey-style dashboards) highlight blind spots. */
+function renderGapChart(scores) {
+  const w = 290, rowH = 34, padL = 92, padR = 16;
+  const scaleW = w - padL - padR;
+  const n = WL_360_CRITERIA.length;
+  const rows = WL_360_CRITERIA.map((c, i) => {
+    const color = WL_PAL_HEX[c.pal];
+    const y = i * rowH + rowH / 2;
+    const hasSelf = scores.self && Number.isFinite(scores.self[i]);
+    const hasOthers = scores.others && Number.isFinite(scores.others[i]);
+    const sx = hasSelf ? padL + wl360Norm(scores.self[i]) * scaleW : null;
+    const ox = hasOthers ? padL + wl360Norm(scores.others[i]) * scaleW : null;
+    const connector = (hasSelf && hasOthers)
+      ? `<line x1="${Math.min(sx, ox).toFixed(1)}" y1="${y}" x2="${Math.max(sx, ox).toFixed(1)}" y2="${y}" stroke="${color}" stroke-width="2" opacity="0.5"/>`
+      : '';
+    const otherDot = hasOthers ? `<circle cx="${ox.toFixed(1)}" cy="${y}" r="5" fill="#fff" stroke="${color}" stroke-width="2.5"/>` : '';
+    const selfDot = hasSelf ? `<circle cx="${sx.toFixed(1)}" cy="${y}" r="5" fill="${color}"/>` : '';
+    return `
+      <text x="0" y="${y}" dominant-baseline="middle" font-size="10.5" fill="var(--text-2)">${c.name}</text>
+      <line x1="${padL}" y1="${y}" x2="${padL + scaleW}" y2="${y}" stroke="var(--border)" stroke-width="1"/>
+      ${connector}
+      ${otherDot}
+      ${selfDot}`;
+  }).join('');
+  const totalH = n * rowH;
+  return `<svg width="100%" height="${totalH}" viewBox="0 0 ${w} ${totalH}">${rows}</svg>`;
+}
+
+function renderSparkline(trend) {
+  const w = 240, h = 40;
+  const pts = trend.map((v, i) => `${(i / (trend.length - 1)) * w},${h - wl360Norm(v) * h}`).join(' ');
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline points="${pts}" fill="none" stroke="var(--primary)" stroke-width="2"/></svg>`;
+}
+
+function avgOrDash(arr) { return arr ? (arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(1) : '—'; }
+
+/* Faqat ruxsati bor odamga — har bir baholovchi ALOHIDA, ismi va
+   bergan bahosi bilan (yoki hali topshirmagan bo'lsa "kutilmoqda"). */
+function wl360ReviewerBreakdownHtml(review) {
+  const responses = wl360ResponsesFor(review.id);
+  return `
+    <div class="divider"></div>
+    <div class="muted" style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.03em; margin-bottom:10px;">${wlT('t360_reviewer_breakdown_title')}</div>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      ${review.reviewerIds.map(id => {
+        const e = wlEmployee(id);
+        if (!e) return '';
+        const resp = responses.find(r => r.raterEmpId === id);
+        return `
+        <div style="display:flex; align-items:center; gap:10px;">
+          ${wlAvatar(e, 26)}
+          <div style="flex:1; min-width:0;">
+            <div style="font-size:12px; font-weight:700;">${e.name}${id === review.targetEmpId ? ` <span class="muted" style="font-weight:600;">(${wlT('t360_legend_self')})</span>` : ''}</div>
+          </div>
+          ${resp
+            ? `<div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end;">${resp.scores.map((s, i) => `<span class="chip" style="background:${WL_PAL_HEX[WL_360_CRITERIA[i].pal]}; color:#fff; font-size:10px;" title="${WL_360_CRITERIA[i].name}">${s}</span>`).join('')}</div>`
+            : `<span class="chip slate" style="font-size:10.5px;">${wlT('t360_pending_submission')}</span>`}
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+
+function renderDetail() {
+  const review = WL_360_REVIEWS.find(r => r.id === wl360SelectedId);
+  const el = document.getElementById('wl-360-detail');
+  if (!review) { el.innerHTML = `<p class="muted" style="font-size:12.5px;">${wlT('t360_list_empty')}</p>`; return; }
+  const e = wlEmployee(review.targetEmpId);
+  const canSeeAll = wlEmployeeCanSeeAll360(WL_ME_ID);
+  const isTarget = WL_ME_ID === review.targetEmpId;
+  const isReviewer = review.reviewerIds.includes(WL_ME_ID);
+  const myResponse = WL_360_RESPONSES.find(r => r.reviewId === review.id && r.raterEmpId === WL_ME_ID);
+  const evalBtnHtml = isReviewer
+    ? `<button class="btn sm primary" id="wl-360-evaluate-btn" data-i18n="${myResponse ? 't360_edit_your_score' : 't360_evaluate_btn'}" style="margin-left:auto;"></button>`
+    : '';
+
+  /* 3) Faqat baholovchi (ruxsati yo'q, nishonlangan ham emas) — hech
+     qanday natija ko'rmaydi, faqat baholash formasi. */
+  if (!canSeeAll && !isTarget) {
+    el.innerHTML = `
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px;">
+        ${wlAvatar(e, 44)}
+        <div style="flex:1;"><div style="font-size:14px; font-weight:700;">${e.name}</div><div class="muted" style="font-size:12px;">${wlRoleOf(e)}</div></div>
+        ${evalBtnHtml}
+      </div>
+      <p class="muted" style="font-size:12.5px;">${wlT('t360_only_eval_hint')}</p>
+      ${review.deadline ? `<p class="muted" style="font-size:11.5px; margin-top:6px;">${wlT('t360_deadline_label')}: ${review.deadline}</p>` : ''}`;
+    wlApplyI18n(el);
+    return;
+  }
+
+  const selfR = wl360SelfResponse(review.id);
+  const othersAvg = wl360OthersAverage(review.id);
+  if (!selfR && !othersAvg) {
+    el.innerHTML = `
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px;">
+        ${wlAvatar(e, 44)}
+        <div style="flex:1;"><div style="font-size:14px; font-weight:700;">${e.name}</div><div class="muted" style="font-size:12px;">${wlRoleOf(e)}</div></div>
+        ${evalBtnHtml}
+      </div>
+      <p class="muted" style="font-size:12.5px;" data-i18n="t360_empty"></p>
+      ${canSeeAll ? wl360ReviewerBreakdownHtml(review) : ''}`;
+    wlApplyI18n(el);
+    return;
+  }
+  const scores = { self: selfR ? selfR.scores : null, others: othersAvg, trend: WL_360_TREND_SEED[e.id] || null };
+  el.innerHTML = `
+    <div style="display:flex; align-items:center; gap:12px; margin-bottom:10px;">
+      ${wlAvatar(e, 44)}
+      <div style="flex:1;"><div style="font-size:14px; font-weight:700;">${e.name}</div><div class="muted" style="font-size:12px;">${wlRoleOf(e)}</div></div>
+      ${evalBtnHtml}
+    </div>
+    <div style="display:flex; gap:14px; margin-bottom:6px;">
+      <span style="display:flex; align-items:center; gap:6px; font-size:11.5px;"><span style="width:10px; height:10px; border-radius:50%; background:var(--text-2); display:inline-block;"></span><span data-i18n="t360_legend_self"></span></span>
+      <span style="display:flex; align-items:center; gap:6px; font-size:11.5px;"><span style="width:10px; height:10px; border-radius:50%; background:#fff; border:2px solid var(--text-2); box-sizing:border-box; display:inline-block;"></span><span data-i18n="t360_legend_others"></span></span>
+    </div>
+    <div style="display:flex; gap:20px; align-items:center; flex-wrap:wrap;">
+      <div style="flex-shrink:0;">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="wl-360-panel-radar" data-i18n="t360_view_radar"></button>
+          <button class="tab-btn" data-tab="wl-360-panel-bar" data-i18n="t360_view_bar"></button>
+          <button class="tab-btn" data-tab="wl-360-panel-gap" data-i18n="t360_view_gap"></button>
+        </div>
+        <div id="wl-360-panel-radar" class="tab-panel active">${renderRadar(scores)}</div>
+        <div id="wl-360-panel-bar" class="tab-panel">${renderBarChart(scores)}</div>
+        <div id="wl-360-panel-gap" class="tab-panel">${renderGapChart(scores)}</div>
+      </div>
+      <div style="flex:1; min-width:220px; display:flex; flex-direction:column; gap:0;">
+        ${WL_360_CRITERIA.map((c, i) => `
+          <div style="display:flex; align-items:center; gap:8px; padding:7px 0; ${i > 0 ? 'border-top:1px solid var(--border);' : ''}">
+            <span style="flex:1; font-size:12px;">${c.name}</span>
+            ${scores.self ? `<span class="chip" style="background:${WL_PAL_HEX[c.pal]}; color:#fff; font-size:11px;">${scores.self[i]}</span>` : `<span class="muted" style="font-size:10.5px;">—</span>`}
+            ${scores.others ? `<span class="chip" style="background:#fff; color:${WL_PAL_HEX[c.pal]}; border:1.5px solid ${WL_PAL_HEX[c.pal]}; font-size:11px;">${scores.others[i].toFixed(1)}</span>` : `<span class="muted" style="font-size:10.5px;">—</span>`}
+          </div>
+        `).join('')}
+        <div style="display:flex; align-items:center; gap:8px; padding:9px 0 0; margin-top:4px; border-top:2px solid var(--border);">
+          <span style="flex:1; font-size:12px; font-weight:700;" data-i18n="t360_overall_label"></span>
+          <span class="chip" style="background:var(--primary); color:#fff; font-size:11px; font-weight:700;">${avgOrDash(scores.self)}</span>
+          <span class="chip" style="background:var(--blue); color:#fff; font-size:11px; font-weight:700;">${avgOrDash(scores.others)}</span>
+        </div>
+      </div>
+    </div>
+    ${scores.trend ? `
+      <div class="divider"></div>
+      <div style="display:flex; align-items:center; gap:14px;">
+        <span class="muted" style="font-size:11.5px;" data-i18n="t360_trend_label"></span>
+        ${renderSparkline(scores.trend)}
+      </div>` : ''}
+    ${canSeeAll ? wl360ReviewerBreakdownHtml(review) : ''}`;
+  wlApplyI18n(el);
+  wlInitTabs(el);
+}
+renderDetail();
+
+/* Evaluate flow: modal is regenerated per selection via event delegation
+   since the trigger button lives inside renderDetail()'s dynamically
+   replaced innerHTML. */
+document.addEventListener('click', (e) => {
+  if (e.target.id === 'wl-360-evaluate-btn') wlOpen360EvaluateModal(wl360SelectedId);
+});
+
+function wlOpen360EvaluateModal(reviewId) {
+  const review = wl360Review(reviewId);
+  if (!review) return;
+  const existing = WL_360_RESPONSES.find(r => r.reviewId === reviewId && r.raterEmpId === WL_ME_ID);
+  const mid = Math.round((WL_360_SCALE.min + WL_360_SCALE.max) / 2);
+  const startScores = existing ? existing.scores : WL_360_CRITERIA.map(() => mid);
+  const pastDeadline = review.deadline && wlTodayDateStr() > review.deadline;
+  document.getElementById('wl-360-evaluate-body').innerHTML = `
+    ${pastDeadline ? `<p class="muted" style="font-size:11.5px; color:var(--rose); margin-bottom:12px;">${wlT('t360_deadline_passed_hint')}</p>` : ''}
+    ${WL_360_CRITERIA.map((c, i) => `
+    <div style="margin-bottom:10px;">
+      <div style="display:flex; align-items:center; gap:6px; font-size:12px; margin-bottom:4px;">
+        <span class="avatar ${c.pal}" style="width:10px; height:10px; border-radius:50%; display:inline-block;"></span>
+        <span>${c.name}</span>
+        <span class="muted" id="wl-360-eval-val-${i}" style="margin-left:auto;">${startScores[i]}</span>
+      </div>
+      <input type="range" min="${WL_360_SCALE.min}" max="${WL_360_SCALE.max}" value="${startScores[i]}" style="width:100%;" ${pastDeadline ? 'disabled' : ''}
+        oninput="document.getElementById('wl-360-eval-val-${i}').textContent = this.value;">
+    </div>
+  `).join('')}`;
+  const saveBtn = document.getElementById('wl-360-evaluate-save');
+  saveBtn.disabled = pastDeadline;
+  saveBtn.onclick = (evt) => {
+    if (pastDeadline) return;
+    wlBtnLoading(evt.currentTarget, () => {
+      const scores = [...document.querySelectorAll('#wl-360-evaluate-body input[type=range]')].map(inp => Number(inp.value));
+      wlSubmit360(reviewId, WL_ME_ID, scores);
+      wlCloseModal('wl-360-evaluate-modal');
+      wlToast(wlT('t360_submitted_toast'));
+      renderList(document.getElementById('wl-360-search').value);
+      renderDetail();
+    });
+  };
+  wlOpenModal('wl-360-evaluate-modal');
+}
+
+/* ============================================================
+   Yangi 360 yaratish — faqat ruxsati bor odamga (HR/admin/rahbariyat).
+   Nishonlanadigan xodim tanlanadi, baholovchilar RO'YXATDAN belgilanadi
+   (rol-asosidagi eski "qoidalar" endi yo'q), muddat kiritiladi.
+   ============================================================ */
+function wlRender360ReviewersPicker() {
+  const targetId = document.getElementById('wl-360-new-target').value;
+  document.getElementById('wl-360-new-reviewers').innerHTML = WL_EMPLOYEES.filter(e => e.id !== targetId).map(e => `
+    <label class="wl-perm-check" style="display:flex;">
+      <input type="checkbox" class="wl-360-new-reviewer-cb" value="${e.id}">
+      <span>${e.name} — ${wlRoleOf(e)}</span>
+    </label>
+  `).join('');
+}
+function wlOpen360CreateModal() {
+  document.getElementById('wl-360-new-target').innerHTML = WL_EMPLOYEES.map(e => `<option value="${e.id}">${e.name} — ${wlRoleOf(e)}</option>`).join('');
+  document.getElementById('wl-360-new-target').onchange = wlRender360ReviewersPicker;
+  wlRender360ReviewersPicker();
+  document.getElementById('wl-360-new-deadline').value = '';
+  wlOpenModal('wl-360-new-modal');
+}
+document.getElementById('wl-360-new-open').onclick = wlOpen360CreateModal;
+document.getElementById('wl-360-new-save').onclick = (e) => {
+  const targetId = document.getElementById('wl-360-new-target').value;
+  const reviewerIds = [...document.querySelectorAll('.wl-360-new-reviewer-cb:checked')].map(cb => cb.value);
+  const deadline = document.getElementById('wl-360-new-deadline').value;
+  if (!deadline) { wlToast(wlT('t360_err_deadline')); return; }
+  wlBtnLoading(e.currentTarget, () => {
+    const review = wlCreate360Review(targetId, reviewerIds, deadline, 'manual', null);
+    wlCloseModal('wl-360-new-modal');
+    wlToast(wlT('t360_created_toast'));
+    wl360SelectedId = review.id;
+    renderList(document.getElementById('wl-360-search').value);
+    renderDetail();
+  });
+};
+
+wlApplyI18n();
+
+/* Boshqa sahifadan (masalan dashboard "Mening jarayonlarim" kartasidagi
+   "sizni kutayotgan 360" yozuvi) to'g'ridan-to'g'ri bitta 360'ga ishora
+   qilib kelinganda (?open=<reviewId>) — o'sha yozuvni avtomatik tanlaydi. */
+const wl360OpenParamMatch = (typeof location !== 'undefined' && location.search || '').match(/[?&]open=([^&]+)/);
+const wl360OpenParam = wl360OpenParamMatch ? decodeURIComponent(wl360OpenParamMatch[1]) : null;
+if (wl360OpenParam && WL_360_REVIEWS.some(r => r.id === wl360OpenParam)) {
+  wlSelect360Review(wl360OpenParam);
+}
+</script>
+</body>
+</html>

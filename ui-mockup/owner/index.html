@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass Owner — Bosh sahifa</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <h1 data-i18n="saas_dashboard_title"></h1>
+        <p data-i18n="saas_dashboard_sub"></p>
+      </div>
+
+      <div class="grid cols-2" id="wl-owner-cards"></div>
+    </main>
+  </div>
+</div>
+
+<script src="../mock-data.js"></script>
+<script src="../i18n.js"></script>
+<script src="../app.js"></script>
+<script src="owner-app.js"></script>
+<script>
+wlRenderOwnerShell('home', 'saas_dashboard_title');
+
+const WL_OWNER_CARDS = [
+  { href: 'organizations.html', icon: 'building', titleKey: 'saas_nav_organizations', descKey: 'saas_card_orgs_desc', count: WL_ORGANIZATIONS.length },
+  { href: 'plans.html', icon: 'coin', titleKey: 'saas_nav_plans', descKey: 'saas_card_plans_desc', count: WL_SUBSCRIPTION_PLANS.length },
+];
+document.getElementById('wl-owner-cards').innerHTML = WL_OWNER_CARDS.map(c => `
+  <div class="card" style="cursor:pointer;" onclick="location.href='${c.href}'">
+    <div style="display:flex; align-items:center; justify-content:space-between;">
+      <div class="badge-ico avatar pal-2" style="width:40px; height:40px; border-radius:10px;">${wlIcon(c.icon)}</div>
+      <span class="chip primary">${c.count}</span>
+    </div>
+    <h3 style="font-size:14.5px; font-weight:800; margin-top:14px;" data-i18n="${c.titleKey}"></h3>
+    <p class="muted" style="font-size:12px; margin-top:4px; line-height:1.5;" data-i18n="${c.descKey}"></p>
+  </div>
+`).join('');
+
+wlApplyI18n();
+</script>
+</body>
+</html>

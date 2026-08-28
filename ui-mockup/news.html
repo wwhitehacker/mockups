@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — Yangiliklar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head" style="display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h1 data-i18n="news_title"></h1>
+          <p data-i18n="news_sub"></p>
+        </div>
+        <button class="btn primary" id="wl-news-add" data-i18n="news_add_post"></button>
+      </div>
+
+      <div id="wl-news-feed" style="display:flex; flex-direction:column; gap:16px; max-width:640px;"></div>
+    </main>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-news-add-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 data-i18n="news_add_modal_title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field">
+        <label data-i18n="news_field_text"></label>
+        <textarea id="wl-news-add-text" data-i18n-ph="news_field_text_ph"></textarea>
+      </div>
+      <div class="field">
+        <label data-i18n="news_field_sticker"></label>
+        <div class="wl-sticker-picker" id="wl-news-sticker-picker"></div>
+      </div>
+      <div class="field">
+        <label data-i18n="news_field_image"></label>
+        <div class="file-drop" id="wl-news-image-drop"></div>
+        <input type="file" id="wl-news-image-input" accept="image/*" style="display:none;">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-news-add-save" data-i18n="send"></button>
+    </div>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlMarkAllNewsSeen();
+wlRenderShell('news', 'nav_news');
+wlInitModals();
+
+const NEWS_META = {
+  birthday:    { icon: 'cake' },
+  wedding:     { icon: 'ring' },
+  get anniversary() { return { icon: WL_EVENT_SETTINGS.anniversaryNewsIcon || 'hero' }; },
+  company:     { icon: 'megaphone' },
+  post:        { icon: 'idea' },
+};
+
+function newsTitle(post) {
+  const e = post.empId ? wlEmployee(post.empId) : null;
+  if (post.type === 'birthday') return `${e.name} bugun tug'ilgan kunini nishonlamoqda!`;
+  if (post.type === 'wedding') return `${e.name} turmush qurdi!`;
+  if (post.type === 'anniversary') return (WL_EVENT_SETTINGS.anniversaryNewsTemplate || "{name} kompaniyada {years} yildan beri!").replace('{name}', e.name).replace('{years}', post.years);
+  if (post.type === 'post') return wlT('news_authored_post').replace('{name}', e.name);
+  return post.title;
+}
+
+function renderComment(c) {
+  const e = wlEmployee(c.empId) || wlEmployee(WL_ME_ID);
+  return `
+  <div class="news-comment ${c.replyTo ? 'reply' : ''}">
+    ${wlAvatar(e, 28)}
+    <div class="news-comment-body">
+      <div class="news-comment-head"><b>${e.name}</b><span class="muted">${c.time}</span></div>
+      <p>${c.text}</p>
+      <button class="news-reply-btn" data-i18n="news_reply" onclick="wlStartReply('${c.postId}', '${c.id}', '${e.name.split(' ')[0]}')"></button>
+    </div>
+  </div>`;
+}
+
+function renderNewsActions(post) {
+  const iReacted = wlHasReacted(post);
+  const othersWhoReacted = post.reactedBy.filter(id => id !== WL_ME_ID).map(id => wlEmployee(id));
+  const likedText = iReacted
+    ? (othersWhoReacted.length ? `Siz va yana ${othersWhoReacted.length} kishi yoqtirdi` : 'Siz yoqtirdingiz')
+    : (othersWhoReacted.length ? `${othersWhoReacted.length} kishi yoqtirdi` : '');
+  return `
+    <button class="news-react ${iReacted ? 'active' : ''}" onclick="wlReactNews('${post.id}', this)">
+      ${wlIcon('events')}<span>${post.reactedBy.length}</span>
+    </button>
+    ${likedText ? `<div class="news-liked-by">${othersWhoReacted.length ? `<div class="avatar-stack">${othersWhoReacted.slice(0, 3).map(u => wlAvatar(u, 22)).join('')}</div>` : ''}<span>${likedText}</span></div>` : ''}
+    <span class="news-comment-count">${post.comments.length} <span data-i18n="news_comments_count"></span></span>
+  `;
+}
+
+function wlReactNews(postId, btn) {
+  wlToggleNewsReaction(postId);
+  const post = WL_NEWS.find(p => p.id === postId);
+  const wrap = document.getElementById('wl-news-actions-' + postId);
+  wrap.innerHTML = renderNewsActions(post);
+  wlApplyI18n(wrap);
+  wlPopEl(wrap.querySelector('.news-react'));
+}
+
+function renderPost(post) {
+  const meta = NEWS_META[post.type];
+  const e = post.empId ? wlEmployee(post.empId) : null;
+
+  return `
+  <div class="card news-card" data-type="${post.type}">
+    <div class="news-strip"></div>
+    <div class="news-head">
+      ${e ? `<div class="news-hero-avatar">${wlAvatar(e, 56)}</div>` : `<div class="news-type-ico">${wlIcon(meta.icon)}</div>`}
+      <div style="flex:1;">
+        <div class="news-title">${newsTitle(post)}${post.sticker ? `<span class="news-sticker">${post.sticker}</span>` : ''}</div>
+        <div class="news-meta">${wlIcon('calendar')}<span>${wlFmtDateUz(post.date)}</span></div>
+      </div>
+    </div>
+    ${post.image ? `<img class="news-image" src="${post.image}" alt="">` : ''}
+    ${post.text ? `<p class="news-text">${post.text}</p>` : ''}
+
+    <div class="news-actions" id="wl-news-actions-${post.id}">${renderNewsActions(post)}</div>
+
+    <div class="divider"></div>
+    <div class="news-comments">
+      ${(() => {
+        const showAll = wlExpandedComments.has(post.id);
+        const visible = showAll ? post.comments : post.comments.slice(-2);
+        const hiddenCount = post.comments.length - visible.length;
+        return `
+          ${hiddenCount > 0 ? `<button type="button" class="news-view-all-comments" onclick="wlExpandComments('${post.id}')">${wlT('news_view_all_comments').replace('{n}', post.comments.length)}</button>` : ''}
+          ${visible.map(c => renderComment({ ...c, postId: post.id })).join('')}
+        `;
+      })()}
+    </div>
+
+    <div class="news-composer">
+      ${wlAvatar(wlEmployee(WL_ME_ID), 28)}
+      <input id="wl-news-input-${post.id}" data-i18n-ph="news_comment_ph">
+      <button class="btn primary sm" onclick="wlPostComment('${post.id}')" data-i18n="send"></button>
+    </div>
+  </div>`;
+}
+
+const wlExpandedComments = new Set();
+function wlExpandComments(postId) {
+  wlExpandedComments.add(postId);
+  renderFeed();
+}
+
+function renderFeed(stagger) {
+  const feedEl = document.getElementById('wl-news-feed');
+  feedEl.innerHTML = WL_NEWS.map(renderPost).join('');
+  wlApplyI18n();
+  if (stagger) wlStaggerIn(feedEl, '.news-card');
+}
+renderFeed(true);
+
+function wlStartReply(postId, commentId, firstName) {
+  const input = document.getElementById('wl-news-input-' + postId);
+  input.value = `@${firstName} `;
+  input.dataset.replyTo = commentId;
+  input.focus();
+}
+
+function wlPostComment(postId) {
+  const input = document.getElementById('wl-news-input-' + postId);
+  if (!input.value.trim()) return;
+  wlAddNewsComment(postId, input.value, input.dataset.replyTo || null);
+  renderFeed();
+  wlToast("Fikringiz qo'shildi.");
+}
+
+/* --- "Post qo'shish" --- */
+const WL_NEWS_STICKERS = ['🎉', '👏', '❤️', '🔥', '🚀', '💡', '😄', '🙌', '⭐', '🎊'];
+let wlNewsSelectedSticker = null;
+let wlNewsSelectedImage = null;
+
+document.getElementById('wl-news-sticker-picker').innerHTML = WL_NEWS_STICKERS.map(s => `
+  <button type="button" class="wl-sticker-opt" data-sticker="${s}">${s}</button>
+`).join('');
+document.querySelectorAll('.wl-sticker-opt').forEach(btn => {
+  btn.onclick = () => {
+    const already = btn.classList.contains('selected');
+    document.querySelectorAll('.wl-sticker-opt').forEach(b => b.classList.remove('selected'));
+    wlNewsSelectedSticker = already ? null : btn.dataset.sticker;
+    if (!already) btn.classList.add('selected');
+  };
+});
+
+const wlNewsImageDrop = document.getElementById('wl-news-image-drop');
+const wlNewsImageInput = document.getElementById('wl-news-image-input');
+function renderNewsImageDrop() {
+  wlNewsImageDrop.classList.toggle('has-file', !!wlNewsSelectedImage);
+  wlNewsImageDrop.innerHTML = wlNewsSelectedImage
+    ? `<img src="${wlNewsSelectedImage}" alt="" style="max-width:100%; max-height:140px; border-radius:var(--radius-sm); display:block; margin:0 auto;">`
+    : `${wlIcon('upload')}<div style="margin-top:6px;" data-i18n="news_image_drop_hint"></div>`;
+  wlApplyI18n(wlNewsImageDrop);
+}
+renderNewsImageDrop();
+wlSetupFileZone(wlNewsImageDrop, wlNewsImageInput, (file) => {
+  const reader = new FileReader();
+  reader.onload = () => { wlNewsSelectedImage = reader.result; renderNewsImageDrop(); };
+  reader.readAsDataURL(file);
+});
+
+function wlResetNewsAddForm() {
+  document.getElementById('wl-news-add-text').value = '';
+  wlNewsSelectedSticker = null;
+  wlNewsSelectedImage = null;
+  document.querySelectorAll('.wl-sticker-opt').forEach(b => b.classList.remove('selected'));
+  renderNewsImageDrop();
+}
+
+document.getElementById('wl-news-add').onclick = () => { wlResetNewsAddForm(); wlOpenModal('wl-news-add-modal'); };
+
+document.getElementById('wl-news-add-save').onclick = (e) => {
+  const text = document.getElementById('wl-news-add-text').value.trim();
+  if (!text && !wlNewsSelectedImage) { wlToast("Matn yozing yoki rasm biriktiring."); return; }
+  wlBtnLoading(e.currentTarget, () => {
+    WL_NEWS.unshift({
+      id: 'nw-' + Date.now(), type: 'post', empId: WL_ME_ID, date: new Date().toISOString().slice(0, 10),
+      text, sticker: wlNewsSelectedSticker, image: wlNewsSelectedImage,
+      reactedBy: [], comments: [],
+    });
+    wlSaveNews();
+    renderFeed();
+    wlCloseModal('wl-news-add-modal');
+    wlToast("Post qo'shildi.");
+  });
+};
+
+wlApplyI18n();
+</script>
+</body>
+</html>

@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — Jarayonlar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head" style="display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h1 data-i18n="hr_scenarios_title"></h1>
+          <p data-i18n="hr_scenarios_sub"></p>
+        </div>
+        <button class="btn primary" id="wl-process-new-open" data-i18n="hr_process_start"></button>
+      </div>
+
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+        <div class="tabs" id="wl-process-tabs" style="margin-bottom:0;"></div>
+        <div style="display:flex; gap:10px; align-items:center; flex-shrink:0;">
+          <input type="text" id="wl-process-search" class="wl-search-input" style="min-width:220px;" placeholder="">
+          <div class="segmented" id="wl-process-view-toggle"></div>
+        </div>
+      </div>
+
+      <div id="wl-processes-list"></div>
+    </main>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlRenderShell('hr-scenarios', 'nav_hr_scenarios');
+wlInitModals();
+
+/* "+ Yangi jarayon" — umumiy modal (app.js, wlOpenNewProcessModal),
+   dashboard bilan bir xil: ruxsati bor xodim (wlEmployeeCanCreateAnyProcess
+   — odatda HR) ixtiyoriy ssenariydan tanlaydi, boshqa xodim esa FAQAT
+   "1:1 suhbat"ni (hamkasb+xona+vaqt) so'rab yubora oladi. */
+document.getElementById('wl-process-new-open').onclick = () => wlOpenNewProcessModal();
+
+const WL_TRIGGER_LABEL_KEY = { onboarding: 'hr_trigger_onboarding', levelup: 'hr_trigger_levelup', offboarding: 'hr_trigger_offboarding', internship: 'hr_trigger_internship', custom: 'hr_trigger_custom' };
+const WL_STATUS_CHIP = { draft: 'slate', in_progress: 'blue', done: 'green', stopped: 'rose', paused: 'amber', pending_approval: 'amber' };
+
+/* ============================================================
+   Amaldagi jarayonlar — Karta/Ro'yxat ko'rinishi, ssenariy bo'yicha
+   dinamik tablar (WL_SCENARIOS'dan avtomatik — yangi ssenariy qo'shilsa,
+   keyingi yuklanishda yangi tab ham paydo bo'ladi) va qidiruv filtri
+   (xodim yoki ssenariy nomi bo'yicha).
+   ============================================================ */
+let wlProcessActiveTab = 'all';
+let wlProcessSearchQuery = '';
+
+function wlProcessViewMode() {
+  try { return localStorage.getItem('wl_process_view_mode') || 'card'; } catch (e) { return 'card'; }
+}
+function wlSetProcessViewMode(mode) {
+  try { localStorage.setItem('wl_process_view_mode', mode); } catch (e) {}
+}
+
+function wlInitViewToggle() {
+  const wrap = document.getElementById('wl-process-view-toggle');
+  wrap.innerHTML = `
+    <button data-view="card" title="${wlT('hr_process_view_card')}">${wlIcon('grid', 'ico-xs')}</button>
+    <button data-view="list" title="${wlT('hr_process_view_list')}">${wlIcon('list', 'ico-xs')}</button>
+  `;
+  const mode = wlProcessViewMode();
+  wrap.querySelectorAll('button').forEach(b => {
+    b.classList.toggle('active', b.dataset.view === mode);
+    b.onclick = () => {
+      wlSetProcessViewMode(b.dataset.view);
+      wrap.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+      renderProcesses();
+    };
+  });
+}
+
+/* Tablar bir marta quriladi (sahifa yuklanganda) — bosilganda BUTUN tab
+   panelini qayta yaratish o'rniga faqat `active` klassi joyida almashtiriladi
+   (loyihaning umumiy wlInitTabs() naqshiga mos) — DOM elementlarini har
+   bosishda yo'q qilib qayta tiklash xavfli/beqaror bo'lishi mumkin edi. */
+function renderTabs() {
+  const tabs = [{ id: 'all', name: wlT('hr_process_tab_all') }, ...WL_SCENARIOS.map(sc => ({ id: sc.id, name: sc.name }))];
+  const wrap = document.getElementById('wl-process-tabs');
+  wrap.innerHTML = tabs.map(t => `<button type="button" class="tab-btn ${t.id === wlProcessActiveTab ? 'active' : ''}" data-tab-id="${t.id}">${t.name}</button>`).join('');
+  wrap.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      wlProcessActiveTab = btn.dataset.tabId;
+      wrap.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      renderProcesses();
+    });
+  });
+}
+
+document.getElementById('wl-process-search').placeholder = wlT('hr_process_search_ph');
+document.getElementById('wl-process-search').oninput = (e) => { wlProcessSearchQuery = e.target.value.trim().toLowerCase(); renderProcesses(); };
+
+function wlFilteredProcesses() {
+  return [...WL_PROCESSES].reverse().filter(p => {
+    if (wlProcessActiveTab !== 'all' && p.scenarioId !== wlProcessActiveTab) return false;
+    if (!wlProcessSearchQuery) return true;
+    const sc = wlScenario(p.scenarioId);
+    const emp = wlEmployee(p.empId);
+    return (emp && emp.name.toLowerCase().includes(wlProcessSearchQuery)) || (sc && sc.name.toLowerCase().includes(wlProcessSearchQuery));
+  });
+}
+
+function renderProcesses() {
+  const list = wlFilteredProcesses();
+  const container = document.getElementById('wl-processes-list');
+  if (!list.length) {
+    container.innerHTML = `<div class="card"><p class="muted" style="font-size:12.5px; padding:14px 0; text-align:center;">${wlT('hr_process_no_active')}</p></div>`;
+    return;
+  }
+  if (wlProcessViewMode() === 'list') {
+    container.innerHTML = `<div class="card">${list.map((p, i) => wlProcessListRowHtml(p, i > 0)).join('')}</div>`;
+  } else {
+    container.innerHTML = `<div class="grid cols-2">${list.map(p => wlProcessCardHtml(p)).join('')}</div>`;
+  }
+}
+
+function wlProcessCardHtml(p) {
+  const sc = wlScenario(p.scenarioId);
+  const emp = wlEmployee(p.empId);
+  const { done, total, pct } = wlProcessProgress(p);
+  const range = wlProcessDateRange(p);
+  const roomLabels = wlProcessRoomLabels(p);
+  return `
+  <div class="card wl-plan-card" style="cursor:pointer;" onclick="wlOpenProcessDetail('${p.id}')">
+    <div style="display:flex; align-items:center; gap:12px;">
+      ${wlAvatar(emp, 40)}
+      <div style="flex:1; min-width:0;">
+        <div style="font-size:13.5px; font-weight:800;">${emp.name}</div>
+        <div class="muted" style="font-size:11px; margin-top:2px;">${sc ? sc.name : ''}</div>
+      </div>
+      <span class="chip ${WL_STATUS_CHIP[p.status]}">${wlT('hr_process_status_' + p.status)}</span>
+    </div>
+    ${range || roomLabels.length || p.startedAt ? `
+    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
+      ${p.startedAt ? `<span class="chip blue" style="font-size:10.5px;">${wlIcon('play', 'ico-xs')} ${wlT('hr_process_started_at')}: ${p.startedAt}</span>` : ''}
+      ${range ? `<span class="chip slate" style="font-size:10.5px;">${wlIcon('clock', 'ico-xs')} ${range.start}${range.end !== range.start ? ' — ' + range.end : ''}</span>` : ''}
+      ${roomLabels.map(name => `<span class="chip slate" style="font-size:10.5px;">${wlIcon('room', 'ico-xs')} ${name}</span>`).join('')}
+    </div>` : ''}
+    <div class="bar-track" style="margin-top:14px;"><div class="bar-fill" style="width:${pct}%"></div></div>
+    <div class="muted" style="font-size:11px; margin-top:4px;">${done}/${total}</div>
+    <div class="divider"></div>
+    <div style="display:flex; flex-direction:column; gap:7px;">
+      ${p.steps.map(s => `
+        <div style="display:flex; align-items:center; gap:8px;">
+          <div style="width:16px; height:16px; border-radius:5px; display:grid; place-items:center; flex-shrink:0; background:${s.done ? 'var(--green-50)' : 'var(--slate-50)'}; color:${s.done ? 'var(--green)' : 'var(--muted)'};">${s.done ? wlIcon('check', 'ico-xs') : ''}</div>
+          <span style="font-size:11.5px; ${s.done ? '' : 'color:var(--muted);'} flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${s.name}</span>
+          ${s.needsRoom && s.roomStartTime ? `<span class="chip slate" title="${s.roomDate} ${s.roomStartTime}, ${s.roomDurationMinutes} daq" style="font-size:9px; padding:2px 6px; flex-shrink:0;">${wlIcon('room', 'ico-xs')} ${s.roomStartTime}</span>` : (s.needsTimeRange && s.startDate ? `<span class="chip slate" title="${s.startDate} — ${s.endDate}" style="font-size:9px; padding:2px 6px; flex-shrink:0;">${wlIcon('clock', 'ico-xs')} ${s.startDate}</span>` : '')}
+          ${s.assigneeIds.length ? `<div style="display:flex; flex-shrink:0;">${s.assigneeIds.slice(0, 3).map(id => { const e = wlEmployee(id); return e ? `<div style="margin-left:-6px; border-radius:50%; box-shadow:0 0 0 2px var(--surface);">${wlAvatar(e, 18)}</div>` : ''; }).join('')}</div>` : ''}
+        </div>
+      `).join('')}
+    </div>
+    ${wlProcessQuickActionsHtml(p)}
+  </div>`;
+}
+
+/* Tez amallar — kartaning o'zidan, oynani ochmasdan: qoralama uchun
+   o'chirish; boshlangan/pauzadagi jarayon uchun Pauza/Davom ettirish/
+   To'xtatish (jarayonni Boshlash uchun har qadamni to'ldirish shart
+   bo'lgani uchun, "Boshlash" hamon faqat tafsilotlar oynasida). */
+function wlProcessQuickActionsHtml(p) {
+  const btn = (icon, key, fn, color) => `<button class="btn sm" onclick="event.stopPropagation(); ${fn}('${p.id}')" style="flex:1; ${color ? `color:${color};` : ''}">${wlIcon(icon, 'ico-xs')} ${wlT(key)}</button>`;
+  if (p.status === 'pending_approval') {
+    /* Faqat tanlangan hamkasb (approver, requester emas) tasdiqlash/rad
+       etish tugmalarini ko'radi — so'rov egasi shunchaki kutadi. */
+    const iAmApprover = p.empId !== WL_ME_ID && p.steps.some(s => (s.assigneeIds || []).includes(WL_ME_ID));
+    if (!iAmApprover) return '';
+    return `
+    <div class="divider"></div>
+    <div style="display:flex; gap:8px;">
+      ${btn('check', 'approve', 'wlQuickApprove1on1')}
+      ${btn('close', 'reject', 'wlQuickReject1on1', 'var(--rose)')}
+    </div>`;
+  }
+  if (p.status === 'draft') {
+    return `
+    <div class="divider"></div>
+    <div style="display:flex; gap:8px;">
+      ${btn('minus', 'hr_process_delete', 'wlQuickDelete', 'var(--rose)')}
+    </div>`;
+  }
+  if (p.status !== 'in_progress' && p.status !== 'paused') return '';
+  return `
+  <div class="divider"></div>
+  <div style="display:flex; gap:8px;">
+    ${p.status === 'in_progress' ? btn('pause', 'hr_process_pause', 'wlQuickPause') : btn('play', 'hr_process_resume', 'wlQuickResume')}
+    ${btn('close', 'hr_process_stop', 'wlQuickStop', 'var(--rose)')}
+  </div>`;
+}
+function wlQuickPause(id) { wlPauseProcess(WL_PROCESSES.find(p => p.id === id)); wlToast(wlT('hr_process_paused_toast')); renderProcesses(); }
+function wlQuickResume(id) { wlResumeProcess(WL_PROCESSES.find(p => p.id === id)); wlToast(wlT('hr_process_resumed_toast')); renderProcesses(); }
+function wlQuickStop(id) { wlStopProcess(WL_PROCESSES.find(p => p.id === id)); wlToast(wlT('hr_process_stopped')); renderProcesses(); }
+function wlQuickDelete(id) { wlDeleteProcess(WL_PROCESSES.find(p => p.id === id)); wlToast(wlT('hr_process_deleted')); renderProcesses(); }
+function wlQuickApprove1on1(id) { wlApprovePendingProcess(WL_PROCESSES.find(p => p.id === id)); wlToast(wlT('hr_process_started')); renderProcesses(); }
+function wlQuickReject1on1(id) { wlRejectPendingProcess(WL_PROCESSES.find(p => p.id === id)); wlToast(wlT('hr_process_stopped')); renderProcesses(); }
+
+/* Har bir qadamni kichik doira-belgi sifatida (bajarilgan — yashil check,
+   bajarilmagan — kulrang, hover'da qadam nomi) — Ro'yxat ko'rinishida to'liq
+   qator sig'dirmasdan ham jarayonning qaysi bosqichda ekanini ko'rsatadi. */
+function wlProcessStepDotsHtml(p) {
+  return `<div style="display:flex; gap:4px; flex-shrink:0;">${p.steps.map(s => `
+    <div title="${s.name}" style="width:18px; height:18px; border-radius:50%; display:grid; place-items:center; flex-shrink:0; background:${s.done ? 'var(--green-50)' : 'var(--slate-50)'}; color:${s.done ? 'var(--green)' : 'var(--muted)'};">${s.done ? wlIcon('check', 'ico-xs') : ''}</div>
+  `).join('')}</div>`;
+}
+/* Jarayonning barcha qadamlariga biriktirilgan mas'ullar — takrorlanmasdan,
+   birlashtirilgan avatar-uyum sifatida. */
+function wlProcessAssigneesHtml(p) {
+  const ids = [...new Set(p.steps.flatMap(s => s.assigneeIds))];
+  if (!ids.length) return '';
+  return `<div style="display:flex; flex-shrink:0;">${ids.slice(0, 4).map(id => { const e = wlEmployee(id); return e ? `<div style="margin-left:-6px; border-radius:50%; box-shadow:0 0 0 2px var(--surface);">${wlAvatar(e, 22)}</div>` : ''; }).join('')}</div>`;
+}
+
+function wlProcessListRowHtml(p, withBorder) {
+  const sc = wlScenario(p.scenarioId);
+  const emp = wlEmployee(p.empId);
+  const { done, total } = wlProcessProgress(p);
+  const range = wlProcessDateRange(p);
+  const roomLabels = wlProcessRoomLabels(p);
+  return `
+  <div style="display:flex; flex-direction:column; gap:10px; padding:16px 0; cursor:pointer; ${withBorder ? 'border-top:1px solid var(--border);' : ''}" onclick="wlOpenProcessDetail('${p.id}')">
+    <div style="display:flex; align-items:center; gap:14px;">
+      ${wlAvatar(emp, 40)}
+      <div style="flex:1; min-width:0;">
+        <div style="font-size:13px; font-weight:700;">${emp.name}</div>
+        <div class="muted" style="font-size:11px; margin-top:2px;">
+          ${sc ? sc.name : ''}
+          ${p.startedAt ? `&middot; ${wlT('hr_process_started_at')}: ${p.startedAt}` : ''}
+          ${range ? `&middot; ${range.start}${range.end !== range.start ? ' — ' + range.end : ''}` : ''}
+          ${roomLabels.length ? `&middot; ${roomLabels.join(', ')}` : ''}
+        </div>
+      </div>
+      <div style="min-width:120px;">
+        <div class="bar-track"><div class="bar-fill" style="width:${total ? Math.round(done / total * 100) : 0}%"></div></div>
+        <div class="muted" style="font-size:10.5px; margin-top:4px;">${done}/${total}</div>
+      </div>
+      <span class="chip ${WL_STATUS_CHIP[p.status]}">${wlT('hr_process_status_' + p.status)}</span>
+      ${p.status === 'draft' ? `
+      <button class="icon-btn" title="${wlT('hr_process_delete')}" style="color:var(--rose); flex-shrink:0;" onclick="event.stopPropagation(); wlQuickDelete('${p.id}')">${wlIcon('minus', 'ico-xs')}</button>` : ''}
+      ${p.status === 'in_progress' || p.status === 'paused' ? `
+      <div style="display:flex; gap:4px; flex-shrink:0;">
+        ${p.status === 'in_progress'
+          ? `<button class="icon-btn" title="${wlT('hr_process_pause')}" onclick="event.stopPropagation(); wlQuickPause('${p.id}')">${wlIcon('pause', 'ico-xs')}</button>`
+          : `<button class="icon-btn" title="${wlT('hr_process_resume')}" onclick="event.stopPropagation(); wlQuickResume('${p.id}')">${wlIcon('play', 'ico-xs')}</button>`}
+        <button class="icon-btn" title="${wlT('hr_process_stop')}" style="color:var(--rose);" onclick="event.stopPropagation(); wlQuickStop('${p.id}')">${wlIcon('close', 'ico-xs')}</button>
+      </div>` : ''}
+    </div>
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding-left:54px;">
+      ${wlProcessStepDotsHtml(p)}
+      ${wlProcessAssigneesHtml(p)}
+    </div>
+  </div>`;
+}
+
+wlInitViewToggle();
+renderTabs();
+renderProcesses();
+wlApplyI18n();
+</script>
+</body>
+</html>

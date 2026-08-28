@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass Business — Bo'limlar ko'rinishi</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <h1 data-i18n="owner_nav_modules"></h1>
+        <p data-i18n="owner_modules_sub"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3 data-i18n="owner_module_toggle_title"></h3></div>
+        <p class="muted" style="font-size:12px; margin-bottom:6px;" data-i18n="owner_module_toggle_sub"></p>
+        <p class="muted" style="font-size:12px; margin-bottom:6px;" data-i18n="owner_module_legend"></p>
+        <p class="muted" style="font-size:12px; margin-bottom:14px;" id="wl-modules-plan-hint"></p>
+        <div id="wl-module-toggle-list"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-module-perm-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="wl-module-perm-modal-title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <p class="muted" style="font-size:12px; margin-bottom:10px;" data-i18n="owner_module_perm_modal_sub"></p>
+      <label class="wl-perm-check" style="font-size:13px; font-weight:700; padding-bottom:8px; border-bottom:1px solid var(--border); margin-bottom:8px;">
+        <input type="checkbox" id="wl-module-perm-all">
+        <span data-i18n="owner_module_perm_all"></span>
+      </label>
+      <div id="wl-module-perm-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-module-perm-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<script src="../mock-data.js"></script>
+<script src="../i18n.js"></script>
+<script src="../app.js"></script>
+<script src="business-app.js"></script>
+<script>
+wlRenderBusinessShell('modules', 'owner_nav_modules');
+wlInitModals();
+
+const WL_MODULE_CHIP_LIMIT = 3;
+
+const wlModulesSelfPlan = wlPlan(wlOrgSelf().planId);
+document.getElementById('wl-modules-plan-hint').textContent = wlT('business_modules_plan_hint').replace('{plan}', wlModulesSelfPlan.name);
+
+function renderModuleToggles() {
+  document.getElementById('wl-module-toggle-list').innerHTML = WL_NAV.map(sec => {
+    const items = sec.items.filter(it => it.key !== 'home' && wlHasPlanAccess(it.key));
+    if (!items.length) return '';
+    return `
+    <div style="margin-bottom:16px;">
+      <div class="label" style="margin-bottom:8px;">${wlT(sec.section)}</div>
+      <div>
+        ${items.map(it => {
+          const roleIds = wlModuleRolesOf(it.key);
+          const shown = roleIds.slice(0, WL_MODULE_CHIP_LIMIT);
+          const restCount = roleIds.length - shown.length;
+          const rolesHtml = roleIds.length
+            ? `<div data-perm-module="${it.key}" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; cursor:pointer;">
+                 ${shown.map(rid => { const r = WL_ROLES.find(x => x.id === rid); return r ? `<span class="chip primary">${r.name}</span>` : ''; }).join('')}
+                 ${restCount > 0 ? `<span class="chip">${wlT('plan_more_count').replace('{n}', restCount)}</span>` : ''}
+                 <span class="muted" style="font-size:11px;">${wlIcon('edit')}</span>
+               </div>`
+            : `<button class="btn sm" data-perm-module="${it.key}">${wlIcon('lock')} ${wlT('owner_module_link_roles_btn')}</button>`;
+          return `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 4px; border-bottom:1px solid var(--border); flex-wrap:wrap;">
+            <span style="font-size:12.5px; font-weight:600; flex-shrink:0;">${wlT(it.label)}</span>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              ${rolesHtml}
+              <div class="segmented" data-module="${it.key}">
+                <button data-status="active">${wlT('module_status_active')}</button>
+                <button data-status="disabled_temp" class="warn">${wlT('module_status_disabled_temp')}</button>
+                <button data-status="removed" class="danger">${wlT('module_status_removed')}</button>
+              </div>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }).join('');
+
+  document.querySelectorAll('.segmented[data-module] button').forEach(b => {
+    b.onclick = () => {
+      const seg = b.closest('.segmented');
+      wlSetModuleStatus(seg.dataset.module, b.dataset.status);
+      refreshModuleToggleStates();
+      wlToast("Saqlandi.");
+    };
+  });
+  document.querySelectorAll('[data-perm-module]').forEach(b => {
+    b.onclick = () => wlOpenModulePermModal(b.dataset.permModule);
+  });
+  refreshModuleToggleStates();
+}
+function refreshModuleToggleStates() {
+  document.querySelectorAll('.segmented[data-module]').forEach(seg => {
+    const status = wlModuleStatus(seg.dataset.module);
+    seg.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.status === status));
+  });
+}
+renderModuleToggles();
+
+let wlModulePermModalKey = null;
+function wlModulePermCheckboxes() { return [...document.querySelectorAll('#wl-module-perm-list input[data-role-id]')]; }
+function wlRefreshModulePermAllState() {
+  const boxes = wlModulePermCheckboxes();
+  const allEl = document.getElementById('wl-module-perm-all');
+  allEl.checked = boxes.length > 0 && boxes.every(c => c.checked);
+}
+function wlOpenModulePermModal(key) {
+  wlModulePermModalKey = key;
+  const it = WL_NAV.flatMap(sec => sec.items).find(x => x.key === key);
+  document.getElementById('wl-module-perm-modal-title').textContent = wlT(it.label);
+  const checked = wlModuleRolesOf(key);
+  document.getElementById('wl-module-perm-list').innerHTML = WL_ROLES.map(r => `
+    <label class="wl-perm-check" style="font-size:13px;">
+      <input type="checkbox" data-role-id="${r.id}" ${checked.includes(r.id) ? 'checked' : ''}>
+      ${r.name}
+    </label>
+  `).join('');
+  wlModulePermCheckboxes().forEach(c => c.onchange = wlRefreshModulePermAllState);
+  wlRefreshModulePermAllState();
+  wlOpenModal('wl-module-perm-modal');
+}
+document.getElementById('wl-module-perm-all').onchange = e => {
+  wlModulePermCheckboxes().forEach(c => c.checked = e.target.checked);
+};
+document.getElementById('wl-module-perm-save').onclick = () => {
+  const checked = wlModulePermCheckboxes().filter(c => c.checked).map(c => c.dataset.roleId);
+  wlSetModuleRoles(wlModulePermModalKey, checked);
+  wlCloseModal('wl-module-perm-modal');
+  renderModuleToggles();
+  wlToast("Saqlandi.");
+};
+
+wlApplyI18n();
+</script>
+</body>
+</html>

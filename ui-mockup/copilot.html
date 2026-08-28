@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — Copilot</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <h1 data-i18n="cp_title"></h1>
+        <p class="text-3" data-i18n="cp_sub"></p>
+      </div>
+
+      <div class="card wl-cp-card">
+        <div class="wl-cp-header">
+          <div class="wl-cp-avatar"></div>
+          <div>
+            <div class="wl-cp-header-name">Compass Copilot</div>
+            <div class="wl-cp-header-status"><span class="dot"></span><span data-i18n="cp_online"></span></div>
+          </div>
+          <button class="btn sm wl-cp-new" id="wl-cp-new-chat">
+            <span style="display:inline-flex; align-items:center; gap:6px;" id="wl-cp-new-chat-inner"></span>
+          </button>
+        </div>
+
+        <div class="wl-cp-body" id="wl-cp-body"></div>
+
+        <div class="wl-cp-input-bar">
+          <div class="wl-cp-input-row">
+            <textarea id="wl-cp-input" rows="1" data-i18n-ph="cp_ph"></textarea>
+            <button class="wl-cp-send-btn" id="wl-cp-send" title="Yuborish"></button>
+          </div>
+          <div class="wl-cp-hint" data-i18n="cp_hint"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlRenderShell('copilot', 'nav_copilot');
+
+document.querySelector('.wl-cp-avatar').innerHTML = wlIcon('sparkle');
+document.getElementById('wl-cp-new-chat-inner').innerHTML = `${wlIcon('refresh')}<span data-i18n="cp_new_chat"></span>`;
+document.getElementById('wl-cp-send').innerHTML = wlIcon('send');
+
+const body = document.getElementById('wl-cp-body');
+const me = wlEmployee(WL_ME_ID);
+let wlCpHasMessages = false;
+
+function wlChatTime() {
+  const d = new Date();
+  return d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0');
+}
+
+const STARTER_PROMPTS = [
+  { icon: 'calendar', q: 'Yillik otpuskam nechchi kun?' },
+  { icon: 'room', q: "Meet room qanday bron qilinadi?" },
+  { icon: 'badge', q: "Qanday qilib badge olsam bo'ladi?" },
+  { icon: 'coin', q: "WeCoin'larimni qanday sarflay olaman?" },
+];
+
+function renderEmptyState() {
+  body.innerHTML = `
+    <div class="wl-cp-empty">
+      <div class="wl-cp-empty-icon">${wlIcon('sparkle')}</div>
+      <div class="wl-cp-empty-title">${wlT('cp_greeting').replace('{name}', me.name.split(' ')[0])}</div>
+      <div class="wl-cp-empty-sub" data-i18n="cp_empty_sub"></div>
+      <div class="wl-cp-prompt-grid">
+        ${STARTER_PROMPTS.map(p => `
+          <button class="wl-cp-prompt-card" data-q="${p.q}">
+            <span class="ico">${wlIcon(p.icon)}</span>
+            <span>${p.q}</span>
+          </button>
+        `).join('')}
+      </div>
+    </div>`;
+  wlApplyI18n(body);
+  document.querySelectorAll('.wl-cp-prompt-card').forEach(b => b.onclick = () => ask(b.dataset.q));
+}
+
+function addMsg(role, text) {
+  if (!wlCpHasMessages) { body.innerHTML = ''; wlCpHasMessages = true; }
+  const row = document.createElement('div');
+  row.className = 'wl-cp-row ' + (role === 'user' ? 'user' : 'bot');
+  if (role === 'user') {
+    row.innerHTML = `${wlAvatar(me, 26)}<div class="wl-cp-content"><div class="wl-cp-bubble">${text}</div><div class="wl-cp-time">${wlChatTime()}</div></div>`;
+  } else {
+    row.innerHTML = `
+      <div class="wl-cp-avatar-sm">${wlIcon('sparkle')}</div>
+      <div class="wl-cp-content">
+        <div class="wl-cp-text">${text}</div>
+        <div class="wl-cp-actions">
+          <button class="wl-cp-action-btn" title="Nusxalash" onclick="wlCpCopy(this)">${wlIcon('copy')}</button>
+          <button class="wl-cp-action-btn" title="Foydali edi" onclick="wlCpFeedback(this)">👍</button>
+          <button class="wl-cp-action-btn" title="Foydali emas edi" onclick="wlCpFeedback(this)">👎</button>
+        </div>
+      </div>`;
+  }
+  body.appendChild(row);
+  body.scrollTop = body.scrollHeight;
+}
+
+function wlCpCopy(btn) {
+  const text = btn.closest('.wl-cp-content').querySelector('.wl-cp-text').textContent;
+  if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+  wlToast("Nusxalandi.");
+}
+function wlCpFeedback(btn) {
+  btn.parentElement.querySelectorAll('.wl-cp-action-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  wlToast("Fikringiz uchun rahmat!");
+}
+
+function showTyping() {
+  const row = document.createElement('div');
+  row.className = 'wl-cp-row bot';
+  row.id = 'wl-cp-typing';
+  row.innerHTML = `<div class="wl-cp-avatar-sm">${wlIcon('sparkle')}</div><div class="wl-cp-typing-label"><span class="chat-typing"><span></span><span></span><span></span></span>${wlT('cp_typing')}</div>`;
+  body.appendChild(row);
+  body.scrollTop = body.scrollHeight;
+}
+
+const REPLIES = {
+  "yillik otpuskam nechchi kun?": "Sizning shartnomangizga ko'ra yillik otpuska — 24 ish kuni. Joriy yilda 10 kunini ishlatgansiz, 14 kun qoldi.",
+  "meet room qanday bron qilinadi?": "Calendar yoki Rooms bo'limidan istalgan bo'sh slotni tanlang va 'Bron qilish' tugmasini bosing — tasdiqlash darhol keladi.",
+  "qanday qilib badge olsam bo'ladi?": "Badges bo'limida barcha badge turlari va ularni olish shartlari ko'rsatilgan — masalan, hamkasbga yordam berish yoki foydali g'oya taklif qilish orqali.",
+  "wecoin'larimni qanday sarflay olaman?": "Badges sahifasidagi \"Sovg'alar do'koni\" bo'limida WeCoin'laringizni haqiqiy sovg'alarga (futbolka, kino chiptasi va h.k.) almashtirishingiz mumkin.",
+};
+
+function ask(text) {
+  addMsg('user', text);
+  showTyping();
+  setTimeout(() => {
+    document.getElementById('wl-cp-typing')?.remove();
+    const reply = REPLIES[text.toLowerCase()] || "Bu savol bo'yicha aniq ma'lumotni HR yoki RM'ingizdan so'rashingizni tavsiya qilaman.";
+    addMsg('bot', reply);
+  }, 700);
+}
+
+WL_COPILOT_SEED.forEach(m => addMsg(m.role, m.text));
+if (!wlCpHasMessages) renderEmptyState();
+
+document.getElementById('wl-cp-new-chat').onclick = () => {
+  wlCpHasMessages = false;
+  renderEmptyState();
+};
+
+const input = document.getElementById('wl-cp-input');
+const sendBtn = document.getElementById('wl-cp-send');
+function trySend() {
+  if (!input.value.trim()) return;
+  ask(input.value.trim());
+  input.value = '';
+  input.style.height = 'auto';
+}
+sendBtn.onclick = trySend;
+input.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); trySend(); }
+});
+input.addEventListener('input', () => {
+  input.style.height = 'auto';
+  input.style.height = Math.min(120, input.scrollHeight) + 'px';
+});
+
+wlApplyI18n();
+</script>
+</body>
+</html>

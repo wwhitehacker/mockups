@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — G'oyalar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head" style="display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h1 data-i18n="ideas_title"></h1>
+          <p data-i18n="ideas_sub"></p>
+        </div>
+        <button class="btn primary" id="wl-idea-add" data-i18n="ideas_add"></button>
+      </div>
+
+      <div id="wl-ideas-list" style="display:flex; flex-direction:column; gap:14px; max-width:640px;"></div>
+    </main>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-idea-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 data-i18n="ideas_add"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label data-i18n="ideas_field_title"></label><input id="wl-idea-title"></div>
+      <div class="field"><label data-i18n="ideas_field_desc"></label><textarea id="wl-idea-desc"></textarea></div>
+      <div class="field">
+        <label data-i18n="ideas_field_image"></label>
+        <div class="file-drop" id="wl-idea-image-drop"></div>
+        <input type="file" id="wl-idea-image-input" accept="image/*" style="display:none;">
+      </div>
+      <div class="field">
+        <label data-i18n="ideas_field_audience"></label>
+        <div style="display:flex; gap:16px; margin-bottom:8px; flex-wrap:wrap;">
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="radio" name="wl-idea-audience-mode" value="all" checked><span data-i18n="ideas_audience_all"></span></label>
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="radio" name="wl-idea-audience-mode" value="people"><span data-i18n="ideas_audience_people"></span></label>
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="radio" name="wl-idea-audience-mode" value="teams"><span data-i18n="ideas_audience_teams"></span></label>
+        </div>
+        <div id="wl-idea-people-box" style="display:none; flex-direction:column; gap:6px; max-height:160px; overflow-y:auto; border:1px solid var(--border); border-radius:var(--radius-sm); padding:8px;"></div>
+        <div id="wl-idea-teams-box" style="display:none; flex-direction:column; gap:6px; max-height:160px; overflow-y:auto; border:1px solid var(--border); border-radius:var(--radius-sm); padding:8px;"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-idea-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlRenderShell('ideas', 'nav_ideas');
+wlInitModals();
+
+const IDEA_STATUS_CHIP = { new: 'slate', accepted: 'green', declined: 'rose' };
+
+/* 2026-08-10 (davomi #26): status endi erkin tanlanadigan <select> emas —
+   FAQAT wlCanManageIdeas ruxsatiga ega xodim ikkita aniq tugmadan (Qabul
+   qilish/Rad etish) birini bosadi; boshqalar shunchaki joriy holat-chipini
+   ko'radi ("statuslash faqat malum ruxsati bor odam tomonidan amalga
+   oshiriladi... yo qabul qilinadi yoki rad etadi"). */
+function ideaStatusHtml(idea) {
+  if (wlCanManageIdeas(WL_ME_ID)) {
+    return `
+      <div style="display:flex; gap:6px;">
+        <button type="button" class="btn sm ${idea.status === 'accepted' ? 'primary' : ''}" onclick="wlSetIdeaStatus('${idea.id}', 'accepted'); renderIdeas();">${wlT('ideas_accept')}</button>
+        <button type="button" class="btn sm ${idea.status === 'declined' ? 'primary' : ''}" style="${idea.status === 'declined' ? 'background:var(--rose); border-color:var(--rose);' : 'color:var(--rose);'}" onclick="wlSetIdeaStatus('${idea.id}', 'declined'); renderIdeas();">${wlT('ideas_decline')}</button>
+      </div>`;
+  }
+  return `<span class="chip ${IDEA_STATUS_CHIP[idea.status]}">${wlT('ideas_status_' + idea.status)}</span>`;
+}
+
+function ideaAudienceChipHtml(idea) {
+  const a = idea.audience;
+  if (!a || a.mode === 'all') return '';
+  const label = a.mode === 'people'
+    ? (a.employeeIds || []).map(id => { const e = wlEmployee(id); return e ? e.name : id; }).join(', ')
+    : (a.groupIds || []).map(id => { const t = WL_TEAMS.find(x => x.id === id); return t ? t.name : id; }).join(', ');
+  return `<span class="chip slate" style="font-size:10px;">${wlIcon('team', 'ico-xs')} ${label}</span>`;
+}
+
+const wlExpandedIdeaComments = new Set();
+
+function renderIdeaComment(c) {
+  const e = wlEmployee(c.empId);
+  return `
+  <div class="news-comment">
+    ${wlAvatar(e, 28)}
+    <div class="news-comment-body">
+      <div class="news-comment-head"><b>${e ? e.name : c.empId}</b><span class="muted">${wlFmtDateUz(c.at)}</span></div>
+      <p>${c.text}</p>
+    </div>
+  </div>`;
+}
+
+function renderIdeaComments(idea) {
+  const expanded = wlExpandedIdeaComments.has(idea.id);
+  const comments = idea.comments || [];
+  return `
+    <div class="divider"></div>
+    <button type="button" class="news-view-all-comments" onclick="wlToggleIdeaComments('${idea.id}')">
+      ${expanded ? wlT('ideas_hide_comments') : wlT('ideas_view_comments').replace('{n}', comments.length)}
+    </button>
+    ${expanded ? `
+      <div class="news-comments">
+        ${comments.length ? comments.map(renderIdeaComment).join('') : `<p class="muted" style="font-size:12px;">${wlT('ideas_no_comments')}</p>`}
+      </div>
+      <div class="news-composer">
+        ${wlAvatar(wlEmployee(WL_ME_ID), 28)}
+        <input id="wl-idea-comment-input-${idea.id}" data-i18n-ph="ideas_comment_ph">
+        <button class="btn primary sm" onclick="wlPostIdeaComment('${idea.id}')">${wlT('send')}</button>
+      </div>
+    ` : ''}
+  `;
+}
+function wlToggleIdeaComments(ideaId) {
+  if (wlExpandedIdeaComments.has(ideaId)) wlExpandedIdeaComments.delete(ideaId); else wlExpandedIdeaComments.add(ideaId);
+  wlIdeaPickerOpen.delete(ideaId);
+  renderIdeas();
+}
+function wlPostIdeaComment(ideaId) {
+  const input = document.getElementById('wl-idea-comment-input-' + ideaId);
+  if (!input.value.trim()) return;
+  wlAddIdeaComment(ideaId, input.value);
+  renderIdeas();
+}
+
+/* 2026-08-10 (davomi #26) yana qayta ko'rib chiqildi — foydalanuvchi
+   avvalgi (davomi #25) inline, kartaning ICHIDA joy egallaydigan
+   tanlagichni yoqtirmadi: "bosganda cardning o'zida chiqayabdi... yon
+   tomonga vertical ochilishi kerak va iconlar chiqishi kerak, huddi
+   telegramdek". Endi tanlagich HAR DOIM DOM'da bor (shart bo'lganda
+   render qilinmaydi degan holat yo'q), lekin CSS orqali yashiringan —
+   (a) toggle tugmasi ustiga sichqoncha olib borilganda (CSS :hover,
+   qo'shimcha JS holatsiz) VA (b) bosilganda (`.open` klassi, JS holati,
+   `wlIdeaPickerOpen`) — ikkalasi ham ko'rsatadi ("bosganda YOKI hover
+   qilganda"). Tanlagichning o'zi endi kartaning oddiy oqimida EMAS —
+   `position:absolute` orqali toggle tugmasining O'NG tomoniga (yon
+   tomonga, bo'shliqsiz — CSS'da izohlangan) suzib chiqadi, ichidagi
+   emojilar esa GORIZONTAL qator emas, VERTIKAL ustun (Telegram'dagi
+   kabi). 2026-08-10 (davomi #29): foydalanuvchi aniqlashtirdi — reaksiya
+   TANLANGANDAN KEYIN panel YOPILISHI kerak (avvalgi Round #28'da
+   "ochiq qoladi" qilib qo'yilgan edi — bu noto'g'ri talqin ekan).
+   `wlReactIdea` endi reaksiya tanlangach ideani ANIQ YOPIQ deb
+   belgilaydi (`wlIdeaPickerOpen`dan o'chiradi) — panel darhol yopiladi,
+   yana reaksiya qo'shmoqchi bo'lsa, toggle tugmasini qayta bosishi/hover
+   qilishi kerak. */
+const wlIdeaPickerOpen = new Set();
+function wlToggleIdeaPicker(ideaId, e) {
+  if (e) e.stopPropagation();
+  if (wlIdeaPickerOpen.has(ideaId)) wlIdeaPickerOpen.delete(ideaId); else wlIdeaPickerOpen.add(ideaId);
+  renderIdeas();
+}
+function renderIdeaReactionBar(idea) {
+  const counts = wlIdeaReactionCounts(idea);
+  const mine = wlMyIdeaReactions(idea);
+  const pickerOpen = wlIdeaPickerOpen.has(idea.id);
+  const summaryPills = WL_IDEA_REACTIONS.filter(e => counts[e]).map(emoji => {
+    const names = (idea.reactions || []).filter(r => r.emoji === emoji).map(r => { const emp = wlEmployee(r.empId); return emp ? emp.name : r.empId; }).join(', ');
+    return `<span class="idea-reaction-pill ${mine.includes(emoji) ? 'mine' : ''}" title="${names}">${emoji} ${counts[emoji]}</span>`;
+  }).join('');
+  return `
+    ${summaryPills ? `<div class="idea-reaction-summary">${summaryPills}</div>` : ''}
+    <div class="idea-reaction-zone">
+      <button type="button" class="idea-reaction-toggle ${pickerOpen ? 'open' : ''}" title="${wlT('ideas_add_reaction')}" onclick="wlToggleIdeaPicker('${idea.id}', event)">${wlIcon('sparkle')}</button>
+      <div class="idea-reaction-picker ${pickerOpen ? 'open' : ''}">
+        ${WL_IDEA_REACTIONS.map(emoji => `<button type="button" class="wl-sticker-opt ${mine.includes(emoji) ? 'selected' : ''}" onclick="wlReactIdea('${idea.id}', '${emoji}')">${emoji}</button>`).join('')}
+      </div>
+    </div>
+  `;
+}
+function wlReactIdea(ideaId, emoji) {
+  wlToggleIdeaReaction(ideaId, emoji);
+  wlIdeaPickerOpen.delete(ideaId);
+  renderIdeas();
+}
+
+function renderIdeas() {
+  const visible = WL_IDEAS.filter(idea => wlIdeaVisibleFor(idea, WL_ME_ID));
+  const sorted = [...visible].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+  document.getElementById('wl-ideas-list').innerHTML = sorted.map(idea => {
+    const author = wlEmployee(idea.authorEmpId);
+    return `
+    <div class="card idea-card ${wlExpandedIdeaComments.has(idea.id) ? 'commenting' : ''}">
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px; flex-wrap:wrap;">
+        <div style="font-size:14px; font-weight:700; flex:1;">${idea.title}</div>
+        ${ideaAudienceChipHtml(idea)}
+        ${ideaStatusHtml(idea)}
+      </div>
+      <p class="text-2" style="font-size:12.5px; margin-bottom:8px;">${idea.desc}</p>
+      ${idea.image ? `<img src="${idea.image}" alt="" style="max-width:100%; max-height:220px; border-radius:var(--radius-sm); display:block; margin-bottom:8px; object-fit:cover;">` : ''}
+      <div style="display:flex; align-items:center; gap:8px;">
+        ${wlAvatar(author, 22)}
+        <span class="muted" style="font-size:11px;">${author.name} &middot; ${wlFmtDateUz(idea.createdAt)}</span>
+      </div>
+      ${renderIdeaReactionBar(idea)}
+      ${renderIdeaComments(idea)}
+    </div>`;
+  }).join('') || `<p class="muted" style="font-size:12.5px;" data-i18n="ideas_empty"></p>`;
+  wlApplyI18n(document.getElementById('wl-ideas-list'));
+}
+renderIdeas();
+
+/* --- "G'oya qo'shish" modali: rasm + auditoriya --- */
+let wlIdeaSelectedImage = null;
+const wlIdeaImageDrop = document.getElementById('wl-idea-image-drop');
+const wlIdeaImageInput = document.getElementById('wl-idea-image-input');
+function renderIdeaImageDrop() {
+  wlIdeaImageDrop.classList.toggle('has-file', !!wlIdeaSelectedImage);
+  wlIdeaImageDrop.innerHTML = wlIdeaSelectedImage
+    ? `<img src="${wlIdeaSelectedImage}" alt="" style="max-width:100%; max-height:140px; border-radius:var(--radius-sm); display:block; margin:0 auto;">`
+    : `${wlIcon('upload')}<div style="margin-top:6px;" data-i18n="owner_image_drop_hint"></div>`;
+  wlApplyI18n(wlIdeaImageDrop);
+}
+renderIdeaImageDrop();
+wlSetupFileZone(wlIdeaImageDrop, wlIdeaImageInput, (file) => {
+  const reader = new FileReader();
+  reader.onload = () => { wlIdeaSelectedImage = reader.result; renderIdeaImageDrop(); };
+  reader.readAsDataURL(file);
+});
+
+function renderIdeaAudiencePeopleCheckboxes(selectedIds) {
+  const sel = selectedIds || [];
+  const allSelected = WL_EMPLOYEES.length > 0 && WL_EMPLOYEES.every(e => sel.includes(e.id));
+  document.getElementById('wl-idea-people-box').innerHTML = `
+    <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:700; cursor:pointer; padding-bottom:6px; margin-bottom:4px; border-bottom:1px solid var(--border-faint);">
+      <input type="checkbox" id="wl-idea-people-select-all" ${allSelected ? 'checked' : ''} onchange="wlToggleAllIdeaPeopleCheckboxes(this.checked)">
+      ${wlT('wl_select_all_employees')}
+    </label>
+    ${WL_EMPLOYEES.map(e => `
+    <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
+      <input type="checkbox" class="wl-idea-people-cb" value="${e.id}" ${sel.includes(e.id) ? 'checked' : ''} onchange="wlSyncIdeaPeopleSelectAll()">
+      ${e.name} — ${wlRoleOf(e)}
+    </label>`).join('')}
+  `;
+}
+function wlToggleAllIdeaPeopleCheckboxes(checked) { document.querySelectorAll('.wl-idea-people-cb').forEach(cb => cb.checked = checked); }
+function wlSyncIdeaPeopleSelectAll() {
+  const all = document.getElementById('wl-idea-people-select-all');
+  const boxes = [...document.querySelectorAll('.wl-idea-people-cb')];
+  all.checked = boxes.length > 0 && boxes.every(cb => cb.checked);
+}
+function renderIdeaAudienceTeamsCheckboxes(selectedIds) {
+  const sel = selectedIds || [];
+  document.getElementById('wl-idea-teams-box').innerHTML = WL_TEAMS.map(t => `
+    <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
+      <input type="checkbox" class="wl-idea-teams-cb" value="${t.id}" ${sel.includes(t.id) ? 'checked' : ''}>
+      ${t.name}
+    </label>
+  `).join('');
+}
+document.querySelectorAll('input[name="wl-idea-audience-mode"]').forEach(r => r.onchange = () => {
+  const mode = document.querySelector('input[name="wl-idea-audience-mode"]:checked').value;
+  document.getElementById('wl-idea-people-box').style.display = mode === 'people' ? 'flex' : 'none';
+  document.getElementById('wl-idea-teams-box').style.display = mode === 'teams' ? 'flex' : 'none';
+});
+
+document.getElementById('wl-idea-add').onclick = () => {
+  document.getElementById('wl-idea-title').value = '';
+  document.getElementById('wl-idea-desc').value = '';
+  wlIdeaSelectedImage = null;
+  renderIdeaImageDrop();
+  document.querySelector('input[name="wl-idea-audience-mode"][value="all"]').checked = true;
+  document.getElementById('wl-idea-people-box').style.display = 'none';
+  document.getElementById('wl-idea-teams-box').style.display = 'none';
+  renderIdeaAudiencePeopleCheckboxes([]);
+  renderIdeaAudienceTeamsCheckboxes([]);
+  wlOpenModal('wl-idea-modal');
+};
+
+document.getElementById('wl-idea-save').onclick = (e) => {
+  const title = document.getElementById('wl-idea-title').value.trim();
+  const desc = document.getElementById('wl-idea-desc').value.trim();
+  if (!title || !desc) { wlToast("Sarlavha va tavsifni to'ldiring."); return; }
+  const mode = document.querySelector('input[name="wl-idea-audience-mode"]:checked').value;
+  const employeeIds = [...document.querySelectorAll('.wl-idea-people-cb:checked')].map(cb => cb.value);
+  const groupIds = [...document.querySelectorAll('.wl-idea-teams-cb:checked')].map(cb => cb.value);
+  if (mode === 'people' && employeeIds.length === 0) { wlToast("Kamida bitta xodimni tanlang."); return; }
+  if (mode === 'teams' && groupIds.length === 0) { wlToast("Kamida bitta jamoani tanlang."); return; }
+  wlBtnLoading(e.currentTarget, () => {
+    wlAddIdea(title, desc, wlIdeaSelectedImage, {
+      mode, employeeIds: mode === 'people' ? employeeIds : null, groupIds: mode === 'teams' ? groupIds : null,
+    });
+    renderIdeas();
+    wlCloseModal('wl-idea-modal');
+    wlToast("G'oyangiz qo'shildi.");
+  });
+};
+
+wlApplyI18n();
+</script>
+</body>
+</html>

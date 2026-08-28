@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — Vakansiyalar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head" style="display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h1 data-i18n="vac_title"></h1>
+          <p class="text-3">Normal yakunlangan referal uchun bonus mablag' va badge beriladi.</p>
+        </div>
+        <button class="btn primary" id="wl-vac-add" data-i18n="vac_add" style="display:none;"></button>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="wl-vac-open" data-i18n="vac_tab_open"></button>
+        <button class="tab-btn" data-tab="wl-vac-mine" data-i18n="vac_tab_mine"></button>
+      </div>
+
+      <div id="wl-vac-open" class="tab-panel active">
+        <div class="grid cols-2" id="wl-vac-open-grid"></div>
+      </div>
+
+      <div id="wl-vac-mine" class="tab-panel">
+        <div class="card">
+          <div style="display:flex; flex-direction:column; gap:0;" id="wl-referral-list"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-vac-add-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 data-i18n="vac_add"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label data-i18n="vac_field_title"></label><input id="wl-vac-title"></div>
+      <div class="grid cols-2">
+        <div class="field" style="margin:0;"><label data-i18n="vac_field_dept"></label><input id="wl-vac-dept"></div>
+        <div class="field" style="margin:0;"><label data-i18n="vac_field_location"></label><input id="wl-vac-location"></div>
+      </div>
+      <div class="field"><label data-i18n="vac_field_type"></label>
+        <select id="wl-vac-type">
+          <option>To'liq stavka</option>
+          <option>Yarim stavka</option>
+          <option>Masofaviy</option>
+          <option>Amaliyot</option>
+        </select>
+      </div>
+      <div class="field"><label data-i18n="vac_field_tags"></label><input id="wl-vac-tags" placeholder=".NET, C#, SQL"></div>
+      <div class="field">
+        <label data-i18n="vac_field_desc"></label>
+        <p class="muted" style="font-size:11px; margin:-2px 0 8px;" data-i18n="vac_field_desc_hint"></p>
+        <textarea id="wl-vac-desc" style="min-height:140px;"></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-vac-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-vac-details-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="wl-vac-details-title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body" id="wl-vac-details-body"></div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-vac-details-refer" data-i18n="refer"></button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-refer-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 data-i18n="refer"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label>Vakansiya</label><input id="wl-refer-vacancy" disabled></div>
+      <div class="field"><label>Nomzod ism-familiyasi</label><input placeholder="Ism Familiya"></div>
+      <div class="field"><label>Davlat</label><input placeholder="O'zbekiston"></div>
+      <div class="field"><label>CV</label>
+        <div class="file-drop" id="wl-cv-drop"></div>
+        <input type="file" id="wl-cv-input" accept=".pdf,.doc,.docx" style="display:none;">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-refer-send" data-i18n="send"></button>
+    </div>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlRenderShell('vacancies', 'nav_vacancies');
+wlInitTabs();
+wlInitModals();
+
+function renderVacancies() {
+  document.getElementById('wl-vac-open-grid').innerHTML = WL_VACANCIES.map(v => `
+    <div class="card">
+      <div class="card-head"><h3>${v.title}</h3><span class="chip slate">${v.type}</span></div>
+      <p class="text-3" style="font-size:12.5px;">${v.dept} &middot; ${v.location}</p>
+      ${(v.techTags || []).length ? `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">${v.techTags.map(t => `<span class="chip blue" style="font-size:10px;">${t}</span>`).join('')}</div>` : ''}
+      <div class="divider"></div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn sm" style="flex:1;" onclick="wlOpenVacDetails('${v.id}')" data-i18n="vac_details"></button>
+        <button class="btn primary sm" style="flex:1;" onclick="wlRefer('${v.title.replace(/'/g, "\\'")}')" data-i18n="refer"></button>
+      </div>
+    </div>
+  `).join('');
+  wlApplyI18n(document.getElementById('wl-vac-open-grid'));
+}
+renderVacancies();
+
+function wlOpenVacDetails(id) {
+  const v = WL_VACANCIES.find(x => x.id === id);
+  if (!v) return;
+  document.getElementById('wl-vac-details-title').textContent = v.title;
+  document.getElementById('wl-vac-details-body').innerHTML = `
+    <p class="text-3" style="font-size:12.5px; margin-bottom:8px;">${v.dept} &middot; ${v.location} &middot; ${v.type}</p>
+    ${(v.techTags || []).length ? `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">${v.techTags.map(t => `<span class="chip blue" style="font-size:10px;">${t}</span>`).join('')}</div>` : ''}
+    <p style="font-size:13px; line-height:1.6; white-space:pre-wrap;">${v.desc || ''}</p>
+  `;
+  document.getElementById('wl-vac-details-refer').onclick = () => { wlCloseModal('wl-vac-details-modal'); wlRefer(v.title); };
+  wlOpenModal('wl-vac-details-modal');
+}
+
+function wlRefer(title) {
+  document.getElementById('wl-refer-vacancy').value = title;
+  wlOpenModal('wl-refer-modal');
+}
+
+/* Vakansiya qo'shish — FAQAT ruxsati bor xodimlarga (wlCanManageVacancies,
+   HR/rahbariyat, survey/360 boshqaruvi bilan bir xil naqsh). To'liq matn
+   tavsifi ("nimalar talab qilinayotganini to'liqroq yozish") — real
+   rekruting kanallaridagi kabi. Bosh sahifaga chiqarish (integratsiya)
+   keyingi bosqich, hozircha faqat ichki ro'yxat. */
+document.getElementById('wl-vac-add').style.display = wlCanManageVacancies(WL_ME_ID) ? '' : 'none';
+document.getElementById('wl-vac-add').onclick = () => {
+  document.getElementById('wl-vac-title').value = '';
+  document.getElementById('wl-vac-dept').value = '';
+  document.getElementById('wl-vac-location').value = '';
+  document.getElementById('wl-vac-type').value = "To'liq stavka";
+  document.getElementById('wl-vac-tags').value = '';
+  document.getElementById('wl-vac-desc').value = '';
+  wlOpenModal('wl-vac-add-modal');
+};
+document.getElementById('wl-vac-save').onclick = (e) => {
+  if (!wlCanManageVacancies(WL_ME_ID)) { wlToast("Sizda vakansiya qo'shish huquqi yo'q."); return; }
+  const title = document.getElementById('wl-vac-title').value.trim();
+  if (!title) { wlToast(wlT('vac_err_title')); return; }
+  wlBtnLoading(e.currentTarget, () => {
+    wlAddVacancy({
+      title, titleRu: title,
+      dept: document.getElementById('wl-vac-dept').value.trim(),
+      location: document.getElementById('wl-vac-location').value.trim(),
+      type: document.getElementById('wl-vac-type').value,
+      techTags: document.getElementById('wl-vac-tags').value.split(',').map(t => t.trim()).filter(Boolean),
+      desc: document.getElementById('wl-vac-desc').value.trim(),
+    });
+    renderVacancies();
+    wlCloseModal('wl-vac-add-modal');
+    wlToast("Vakansiya qo'shildi.");
+  });
+};
+const wlCvDrop = document.getElementById('wl-cv-drop');
+const wlCvInput = document.getElementById('wl-cv-input');
+let wlCvFile = null;
+function renderCvDrop() {
+  wlCvDrop.classList.toggle('has-file', !!wlCvFile);
+  wlCvDrop.innerHTML = wlCvFile
+    ? `<div style="display:flex; align-items:center; justify-content:center; gap:8px; color:var(--green); font-weight:700;">${wlIcon('check')}<span>${wlCvFile.name}</span></div>`
+    : `${wlIcon('upload')}<div style="margin-top:6px;">CV faylini shu yerga tashlang yoki tanlang (PDF)</div>`;
+}
+renderCvDrop();
+wlSetupFileZone(wlCvDrop, wlCvInput, (file) => { wlCvFile = file; renderCvDrop(); });
+
+document.getElementById('wl-refer-send').onclick = () => {
+  wlCloseModal('wl-refer-modal');
+  wlCvFile = null; renderCvDrop();
+  wlToast("Referal yuborildi! Holatini 'Mening referallarim' bo'limidan kuzatib boring.");
+};
+
+const statusMeta = {
+  pending: { label: 'Ko\'rib chiqilmoqda', chip: 'slate' },
+  interview: { label: 'Suhbatda', chip: 'blue' },
+  hired: { label: 'Ishga qabul qilindi', chip: 'green' },
+  rejected: { label: 'Rad etildi', chip: 'rose' },
+};
+document.getElementById('wl-referral-list').innerHTML = WL_REFERRALS.map((r, i) => `
+  <div style="display:flex; align-items:center; gap:12px; padding:12px 0; ${i > 0 ? 'border-top:1px solid var(--border);' : ''}">
+    <div style="flex:1;">
+      <div style="font-size:13px; font-weight:700;">${r.candidate}</div>
+      <div class="muted" style="font-size:11.5px;">${r.vacancy}</div>
+    </div>
+    <span class="muted" style="font-size:11.5px;">${r.updated}</span>
+    <span class="chip ${statusMeta[r.status].chip}">${statusMeta[r.status].label}</span>
+  </div>
+`).join('');
+
+wlApplyI18n();
+</script>
+</body>
+</html>

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — Jamoalar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <h1 data-i18n="owner_nav_teams"></h1>
+        <p data-i18n="owner_teams_sub"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3 data-i18n="owner_nav_teams"></h3>
+          <button class="btn sm primary" id="wl-team-add-root" data-i18n="owner_team_add_root"></button>
+        </div>
+
+        <div class="tabs" id="wl-team-view-tabs">
+          <button class="tab-btn active" data-tab="wl-team-tab-list" data-i18n="owner_org_view_list"></button>
+          <button class="tab-btn" data-tab="wl-team-tab-chart" data-i18n="owner_org_view_chart"></button>
+          <button class="tab-btn" data-tab="wl-team-tab-card" data-i18n="hr_teams_view_card"></button>
+        </div>
+        <div class="tab-panel active" id="wl-team-tab-list"><div id="wl-team-tree"></div></div>
+        <div class="tab-panel" id="wl-team-tab-chart">
+          <div class="wl-org-chart-wrap"><ul class="wl-org-chart" id="wl-team-chart"></ul></div>
+        </div>
+        <div class="tab-panel" id="wl-team-tab-card">
+          <p class="muted" style="font-size:11.5px; margin-bottom:14px;" data-i18n="hr_teams_card_hint"></p>
+          <div class="grid cols-3" id="wl-team-cards"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-team-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="wl-team-modal-title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label data-i18n="owner_team_field_name"></label><input id="wl-team-name" placeholder="Masalan: Backend jamoasi"></div>
+      <div class="field"><label data-i18n="owner_team_field_desc"></label><textarea id="wl-team-desc" placeholder="Bu guruh nima uchun, kimlar kiradi, qanday ishlatiladi..."></textarea></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-team-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<!-- A'zolar/rahbar/loyiha oynasi — List/Chart ko'rinishlaridagi "odamlar"
+     tugmasidan VA yangi Card ko'rinishidagi kartaning o'zini bosishdan
+     HAM ochiladi (bitta umumiy joy) — necha kishi a'zoligini VA ularning
+     kimligini ko'rsatadi (belgilangan checkbox'lar orqali), shu bilan
+     birga rahbar/loyiha/a'zolarni TAHRIRLASH ham shu yerning o'zida. -->
+<div class="modal-overlay" id="wl-team-members-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="wl-team-members-title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="grid cols-2">
+        <div class="field"><label data-i18n="owner_team_field_lead"></label><select id="wl-team-lead"></select></div>
+        <div class="field"><label data-i18n="owner_team_field_project"></label><select id="wl-team-project"></select></div>
+      </div>
+      <div class="divider"></div>
+      <label data-i18n="owner_team_field_members_pick"></label>
+      <p class="muted" style="font-size:11px; margin:2px 0 10px;" data-i18n="owner_team_field_members_pick_hint"></p>
+      <div id="wl-team-member-checklist" style="display:flex; flex-direction:column; gap:6px; max-height:320px; overflow-y:auto;"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-team-members-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlRenderShell('hr-teams', 'owner_nav_teams');
+wlInitModals();
+wlInitTabs();
+
+function teamMemberCount(teamId) { return WL_TEAM_MEMBERS.filter(m => m.teamId === teamId).length; }
+
+function teamNodeContent(team) {
+  const lead = team.leadId ? wlEmployee(team.leadId) : null;
+  return `${wlT('owner_team_members_count').replace('{n}', teamMemberCount(team.id))}${lead ? ' &middot; ' + wlT('owner_team_lead_badge') + ': ' + lead.name : ''}`;
+}
+
+function teamListNodeHtml(team) {
+  return `
+    <span style="font-weight:700; font-size:12.5px;" title="${(team.description || '').replace(/"/g, '&quot;')}">${team.name}</span>
+    <span class="chip slate" style="font-size:10px;">${teamNodeContent(team)}</span>
+    <div style="margin-left:auto; display:flex; gap:6px;">
+      <button class="icon-btn" title="${wlT('owner_team_add_root')}" onclick="wlOpenTeamModal(null, '${team.id}')">${wlIcon('plus')}</button>
+      <button class="icon-btn" title="${wlT('owner_team_members_title')}" onclick="wlOpenTeamMembersModal('${team.id}')">${wlIcon('people')}</button>
+      <button class="icon-btn" title="${wlT('action_edit')}" onclick="wlOpenTeamModal('${team.id}', null)">${wlIcon('edit')}</button>
+      <button class="icon-btn" title="${wlT('action_delete')}" onclick="wlDeleteTeam('${team.id}')">${wlIcon('minus')}</button>
+    </div>`;
+}
+function teamChartNodeHtml(team) {
+  return `
+    <div style="font-weight:800; font-size:12px; text-align:center;">${team.name}</div>
+    <span class="chip slate" style="font-size:9px; margin-top:5px;">${teamNodeContent(team)}</span>
+    <div style="display:flex; gap:4px; justify-content:center; margin-top:8px;">
+      <button class="icon-btn" style="width:24px; height:24px;" title="${wlT('owner_team_add_root')}" onclick="wlOpenTeamModal(null, '${team.id}')">${wlIcon('plus')}</button>
+      <button class="icon-btn" style="width:24px; height:24px;" title="${wlT('owner_team_members_title')}" onclick="wlOpenTeamMembersModal('${team.id}')">${wlIcon('people')}</button>
+      <button class="icon-btn" style="width:24px; height:24px;" title="${wlT('action_edit')}" onclick="wlOpenTeamModal('${team.id}', null)">${wlIcon('edit')}</button>
+      <button class="icon-btn" style="width:24px; height:24px;" title="${wlT('action_delete')}" onclick="wlDeleteTeam('${team.id}')">${wlIcon('minus')}</button>
+    </div>`;
+}
+function renderTeamsTree() {
+  document.getElementById('wl-team-tree').innerHTML = wlOrgRenderList(WL_TEAMS, null, 0, teamListNodeHtml) || `<p class="muted" style="font-size:12.5px;">${wlT('owner_org_empty')}</p>`;
+  document.getElementById('wl-team-chart').innerHTML = wlOrgRenderChart(WL_TEAMS, null, teamChartNodeHtml);
+  renderTeamCards();
+}
+
+/* Card ko'rinishi — avval directory.html'ning "Guruhlar" tab'ida FAQAT
+   o'qish uchun (bosilganda hech narsa bo'lmasdi) edi; endi shu yerga
+   ko'chirildi va TO'LIQ ishlaydigan qilindi: kartaning o'ziga bosish
+   (tahrirlash/o'chirish tugmalaridan tashqari joyga) xuddi List/Chart
+   ko'rinishlaridagi "odamlar" tugmasi kabi bir xil a'zolar-oynasini
+   ochadi — u yerda kim a'zoligini ko'rish VA a'zo/rahbar/loyihani
+   TAHRIRLASH ham mumkin (avvalgi versiyada ikkalasi ham yo'q edi). */
+function renderTeamCards() {
+  const wrap = document.getElementById('wl-team-cards');
+  if (!wrap) return;
+  wrap.innerHTML = WL_TEAMS.map(t => {
+    const members = wlTeamMemberIds(t.id).map(wlEmployee).filter(Boolean);
+    const lead = t.leadId ? wlEmployee(t.leadId) : null;
+    return `
+    <div class="card" style="cursor:pointer;" onclick="wlOpenTeamMembersModal('${t.id}')">
+      <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+        <div style="min-width:0;">
+          <div style="font-size:14px; font-weight:800;">${t.name}</div>
+          ${t.description ? `<p class="text-3" style="font-size:12px; margin-top:4px; line-height:1.5;">${t.description}</p>` : ''}
+        </div>
+        <div style="display:flex; gap:4px; flex-shrink:0;" onclick="event.stopPropagation();">
+          <button class="icon-btn" style="width:26px; height:26px;" title="${wlT('action_edit')}" onclick="wlOpenTeamModal('${t.id}', null)">${wlIcon('edit')}</button>
+          <button class="icon-btn" style="width:26px; height:26px;" title="${wlT('action_delete')}" onclick="wlDeleteTeam('${t.id}')">${wlIcon('minus')}</button>
+        </div>
+      </div>
+      ${lead ? `<div class="chip primary" style="margin-top:10px; font-size:10px;">${wlT('owner_team_lead_badge')}: ${lead.name}</div>` : ''}
+      <div class="divider"></div>
+      ${members.length
+        ? `<div class="avatar-stack">${members.slice(0, 10).map(e => wlAvatar(e, 30)).join('')}</div><p class="muted" style="font-size:11px; margin-top:8px;">${wlT('owner_team_members_count').replace('{n}', members.length)}</p>`
+        : `<p class="muted" style="font-size:12px;">${wlT('owner_team_no_members')}</p>`}
+    </div>`;
+  }).join('') || `<p class="muted" style="font-size:12.5px;">${wlT('owner_org_empty')}</p>`;
+}
+renderTeamsTree();
+
+let wlEditingTeamId = null;
+let wlTeamParentId = null;
+function wlOpenTeamModal(editId, parentId) {
+  wlEditingTeamId = editId;
+  wlTeamParentId = parentId;
+  const team = editId ? WL_TEAMS.find(t => t.id === editId) : null;
+  document.getElementById('wl-team-modal-title').textContent = team ? team.name : wlT('owner_team_add');
+  document.getElementById('wl-team-name').value = team ? team.name : '';
+  document.getElementById('wl-team-desc').value = team ? (team.description || '') : '';
+  wlOpenModal('wl-team-modal');
+}
+document.getElementById('wl-team-add-root').onclick = () => wlOpenTeamModal(null, null);
+
+document.getElementById('wl-team-save').onclick = (e) => {
+  const name = document.getElementById('wl-team-name').value.trim();
+  if (!name) { wlToast("Jamoa nomini kiriting."); return; }
+  const description = document.getElementById('wl-team-desc').value.trim();
+  wlBtnLoading(e.currentTarget, () => {
+    if (wlEditingTeamId) {
+      const t = WL_TEAMS.find(x => x.id === wlEditingTeamId);
+      t.name = name; t.description = description;
+      wlToast("Jamoa yangilandi.");
+    } else {
+      WL_TEAMS.push({ id: 'team-' + Date.now(), name, description, parentId: wlTeamParentId, leadId: null });
+      wlToast("Jamoa qo'shildi.");
+    }
+    wlSaveTeams();
+    renderTeamsTree();
+    wlCloseModal('wl-team-modal');
+  });
+};
+
+function wlDeleteTeam(id) {
+  const toDelete = new Set([id]);
+  let changed = true;
+  while (changed) {
+    changed = false;
+    WL_TEAMS.forEach(t => { if (t.parentId && toDelete.has(t.parentId) && !toDelete.has(t.id)) { toDelete.add(t.id); changed = true; } });
+  }
+  for (let i = WL_TEAMS.length - 1; i >= 0; i--) { if (toDelete.has(WL_TEAMS[i].id)) WL_TEAMS.splice(i, 1); }
+  for (let i = WL_TEAM_MEMBERS.length - 1; i >= 0; i--) { if (toDelete.has(WL_TEAM_MEMBERS[i].teamId)) WL_TEAM_MEMBERS.splice(i, 1); }
+  WL_PROJECTS.forEach(p => { if (toDelete.has(p.teamId)) p.teamId = null; });
+  wlSaveTeams();
+  wlSaveTeamMembers();
+  renderTeamsTree();
+  wlToast("Jamoa o'chirildi.");
+}
+
+/* --- Members / lead / project modal --- */
+let wlActiveMembersTeamId = null;
+
+function wlOpenTeamMembersModal(teamId) {
+  wlActiveMembersTeamId = teamId;
+  const team = WL_TEAMS.find(t => t.id === teamId);
+  document.getElementById('wl-team-members-title').textContent = team.name;
+
+  const leadSelect = document.getElementById('wl-team-lead');
+  leadSelect.innerHTML = `<option value="">${wlT('owner_team_no_lead')}</option>` + WL_EMPLOYEES.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
+  leadSelect.value = team.leadId || '';
+  leadSelect.onchange = () => { team.leadId = leadSelect.value || null; wlSaveTeams(); renderTeamsTree(); };
+
+  const projectSelect = document.getElementById('wl-team-project');
+  projectSelect.innerHTML = `<option value="">${wlT('owner_team_no_project')}</option>` + WL_PROJECTS.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+  const linkedProject = WL_PROJECTS.find(p => p.teamId === teamId);
+  projectSelect.value = linkedProject ? linkedProject.id : '';
+  projectSelect.onchange = () => {
+    WL_PROJECTS.forEach(p => { if (p.teamId === teamId) p.teamId = null; });
+    if (projectSelect.value) WL_PROJECTS.find(p => p.id === projectSelect.value).teamId = teamId;
+    wlToast("Loyiha bog'lanishi yangilandi.");
+  };
+
+  renderTeamMemberChecklist(teamId);
+  wlOpenModal('wl-team-members-modal');
+}
+
+/* A'zolarni bittalab (xodim tanlash + qo'lda vazifa yozish + qo'shish,
+   takrorlanadi) o'rniga — barcha xodimlar galochka bilan, bittada
+   belgilab, "Saqlash" bosilganda hammasi bir yo'la yoziladi. Ko'rsatiladigan
+   "vazifa" endi qo'lda yozilmaydi — xodimning haqiqiy lavozimidan olinadi. */
+function renderTeamMemberChecklist(teamId) {
+  const memberIds = new Set(wlTeamMemberIds(teamId));
+  document.getElementById('wl-team-member-checklist').innerHTML = WL_EMPLOYEES.map(e => `
+    <label style="display:flex; align-items:center; gap:10px; padding:6px 4px; cursor:pointer;">
+      <input type="checkbox" value="${e.id}" ${memberIds.has(e.id) ? 'checked' : ''}>
+      ${wlAvatar(e, 28)}
+      <div style="flex:1; min-width:0;">
+        <div style="font-size:12.5px; font-weight:700;">${e.name}</div>
+        <div class="muted" style="font-size:11px;">${wlRoleOf(e)}</div>
+      </div>
+    </label>
+  `).join('');
+}
+
+document.getElementById('wl-team-members-save').onclick = (e) => {
+  wlBtnLoading(e.currentTarget, () => {
+    const checkedIds = [...document.querySelectorAll('#wl-team-member-checklist input:checked')].map(cb => cb.value);
+    for (let i = WL_TEAM_MEMBERS.length - 1; i >= 0; i--) {
+      if (WL_TEAM_MEMBERS[i].teamId === wlActiveMembersTeamId) WL_TEAM_MEMBERS.splice(i, 1);
+    }
+    checkedIds.forEach(empId => {
+      const emp = wlEmployee(empId);
+      WL_TEAM_MEMBERS.push({ id: 'tm-' + Date.now() + '-' + empId, teamId: wlActiveMembersTeamId, employeeId: empId, roleInTeam: wlRoleOf(emp) });
+    });
+    wlSaveTeamMembers();
+    renderTeamsTree();
+    wlCloseModal('wl-team-members-modal');
+    wlToast("A'zolar saqlandi.");
+  });
+};
+
+wlApplyI18n();
+</script>
+</body>
+</html>

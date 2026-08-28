@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — Chegirmalar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <h1 data-i18n="disc_title"></h1>
+        <p class="text-3" id="wl-disc-sub"></p>
+      </div>
+
+      <div id="wl-disc-cats"></div>
+    </main>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlRenderShell('discounts', 'nav_discounts');
+document.getElementById('wl-disc-sub').textContent = `${WL_COMPANY.name} xodimlari uchun hamkor tashkilotlardagi maxsus chegirmalar.`;
+
+const cats = [...new Set(WL_DISCOUNTS.map(d => d.cat))];
+document.getElementById('wl-disc-cats').innerHTML = cats.map(cat => `
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-head"><h3>${cat}</h3></div>
+    <div class="grid cols-4">
+      ${WL_DISCOUNTS.filter(d => d.cat === cat).map(d => `
+        <div class="card" style="text-align:center;">
+          <div style="margin:0 auto 10px; width:48px;">${wlDiscVisual(d, { size: 48 })}</div>
+          <div style="font-size:13px; font-weight:700;">${d.name}</div>
+          ${d.desc ? `<p class="muted" style="font-size:11px; margin-top:4px;">${d.desc}</p>` : ''}
+          <div class="chip green" style="margin-top:8px;">-${d.pct}%</div>
+          <div style="margin-top:10px;">
+            <button class="btn sm primary" data-i18n="activate"></button>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  </div>
+`).join('');
+
+wlApplyI18n();
+</script>
+</body>
+</html>

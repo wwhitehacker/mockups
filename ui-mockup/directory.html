@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — Xodimlar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head" style="display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h1 data-i18n="dir_title"></h1>
+          <p data-i18n="dir_sub"></p>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <div class="search" style="width:220px;"><input id="wl-dir-search" placeholder="Qidirish..." style="border:none; background:transparent; outline:none; width:100%; font-size:13px; color:var(--text);"></div>
+          <div class="segmented" id="wl-dir-view-toggle">
+            <button data-view="cards" class="active" data-i18n="dir_view_grid"></button>
+            <button data-view="list" data-i18n="dir_view_list"></button>
+            <button data-view="tree" data-i18n="dir_view_tree"></button>
+          </div>
+        </div>
+      </div>
+
+      <div id="wl-cards-view" class="wl-pcard-grid"></div>
+
+      <div id="wl-list-view" class="card" style="display:none;">
+        <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:16px;">
+          <div class="field" style="margin:0; min-width:170px;">
+            <label>Bo'lim</label>
+            <select id="wl-list-dept-filter"><option value="">Barchasi</option></select>
+          </div>
+          <div class="field" style="margin:0; min-width:170px;">
+            <label>Sinov muddati</label>
+            <select id="wl-list-probation-filter">
+              <option value="">Barchasi</option>
+              <option value="yes">Sinov muddatida</option>
+              <option value="no">Doimiy xodim</option>
+            </select>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="wl-table" id="wl-list-table"></table>
+        </div>
+      </div>
+
+      <div id="wl-tree-view" class="card" style="display:none; overflow-x:auto;">
+        <p class="muted" style="font-size:11.5px; margin-bottom:12px;" data-i18n="dir_tree_hint"></p>
+        <div class="wl-org-chart-wrap" id="wl-org-tree"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlRenderShell('directory', 'nav_directory');
+wlInitModals();
+
+/* ============================================================
+   Kartalar — "trading card" ko'rinishi
+   ============================================================ */
+const WL_PCARD_THEMES = ['theme-a', 'theme-b', 'theme-c', 'theme-d', 'theme-e'];
+
+/* Reyting — ish staji (oy) + hozirgi daraja (tashkilot ierarxiyasidagi
+   chuqurlik — CEO'ga qancha yaqin bo'lsa, shuncha yuqori) asosida. Eng
+   yuqori xom balli bo'lgan xodim ANIQ 100 oladi, qolganlar shunga
+   nisbatan foiz sifatida. HR xodim qo'shganda buni qo'lda ham
+   belgilashi mumkin (`emp.rating`) — bo'lsa, hisoblangan qiymat o'rniga
+   shu ishlatiladi. */
+function wlPcardRawScore(emp) {
+  const months = emp.hireDate ? Math.max(0, (Date.now() - new Date(emp.hireDate)) / (30 * 86400000)) : 0;
+  const depth = wlOrgChain(emp.id).length; // 1 = CEO, kattaroq = quyiroq daraja
+  const seniority = Math.max(1, 8 - depth);
+  return months + seniority * 14;
+}
+function wlPcardRating(emp) {
+  if (typeof emp.rating === 'number') return emp.rating;
+  const scores = WL_EMPLOYEES.map(e => ({ id: e.id, score: wlPcardRawScore(e) }));
+  const max = Math.max(...scores.map(s => s.score), 1);
+  const mine = scores.find(s => s.id === emp.id).score;
+  return Math.max(1, Math.round(mine / max * 100));
+}
+function personCard(e, i) {
+  const theme = WL_PCARD_THEMES[i % WL_PCARD_THEMES.length];
+  return `
+  <div class="wl-pcard ${theme}" onclick="location.href='${e.id === WL_ME_ID ? 'index.html' : 'colleague-profile.html?id=' + e.id}'">
+    <div class="wl-pcard-rating"><span class="num">${wlPcardRating(e)}</span><span class="pos">${wlRoleOf(e)}</span></div>
+    ${e.probation ? `<div class="wl-pcard-probation">Sinovda</div>` : ''}
+    <div class="wl-pcard-avatar-wrap">${wlAvatar(e, 84)}</div>
+    <div class="wl-pcard-name">${e.name}</div>
+    <div class="wl-pcard-role">${e.dept}</div>
+    <div class="wl-pcard-divider"></div>
+    <div class="wl-pcard-section-lbl">Texnologiyalar</div>
+    <div class="wl-pcard-tags">${(e.techStack || []).map(t => `<span class="wl-pcard-tag">${t}</span>`).join('')}</div>
+    <div class="wl-pcard-section-lbl">Qiziqishlar</div>
+    <div class="wl-pcard-tags">${(e.interests || []).map(t => `<span class="wl-pcard-tag">${t}</span>`).join('')}</div>
+    <div class="wl-pcard-foot">
+      <span><span class="lbl">Ish staji</span>${e.tenure}</span>
+      <span style="text-align:right;"><span class="lbl">Jamoa</span>${e.dept}</span>
+    </div>
+  </div>`;
+}
+function renderCards(list) {
+  document.getElementById('wl-cards-view').innerHTML = list.map(personCard).join('');
+}
+
+/* ============================================================
+   Ro'yxat — to'liq ma'lumotli list/table ko'rinishi + filtrlar
+   ============================================================ */
+const WL_DEPTS = [...new Set(WL_EMPLOYEES.map(e => e.dept))];
+document.getElementById('wl-list-dept-filter').innerHTML += WL_DEPTS.map(d => `<option value="${d}">${d}</option>`).join('');
+
+function renderList(list) {
+  const dept = document.getElementById('wl-list-dept-filter').value;
+  const probation = document.getElementById('wl-list-probation-filter').value;
+  const filtered = list.filter(e =>
+    (!dept || e.dept === dept) &&
+    (!probation || (probation === 'yes' ? !!e.probation : !e.probation))
+  );
+  document.getElementById('wl-list-table').innerHTML = `
+    <thead><tr>
+      <th>Ism familiya</th><th>Lavozimi</th><th>Jamoasi</th><th>Ish staji</th>
+      <th>Resurs menejeri</th><th>Sinov muddati</th>
+    </tr></thead>
+    <tbody>
+      ${filtered.map(e => {
+        const rm = e.rm ? wlEmployee(e.rm) : null;
+        return `
+        <tr style="cursor:pointer;" onclick="location.href='${e.id === WL_ME_ID ? 'index.html' : 'colleague-profile.html?id=' + e.id}'">
+          <td><div style="display:flex; align-items:center; gap:10px;">${wlAvatar(e, 32)}<span style="font-weight:700;">${e.name}</span></div></td>
+          <td>${wlRoleOf(e)}</td>
+          <td>${e.dept}</td>
+          <td>${e.tenure}</td>
+          <td>${rm ? rm.name : '—'}</td>
+          <td><span class="chip ${e.probation ? 'amber' : 'green'}">${e.probation ? 'Sinov muddatida' : 'Doimiy'}</span></td>
+        </tr>`;
+      }).join('')}
+    </tbody>
+  `;
+}
+document.getElementById('wl-list-dept-filter').onchange = () => renderList(WL_EMPLOYEES);
+document.getElementById('wl-list-probation-filter').onchange = () => renderList(WL_EMPLOYEES);
+
+renderCards(WL_EMPLOYEES);
+renderList(WL_EMPLOYEES);
+
+document.getElementById('wl-dir-search').addEventListener('input', (e) => {
+  const q = e.target.value.toLowerCase();
+  const filtered = WL_EMPLOYEES.filter(x => x.name.toLowerCase().includes(q) || x.role.toLowerCase().includes(q) || x.dept.toLowerCase().includes(q));
+  renderCards(filtered);
+  renderList(filtered);
+});
+
+/* ============================================================
+   Tuzilma — VIZUAL quti-va-chiziq org-diagrammasi (business/structure.html'ning
+   "Sxema" ko'rinishi bilan bir xil `.wl-org-chart`/`.wl-org-box` uslubi),
+   bosilganda ochiladigan/yopiladigan. `wlOrgRenderChart()` (app.js) bunga
+   mos kelmaydi — u WL_ORG_UNITS/WL_TEAMS uchun har doim TO'LIQ daraxtni
+   chizadi, hech narsani berkitmaydi — shuning uchun xodimlar (manager-
+   asosidagi) uchun alohida, ochiq-tugunlarni kuzatuvchi versiya yozildi.
+   `wlOrgExpanded` — hozir ochiq turgan xodim-id'lar to'plami; CEO
+   boshida shu to'plamga qo'shib qo'yiladi (root VA uning bevosita
+   qo'l ostidagilari dastlab ko'rinib turadi), pastdagi har bir daraja esa
+   qutiga bosilganda mustaqil ravishda to'plamga qo'shiladi/olib tashlanadi. */
+const wlOrgExpanded = new Set();
+function wlOrgChartNode(emp) {
+  const reports = WL_EMPLOYEES.filter(e => e.manager === emp.id);
+  const hasReports = reports.length > 0;
+  const isOpen = wlOrgExpanded.has(emp.id);
+  const childrenHtml = (hasReports && isOpen) ? `<ul>${reports.map(wlOrgChartNode).join('')}</ul>` : '';
+  return `<li>
+    <div class="wl-org-box wl-orgchart-box ${hasReports ? '' : 'leaf'}" ${hasReports ? `onclick="wlToggleOrgChartNode('${emp.id}')"` : ''}>
+      <button class="icon-btn" title="Profilni ko'rish" onclick="event.stopPropagation(); location.href='${emp.id === WL_ME_ID ? 'index.html' : 'colleague-profile.html?id=' + emp.id}'">${wlIcon('more')}</button>
+      ${wlAvatar(emp, 44)}
+      <div style="font-size:12px; font-weight:700; margin-top:7px; text-align:center;">${emp.name}</div>
+      <div class="muted" style="font-size:10.5px; text-align:center;">${wlRoleOf(emp)}</div>
+      ${hasReports ? `<span class="wl-orgchart-toggle ${isOpen ? 'open' : ''}">${wlIcon('chevron')}${reports.length}</span>` : ''}
+    </div>
+    ${childrenHtml}
+  </li>`;
+}
+function wlToggleOrgChartNode(id) {
+  if (wlOrgExpanded.has(id)) wlOrgExpanded.delete(id); else wlOrgExpanded.add(id);
+  wlRenderOrgChart();
+}
+const wlOrgRoot = WL_EMPLOYEES.find(e => !e.manager);
+function wlRenderOrgChart() {
+  document.getElementById('wl-org-tree').innerHTML = wlOrgRoot ? `<ul class="wl-org-chart">${wlOrgChartNode(wlOrgRoot)}</ul>` : '';
+}
+if (wlOrgRoot) wlOrgExpanded.add(wlOrgRoot.id);
+wlRenderOrgChart();
+
+/* ============================================================
+   4-holatli ko'rinish almashtirgich
+   ============================================================ */
+const WL_DIR_VIEWS = { cards: 'wl-cards-view', list: 'wl-list-view', tree: 'wl-tree-view' };
+document.querySelectorAll('#wl-dir-view-toggle button').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('#wl-dir-view-toggle button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    Object.entries(WL_DIR_VIEWS).forEach(([key, id]) => {
+      document.getElementById(id).style.display = key === btn.dataset.view ? '' : 'none';
+    });
+  };
+});
+
+wlApplyI18n();
+</script>
+</body>
+</html>

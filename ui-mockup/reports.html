@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — Hisobotlar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <h1 data-i18n="reports_title"></h1>
+        <p data-i18n="reports_sub"></p>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="wl-rep-tab-people" data-i18n="rep_tab_people"></button>
+        <button class="tab-btn" data-tab="wl-rep-tab-finance" data-i18n="rep_tab_finance"></button>
+        <button class="tab-btn" data-tab="wl-rep-tab-projects" data-i18n="rep_tab_projects"></button>
+      </div>
+
+      <div id="wl-rep-tab-people" class="tab-panel active">
+        <div class="grid cols-2" style="margin-bottom:16px;">
+          <div class="card">
+            <div class="card-head"><h3 data-i18n="rep_attendance"></h3></div>
+            <div style="display:flex; align-items:center; gap:18px; margin-bottom:14px;">
+              <div class="ring-wrap" id="wl-rep-att-ring"></div>
+              <div>
+                <div class="stat"><span class="v tnum" id="wl-rep-att-pct"></span></div>
+                <div class="muted" style="font-size:11.5px;" id="wl-rep-att-sub"></div>
+              </div>
+            </div>
+            <div id="wl-rep-att-bars"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3 data-i18n="rep_lateness"></h3></div>
+            <div id="wl-rep-late-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+          </div>
+        </div>
+
+        <div class="grid cols-2">
+          <div class="card">
+            <div class="card-head"><h3 data-i18n="rep_feedback"></h3></div>
+            <div id="wl-rep-fb-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3 data-i18n="rep_badges"></h3></div>
+            <div id="wl-rep-badge-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="wl-rep-tab-finance" class="tab-panel">
+        <div class="card">
+          <div class="card-head"><h3 data-i18n="rep_payroll"></h3></div>
+          <div class="stat" style="margin-bottom:14px;">
+            <span class="v tnum" id="wl-rep-payroll-total" style="font-size:26px;"></span>
+            <span class="l" id="wl-rep-payroll-sub"></span>
+          </div>
+          <div id="wl-rep-payroll-bars"></div>
+        </div>
+      </div>
+
+      <div id="wl-rep-tab-projects" class="tab-panel">
+        <div class="card">
+          <div class="card-head"><h3 data-i18n="rep_projects"></h3></div>
+          <div id="wl-rep-projects-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-plans-modal">
+  <div class="modal" style="max-width:720px;">
+    <div class="modal-head"><h3 id="wl-plans-title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body" id="wl-plans-body"></div>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlRenderShell('reports', 'nav_reports');
+wlInitModals();
+wlInitTabs();
+
+/* --- Attendance --- */
+const expectedPerEmp = WL_ATTENDANCE_DAYS.length * 8;
+let totalWorked = 0, totalExpected = 0;
+WL_ATTENDANCE.forEach(a => { totalWorked += a.hours.reduce((s, h) => s + h, 0); totalExpected += expectedPerEmp; });
+const attPct = Math.round(totalWorked / totalExpected * 100);
+document.getElementById('wl-rep-att-ring').innerHTML = wlRingSvg(attPct, 96, 10) +
+  `<div class="ring-center" style="position:relative; margin-top:-96px; width:96px; height:96px;"><span class="pct">${attPct}%</span></div>`;
+document.getElementById('wl-rep-att-pct').textContent = totalWorked.toFixed(1) + ' soat';
+document.getElementById('wl-rep-att-sub').textContent = `${totalExpected} soat ${wlT('rep_of_expected')}`;
+document.getElementById('wl-rep-att-bars').innerHTML = WL_ATTENDANCE.map(a => {
+  const e = wlEmployee(a.employee);
+  const worked = a.hours.reduce((s, h) => s + h, 0);
+  const pct = Math.round(worked / expectedPerEmp * 100);
+  return `
+  <div class="bar-row">
+    <span class="lbl" style="width:110px;">${e.name.split(' ')[0]}</span>
+    <div class="bar-track"><div class="bar-fill ${pct < 90 ? 'warn' : ''}" style="width:${Math.min(pct,100)}%"></div></div>
+    <span class="val">${pct}%</span>
+  </div>`;
+}).join('');
+
+/* --- Payroll --- */
+const payrollTotal = WL_PAYROLL.reduce((s, p) => s + p.total, 0);
+document.getElementById('wl-rep-payroll-total').textContent = payrollTotal.toLocaleString('ru-RU') + " so'm";
+document.getElementById('wl-rep-payroll-sub').textContent = WL_PAYROLL_MONTH + ' oyi, ' + WL_PAYROLL.length + ' xodim';
+const maxPay = Math.max(...WL_PAYROLL.map(p => p.total));
+document.getElementById('wl-rep-payroll-bars').innerHTML = WL_PAYROLL.map(p => {
+  const e = wlEmployee(p.employee);
+  const pct = Math.round(p.total / maxPay * 100);
+  return `
+  <div class="bar-row">
+    <span class="lbl" style="width:110px;">${e.name.split(' ')[0]}</span>
+    <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+    <span class="val" style="width:auto; font-size:10.5px;">${(p.total/1000000).toFixed(1)}M</span>
+  </div>`;
+}).join('');
+
+/* --- Lateness --- */
+const lateSorted = [...WL_LATENESS_REPORT].sort((a, b) => b.lateDays - a.lateDays);
+document.getElementById('wl-rep-late-list').innerHTML = lateSorted.map(l => {
+  const e = wlEmployee(l.employee);
+  return `
+  <div style="display:flex; align-items:center; gap:10px;">
+    ${wlAvatar(e, 28)}
+    <div style="flex:1;">
+      <div style="font-size:12.5px; font-weight:700;">${e.name}</div>
+      <div class="muted" style="font-size:11px;">${l.totalMinutes} daqiqa</div>
+    </div>
+    <span class="chip ${l.lateDays === 0 ? 'green' : l.lateDays >= 4 ? 'rose' : 'amber'}">${l.lateDays === 0 ? wlT('rep_no_lateness') : l.lateDays + ' ' + wlT('rep_late_days')}</span>
+  </div>`;
+}).join('');
+
+/* --- Feedback received --- */
+const fbCounts = {};
+WL_FEEDBACK.forEach(f => { fbCounts[f.empId] = (fbCounts[f.empId] || 0) + 1; });
+const fbRanked = Object.keys(fbCounts).map(id => ({ id, count: fbCounts[id] })).sort((a, b) => b.count - a.count);
+document.getElementById('wl-rep-fb-list').innerHTML = fbRanked.map(f => {
+  const e = wlEmployee(f.id);
+  return `
+  <div style="display:flex; align-items:center; gap:10px;">
+    ${wlAvatar(e, 28)}
+    <div style="flex:1;">
+      <div style="font-size:12.5px; font-weight:700;">${e.name}</div>
+      <div class="muted" style="font-size:11px;">${wlRoleOf(e)}</div>
+    </div>
+    <span class="chip blue">${f.count}</span>
+  </div>`;
+}).join('') || `<p class="muted" style="font-size:12.5px;">—</p>`;
+
+/* --- Badges given --- */
+const badgeRanked = [...WL_EMPLOYEES].map(e => ({ e, count: wlBadgesOf(e.id).length })).filter(x => x.count > 0).sort((a, b) => b.count - a.count);
+document.getElementById('wl-rep-badge-list').innerHTML = badgeRanked.map(x => `
+  <div style="display:flex; align-items:center; gap:10px;">
+    ${wlAvatar(x.e, 28)}
+    <div style="flex:1;">
+      <div style="font-size:12.5px; font-weight:700;">${x.e.name}</div>
+      <div class="muted" style="font-size:11px;">${wlRoleOf(x.e)}</div>
+    </div>
+    <span class="chip primary">${x.count} badge</span>
+  </div>
+`).join('') || `<p class="muted" style="font-size:12.5px;">—</p>`;
+
+/* --- Projects --- */
+const STAGE_CHIP = { not_started: 'slate', analysis: 'blue', coding: 'primary', done: 'green' };
+document.getElementById('wl-rep-projects-list').innerHTML = WL_PROJECTS.map(p => `
+  <div style="display:flex; align-items:center; gap:10px; cursor:pointer;" onclick="wlOpenProjectPlansModal(WL_PROJECTS.find(x => x.id === '${p.id}'))">
+    <div style="flex:1; min-width:0;">
+      <div style="font-size:12.5px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${p.name}</div>
+      <div class="bar-track" style="margin-top:6px;"><div class="bar-fill" style="width:${p.progress}%"></div></div>
+    </div>
+    <span class="chip ${STAGE_CHIP[p.stage]}" style="flex-shrink:0;">${wlT('stage_' + p.stage)}</span>
+  </div>
+`).join('');
+
+wlApplyI18n();
+</script>
+</body>
+</html>

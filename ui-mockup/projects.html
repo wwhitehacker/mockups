@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — Loyihalar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head" style="display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h1 data-i18n="projects_title"></h1>
+          <p data-i18n="projects_sub"></p>
+        </div>
+        <button class="btn primary" id="wl-pr-add" data-i18n="projects_add"></button>
+      </div>
+
+      <div id="wl-pr-list" style="display:flex; flex-direction:column; gap:16px;"></div>
+    </main>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-pr-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 data-i18n="projects_add"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label data-i18n="project_field_name"></label><input id="wl-pr-name" placeholder="Loyiha nomi"></div>
+      <div class="field"><label data-i18n="project_lead"></label><select id="wl-pr-lead"></select></div>
+      <div class="field"><label data-i18n="project_field_team"></label><select id="wl-pr-team"></select></div>
+      <div class="field"><label data-i18n="project_field_stage"></label>
+        <select id="wl-pr-stage">
+          <option value="not_started" data-i18n="stage_not_started"></option>
+          <option value="analysis" data-i18n="stage_analysis"></option>
+          <option value="coding" data-i18n="stage_coding"></option>
+        </select>
+      </div>
+      <div class="grid cols-2">
+        <div class="field"><label data-i18n="field_start_date"></label><input id="wl-pr-start" type="date"></div>
+        <div class="field"><label data-i18n="field_end_date"></label><input id="wl-pr-end" type="date"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-pr-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-plans-modal">
+  <div class="modal" style="max-width:720px;">
+    <div class="modal-head"><h3 id="wl-plans-title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body" id="wl-plans-body"></div>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlRenderShell('projects', 'nav_projects');
+wlInitModals();
+
+const STAGES = ['not_started', 'analysis', 'coding', 'done'];
+const STAGE_CHIP = { not_started: 'slate', analysis: 'blue', coding: 'primary', done: 'green' };
+
+function pipelineHtml(stage) {
+  const idx = STAGES.indexOf(stage);
+  return `
+  <div class="stage-pipeline">
+    ${STAGES.map((s, i) => `
+      ${i > 0 ? `<div class="line ${i <= idx ? 'done' : ''}"></div>` : ''}
+      <div class="dot ${i < idx ? 'done' : i === idx ? 'current' : ''}"></div>
+    `).join('')}
+  </div>
+  <div class="stage-labels">${STAGES.map(s => `<span>${wlT('stage_' + s)}</span>`).join('')}</div>`;
+}
+
+function renderProjects() {
+  document.getElementById('wl-pr-list').innerHTML = WL_PROJECTS.map(p => {
+    const lead = wlEmployee(p.lead);
+    const team = p.team.map(id => wlEmployee(id));
+    return `
+    <div class="card" style="cursor:pointer;" onclick="wlOpenProjectPlansModal(WL_PROJECTS.find(x => x.id === '${p.id}'))">
+      <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+        <div>
+          <div style="font-size:14.5px; font-weight:800;">${p.name}</div>
+          <div class="muted" style="font-size:11.5px; margin-top:4px;">${p.startDate} — ${p.dueDate}</div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          ${p.teamId && WL_TEAMS.find(t => t.id === p.teamId) ? `<span class="chip slate">${WL_TEAMS.find(t => t.id === p.teamId).name}</span>` : ''}
+          <span class="chip ${STAGE_CHIP[p.stage]}">${wlT('stage_' + p.stage)}</span>
+        </div>
+      </div>
+
+      <div style="margin-top:16px; max-width:420px;">${pipelineHtml(p.stage)}</div>
+
+      <div class="grid cols-2" style="margin-top:18px;">
+        <div>
+          <div class="label" style="margin-bottom:8px;">${wlT('project_tasks')} — ${p.tasksDone}/${p.tasksTotal} (${p.progress}%)</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${p.progress}%"></div></div>
+
+          <div style="display:flex; gap:20px; margin-top:14px;">
+            <div>
+              <div class="label" style="margin-bottom:6px;" data-i18n="project_lead"></div>
+              <div style="display:flex; align-items:center; gap:8px;">${wlAvatar(lead, 28)}<span style="font-size:12.5px; font-weight:700;">${lead.name}</span></div>
+            </div>
+            <div>
+              <div class="label" style="margin-bottom:6px;" data-i18n="project_team"></div>
+              <div class="avatar-stack">${team.map(t => wlAvatar(t, 28)).join('')}</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="label" style="margin-bottom:8px;" data-i18n="project_stoppers"></div>
+          ${p.stoppers.length ? p.stoppers.map(s => `
+            <div style="display:flex; align-items:flex-start; gap:8px; padding:9px 12px; background:var(--rose-50); border-radius:var(--radius); margin-bottom:8px;">
+              <span style="color:var(--rose); flex-shrink:0; margin-top:1px;">${wlIcon('bug', '')}</span>
+              <div>
+                <p style="font-size:12px; color:var(--text-2); line-height:1.4;">${s.text}</p>
+                <span class="chip rose" style="margin-top:6px; font-size:10.5px;">${s.needsHelpFrom === 'company' ? wlT('project_needs_help_company') : wlEmployee(s.needsHelpFrom).name}</span>
+              </div>
+            </div>
+          `).join('') : `<p class="muted" style="font-size:12px;" data-i18n="project_no_stoppers"></p>`}
+        </div>
+      </div>
+
+      ${p.plans && p.plans.length ? `
+      <div style="margin-top:16px; padding-top:16px; border-top:1px solid var(--border);">
+        <div class="label" style="margin-bottom:8px;">${wlT('project_plans_title')}</div>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          ${p.plans.slice(0, 3).map(pl => `
+            <div style="display:flex; align-items:center; gap:8px; font-size:12px;">
+              <span class="chip ${pl.status === 'done' ? 'green' : 'blue'}" style="padding:2px 7px; font-size:9.5px; flex-shrink:0;">${pl.status === 'done' ? wlT('plan_status_done') : wlT('plan_status_inprogress')}</span>
+              <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${pl.name}</span>
+            </div>
+          `).join('')}
+          ${p.plans.length > 3 ? `<div class="muted" style="font-size:11px; margin-top:2px;">${wlT('plan_more_count').replace('{n}', p.plans.length - 3)}</div>` : ''}
+        </div>
+      </div>` : ''}
+    </div>`;
+  }).join('');
+  wlApplyI18n();
+}
+renderProjects();
+
+document.getElementById('wl-pr-lead').innerHTML = WL_EMPLOYEES.map(e => `<option value="${e.id}">${e.name} — ${wlRoleOf(e)}</option>`).join('');
+document.getElementById('wl-pr-team').innerHTML = `<option value="">${wlT('owner_team_no_project')}</option>` + WL_TEAMS.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+document.getElementById('wl-pr-add').onclick = () => wlOpenModal('wl-pr-modal');
+document.getElementById('wl-pr-save').onclick = (e) => {
+  const name = document.getElementById('wl-pr-name').value.trim();
+  const start = document.getElementById('wl-pr-start').value;
+  const end = document.getElementById('wl-pr-end').value;
+  if (!name || !start || !end) { wlToast("Barcha maydonlarni to'ldiring."); return; }
+  const teamId = document.getElementById('wl-pr-team').value || null;
+  wlBtnLoading(e.currentTarget, () => {
+    if (teamId) WL_PROJECTS.forEach(p => { if (p.teamId === teamId) p.teamId = null; });
+    WL_PROJECTS.push({
+      id: 'pr-' + Date.now(), name,
+      stage: document.getElementById('wl-pr-stage').value,
+      progress: 0, lead: document.getElementById('wl-pr-lead').value, team: [document.getElementById('wl-pr-lead').value], teamId,
+      startDate: start, dueDate: end, tasksTotal: 0, tasksDone: 0, stoppers: [],
+    });
+    renderProjects();
+    wlCloseModal('wl-pr-modal');
+    wlToast("Loyiha qo'shildi.");
+  });
+};
+
+wlApplyI18n();
+</script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass Business — Bosh sahifa</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <h1 data-i18n="owner_dashboard_title"></h1>
+        <p data-i18n="owner_dashboard_sub"></p>
+      </div>
+
+      <div class="grid cols-2" id="wl-owner-cards"></div>
+
+      <div style="text-align:center; margin-top:24px;">
+        <a href="../owner/login.html" class="muted" style="font-size:11.5px; text-decoration:none;" data-i18n="business_to_owner_temp_link"></a>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="../mock-data.js"></script>
+<script src="../i18n.js"></script>
+<script src="../app.js"></script>
+<script src="business-app.js"></script>
+<script>
+wlRenderBusinessShell('home', 'owner_dashboard_title');
+
+const OWNER_CARDS = [
+  { href: 'modules.html', icon: 'monitor', title: 'owner_nav_modules', desc: 'owner_card_modules_desc', ready: true },
+  { href: 'roles.html', icon: 'lock', title: 'owner_nav_roles', desc: 'owner_card_roles_desc', ready: true },
+  { href: 'building.html', icon: 'building', title: 'owner_nav_building', desc: 'owner_card_building_desc', ready: true },
+  { href: 'structure.html', icon: 'hub', title: 'owner_nav_structure', desc: 'owner_card_structure_desc', ready: true },
+  { href: 'settings.html', icon: 'gear', title: 'owner_nav_settings', desc: 'owner_card_settings_desc', ready: false },
+];
+document.getElementById('wl-owner-cards').innerHTML = OWNER_CARDS.map(c => `
+  <a class="card" style="text-decoration:none; display:block;" href="${c.href}">
+    <div style="display:flex; align-items:center; gap:14px;">
+      <div class="badge-ico avatar" style="background:linear-gradient(135deg, var(--primary), #8a5cf6); flex-shrink:0;">${wlIcon(c.icon)}</div>
+      <div style="flex:1;">
+        <div style="font-size:13.5px; font-weight:800; color:var(--text);">${wlT(c.title)}</div>
+        <div class="muted" style="font-size:11.5px; margin-top:3px; line-height:1.4;">${wlT(c.desc)}</div>
+      </div>
+      ${c.ready ? '' : `<span class="chip slate" style="flex-shrink:0;" data-i18n="owner_coming_soon"></span>`}
+    </div>
+  </a>
+`).join('');
+
+wlApplyI18n();
+</script>
+</body>
+</html>

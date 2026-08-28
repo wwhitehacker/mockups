@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — Vazifalar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head" style="display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h1 data-i18n="tasks_title"></h1>
+          <p data-i18n="tasks_sub"></p>
+        </div>
+        <button class="btn primary" id="wl-tasks-add" data-i18n="tasks_add_project"></button>
+      </div>
+
+      <div id="wl-tasks-list" class="grid cols-2" style="gap:16px;"></div>
+    </main>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-newproject-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 data-i18n="tasks_add_project"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label data-i18n="task_field_project_name"></label><input id="wl-newproject-name"></div>
+      <div class="field"><label data-i18n="task_field_project_description"></label><textarea id="wl-newproject-description" rows="3"></textarea></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-newproject-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlRenderShell('tasks', 'nav_tasks');
+wlInitModals();
+
+const WL_TASK_ACCENT_COLORS = ['slate', 'blue', 'amber', 'primary', 'green', 'rose'];
+function wlProjectAccentColor(id) {
+  let sum = 0;
+  for (let i = 0; i < id.length; i++) sum += id.charCodeAt(i);
+  return WL_TASK_ACCENT_COLORS[sum % WL_TASK_ACCENT_COLORS.length];
+}
+
+function renderTaskProjects() {
+  const list = document.getElementById('wl-tasks-list');
+  if (!WL_TASK_PROJECTS.length) {
+    list.innerHTML = `<p class="muted" style="font-size:12.5px;">${wlT('tasks_no_projects')}</p>`;
+    return;
+  }
+  list.innerHTML = WL_TASK_PROJECTS.map(p => {
+    const owner = wlEmployee(p.ownerId);
+    const progress = wlTaskProjectProgress(p);
+    const tasks = wlTasksForProject(p.id);
+    const assignees = [...new Set(tasks.map(t => t.assigneeId).filter(Boolean))].map(wlEmployee).filter(Boolean);
+    const shown = assignees.slice(0, 5);
+    const extra = assignees.length - shown.length;
+    const colChips = p.columns.map(c => ({ c, count: tasks.filter(t => t.columnId === c.id).length })).filter(x => x.count > 0);
+    return `
+    <div class="card wl-task-project-card ${wlProjectAccentColor(p.id)}" onclick="location.href='task-board.html?id=${p.id}'">
+      <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px;">
+        <div>
+          <div style="font-size:14.5px; font-weight:800;">${p.name}</div>
+          ${p.description ? `<p class="muted" style="font-size:11.5px; margin-top:4px;">${p.description}</p>` : ''}
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px; margin-top:16px;">
+        ${owner ? wlAvatar(owner, 26) : ''}
+        <div>
+          <div class="muted" style="font-size:10px; text-transform:uppercase; letter-spacing:.03em;" data-i18n="tasks_project_owner"></div>
+          <div style="font-size:12px; font-weight:700;">${owner ? owner.name : '—'}</div>
+        </div>
+      </div>
+      <div style="margin-top:14px;">
+        <div class="label" style="margin-bottom:6px;">${wlT('project_tasks')} — ${progress.done}/${progress.total} (${progress.pct}%)</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${progress.pct}%"></div></div>
+      </div>
+      ${shown.length ? `
+      <div class="wl-avatar-stack">
+        ${shown.map(e => wlAvatar(e, 22)).join('')}
+        ${extra > 0 ? `<div class="wl-avatar-stack-more">+${extra}</div>` : ''}
+      </div>` : ''}
+      ${colChips.length ? `
+      <div class="wl-task-col-chips">
+        ${colChips.map(x => `<span class="chip ${x.c.color}">${x.c.name} · ${x.count}</span>`).join('')}
+      </div>` : ''}
+    </div>`;
+  }).join('');
+  wlApplyI18n(list);
+}
+renderTaskProjects();
+
+document.getElementById('wl-tasks-add').onclick = () => {
+  document.getElementById('wl-newproject-name').value = '';
+  document.getElementById('wl-newproject-description').value = '';
+  wlOpenModal('wl-newproject-modal');
+};
+document.getElementById('wl-newproject-save').onclick = (e) => {
+  const name = document.getElementById('wl-newproject-name').value.trim();
+  if (!name) { wlToast("Loyiha nomini kiriting."); return; }
+  const description = document.getElementById('wl-newproject-description').value.trim();
+  wlBtnLoading(e.currentTarget, () => {
+    const project = wlCreateTaskProject(name, description, WL_ME_ID);
+    wlCloseModal('wl-newproject-modal');
+    location.href = 'task-board.html?id=' + project.id;
+  });
+};
+
+wlApplyI18n();
+</script>
+</body>
+</html>

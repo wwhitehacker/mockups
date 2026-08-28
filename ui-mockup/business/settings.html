@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass Business — Tashkilot sozlamalari</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <h1 data-i18n="owner_nav_settings"></h1>
+        <p data-i18n="owner_settings_sub"></p>
+      </div>
+
+      <div class="card">
+        <div class="tabs" id="wl-settings-tabs">
+          <button class="tab-btn active" data-tab="wl-tab-badges" data-i18n="owner_settings_tab_badges"></button>
+          <button class="tab-btn" data-tab="wl-tab-certs" data-i18n="owner_settings_tab_certs"></button>
+          <button class="tab-btn" data-tab="wl-tab-discounts" data-i18n="owner_settings_tab_discounts"></button>
+          <button class="tab-btn" data-tab="wl-tab-hub" data-i18n="owner_settings_tab_hub"></button>
+          <button class="tab-btn" data-tab="wl-tab-360" data-i18n="owner_settings_tab_360"></button>
+          <button class="tab-btn" data-tab="wl-tab-events" data-i18n="owner_settings_tab_events"></button>
+          <button class="tab-btn" data-tab="wl-tab-requests" data-i18n="owner_settings_tab_requests"></button>
+          <button class="tab-btn" data-tab="wl-tab-scenarios" data-i18n="owner_settings_tab_scenarios"></button>
+          <button class="tab-btn" data-tab="wl-tab-profile" data-i18n="owner_settings_tab_profile"></button>
+        </div>
+
+        <div class="tab-panel active" id="wl-tab-badges">
+          <div class="card-head" style="padding-left:0; padding-right:0;">
+            <h3 data-i18n="badges_title"></h3>
+            <button class="btn sm primary" id="wl-badge-add" data-i18n="owner_badge_add"></button>
+          </div>
+          <div id="wl-badge-list" style="display:flex; flex-direction:column; gap:0;"></div>
+        </div>
+
+        <div class="tab-panel" id="wl-tab-certs">
+          <div class="card-head" style="padding-left:0; padding-right:0;">
+            <h3 data-i18n="certs_title"></h3>
+            <button class="btn sm primary" id="wl-cert-add" data-i18n="owner_cert_add"></button>
+          </div>
+          <div id="wl-cert-list" style="display:flex; flex-direction:column; gap:0;"></div>
+        </div>
+
+        <div class="tab-panel" id="wl-tab-discounts">
+          <div class="card-head" style="padding-left:0; padding-right:0;">
+            <h3 data-i18n="disc_title"></h3>
+            <button class="btn sm primary" id="wl-disc-add" data-i18n="owner_disc_add"></button>
+          </div>
+          <div id="wl-disc-list" style="display:flex; flex-direction:column; gap:0;"></div>
+        </div>
+
+        <div class="tab-panel" id="wl-tab-hub">
+          <div class="card-head" style="padding-left:0; padding-right:0;">
+            <h3 data-i18n="owner_hub_core_title"></h3>
+            <button class="btn sm primary" id="wl-hubcore-add" data-i18n="owner_hub_core_add"></button>
+          </div>
+          <div id="wl-hubcore-list" style="display:flex; flex-direction:column; gap:0; margin-bottom:22px;"></div>
+
+          <div class="card-head" style="padding-left:0; padding-right:0;">
+            <h3 data-i18n="owner_hub_links_title"></h3>
+            <button class="btn sm primary" id="wl-hublink-add" data-i18n="owner_hub_link_add"></button>
+          </div>
+          <div id="wl-hublink-list" style="display:flex; flex-direction:column; gap:0;"></div>
+        </div>
+
+        <div class="tab-panel" id="wl-tab-360">
+          <div class="card-head" style="padding-left:0; padding-right:0;">
+            <h3 data-i18n="owner_360_criteria_title"></h3>
+            <button class="btn sm primary" id="wl-360crit-add" data-i18n="owner_360_criteria_add"></button>
+          </div>
+          <div id="wl-360crit-list" style="display:flex; flex-direction:column; gap:0; margin-bottom:22px;"></div>
+
+          <div class="card-head" style="padding-left:0; padding-right:0;">
+            <h3 data-i18n="owner_360_scale_title"></h3>
+          </div>
+          <p class="muted" style="font-size:11.5px; margin-bottom:12px;" data-i18n="owner_360_scale_hint"></p>
+          <div class="grid cols-2" style="max-width:360px;">
+            <div class="field" style="margin:0;"><label data-i18n="owner_360_scale_min"></label><input type="number" id="wl-360scale-min"></div>
+            <div class="field" style="margin:0;"><label data-i18n="owner_360_scale_max"></label><input type="number" id="wl-360scale-max"></div>
+          </div>
+          <button class="btn sm primary" style="margin-top:12px;" id="wl-360scale-save" data-i18n="save"></button>
+        </div>
+
+        <div class="tab-panel" id="wl-tab-events">
+          <div class="card-head" style="padding-left:0; padding-right:0;">
+            <h3 data-i18n="owner_events_anniv_title"></h3>
+          </div>
+          <p class="muted" style="font-size:11.5px; margin-bottom:12px;" data-i18n="owner_events_anniv_hint"></p>
+          <div class="field"><label data-i18n="owner_events_anniv_days"></label><input type="number" min="0" id="wl-ev-anniv-days"></div>
+          <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; margin-bottom:12px; cursor:pointer;">
+            <input type="checkbox" id="wl-ev-anniv-post"><span data-i18n="owner_events_anniv_post"></span>
+          </label>
+          <div class="field"><label data-i18n="owner_events_anniv_template"></label><input id="wl-ev-anniv-template"></div>
+          <p class="muted" style="font-size:11px; margin:-8px 0 12px;" data-i18n="owner_events_anniv_template_hint"></p>
+          <div class="field"><label data-i18n="owner_badge_field_icon"></label><div class="wl-icon-picker" id="wl-ev-anniv-icon-picker"></div></div>
+          <button class="btn sm primary" id="wl-ev-anniv-save" data-i18n="save"></button>
+
+          <div class="card-head" style="padding-left:0; padding-right:0; margin-top:26px;">
+            <h3 data-i18n="owner_events_manual_title"></h3>
+            <button class="btn sm primary" id="wl-event-add" data-i18n="owner_event_add"></button>
+          </div>
+          <div id="wl-event-list" style="display:flex; flex-direction:column; gap:0;"></div>
+        </div>
+
+        <div class="tab-panel" id="wl-tab-requests">
+          <div class="card-head" style="padding-left:0; padding-right:0;">
+            <h3 data-i18n="owner_reqtype_title"></h3>
+            <button class="btn sm primary" id="wl-reqtype-add" data-i18n="owner_reqtype_add"></button>
+          </div>
+          <p class="muted" style="font-size:11.5px; margin-bottom:12px;" data-i18n="owner_reqtype_hint"></p>
+          <div id="wl-reqtype-list" style="display:flex; flex-direction:column; gap:0;"></div>
+        </div>
+
+        <div class="tab-panel" id="wl-tab-scenarios">
+          <div class="card-head" style="padding-left:0; padding-right:0;">
+            <h3 data-i18n="hr_scenarios_title"></h3>
+            <div style="display:flex; gap:8px;">
+              <button class="btn sm" id="wl-steplib-open" data-i18n="hr_steplib_open"></button>
+              <button class="btn sm primary" id="wl-scenario-add" data-i18n="hr_scenario_add"></button>
+            </div>
+          </div>
+          <p class="muted" style="font-size:11.5px; margin-bottom:16px;" data-i18n="saas_scenarios_sub"></p>
+          <div class="grid cols-3" id="wl-scenarios-list"></div>
+        </div>
+
+        <div class="tab-panel" id="wl-tab-profile">
+          <div class="card-head" style="padding-left:0; padding-right:0;">
+            <h3 data-i18n="owner_skills_title"></h3>
+            <button class="btn sm primary" id="wl-skill-add" data-i18n="owner_skills_add"></button>
+          </div>
+          <p class="muted" style="font-size:11.5px; margin-bottom:12px;" data-i18n="owner_skills_hint"></p>
+          <div id="wl-skill-list" style="display:flex; flex-direction:column; gap:0; margin-bottom:22px;"></div>
+
+          <div class="card-head" style="padding-left:0; padding-right:0;">
+            <h3 data-i18n="owner_profile_threshold_title"></h3>
+          </div>
+          <p class="muted" style="font-size:11.5px; margin-bottom:12px;" data-i18n="owner_profile_threshold_hint"></p>
+          <div class="field" style="max-width:220px;"><label data-i18n="owner_profile_threshold_field"></label><input type="number" min="0" max="100" id="wl-profile-threshold"></div>
+          <button class="btn sm primary" id="wl-profile-threshold-save" data-i18n="save"></button>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Badge modal -->
+<div class="modal-overlay" id="wl-badge-modal">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-head"><h3 id="wl-badge-modal-title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label data-i18n="owner_badge_field_name"></label><input id="wl-badge-name"></div>
+      <div class="grid cols-2">
+        <div class="field"><label data-i18n="owner_badge_field_cat"></label><input id="wl-badge-cat"></div>
+        <div class="field"><label data-i18n="owner_badge_field_coin"></label><input type="number" min="1" id="wl-badge-coin" value="15"></div>
+      </div>
+      <div class="field"><label data-i18n="owner_badge_field_desc"></label><textarea id="wl-badge-desc"></textarea></div>
+      <div class="field">
+        <label data-i18n="owner_badge_field_peer"></label>
+        <select id="wl-badge-peer">
+          <option value="1" data-i18n="owner_badge_peer_on"></option>
+          <option value="0" data-i18n="owner_badge_peer_off"></option>
+        </select>
+      </div>
+      <div class="field"><label data-i18n="owner_badge_field_icon"></label><div class="wl-icon-picker" id="wl-badge-icon-picker"></div></div>
+      <div class="field"><label data-i18n="owner_badge_field_color"></label><div class="wl-pal-picker" id="wl-badge-pal-picker"></div></div>
+      <div class="field">
+        <label data-i18n="owner_cert_field_visual"></label>
+        <div class="file-drop" id="wl-badge-image-drop"></div>
+        <input type="file" id="wl-badge-image-input" accept="image/*" style="display:none;">
+        <p class="muted" style="font-size:11px; margin-top:6px;" data-i18n="owner_image_or_icon_hint"></p>
+        <button type="button" class="btn sm" id="wl-badge-image-clear" style="margin-top:6px;" data-i18n="owner_remove_image"></button>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-badge-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Certificate modal -->
+<div class="modal-overlay" id="wl-cert-modal">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-head"><h3 id="wl-cert-modal-title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label data-i18n="owner_cert_field_name"></label><input id="wl-cert-name"></div>
+      <div class="grid cols-2">
+        <div class="field"><label data-i18n="owner_cert_field_issuer"></label><input id="wl-cert-issuer"></div>
+        <div class="field">
+          <label data-i18n="owner_cert_field_tier"></label>
+          <select id="wl-cert-tier">
+            <option value="gold">gold</option>
+            <option value="silver">silver</option>
+            <option value="bronze">bronze</option>
+          </select>
+        </div>
+      </div>
+      <div class="field"><label data-i18n="owner_cert_field_priority"></label><input type="number" min="1" id="wl-cert-priority" value="1"></div>
+      <div class="field"><label data-i18n="owner_cert_field_note"></label><textarea id="wl-cert-note"></textarea></div>
+      <div class="field"><label data-i18n="owner_badge_field_icon"></label><div class="wl-icon-picker" id="wl-cert-icon-picker"></div></div>
+      <div class="field"><label data-i18n="owner_badge_field_color"></label><div class="wl-pal-picker" id="wl-cert-pal-picker"></div></div>
+      <div class="field">
+        <label data-i18n="owner_cert_field_visual"></label>
+        <div class="file-drop" id="wl-cert-image-drop"></div>
+        <input type="file" id="wl-cert-image-input" accept="image/*" style="display:none;">
+        <p class="muted" style="font-size:11px; margin-top:6px;" data-i18n="owner_image_or_icon_hint"></p>
+        <button type="button" class="btn sm" id="wl-cert-image-clear" style="margin-top:6px;" data-i18n="owner_remove_image"></button>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-cert-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Discount modal -->
+<div class="modal-overlay" id="wl-disc-modal">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-head"><h3 id="wl-disc-modal-title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label data-i18n="owner_disc_field_name"></label><input id="wl-disc-name"></div>
+      <div class="grid cols-2">
+        <div class="field"><label data-i18n="owner_disc_field_cat"></label><input id="wl-disc-cat"></div>
+        <div class="field"><label data-i18n="owner_disc_field_pct"></label><input type="number" min="1" max="90" id="wl-disc-pct" value="10"></div>
+      </div>
+      <div class="field"><label data-i18n="owner_disc_field_desc"></label><textarea id="wl-disc-desc"></textarea></div>
+      <div class="field"><label data-i18n="owner_badge_field_icon"></label><div class="wl-icon-picker" id="wl-disc-icon-picker"></div></div>
+      <div class="field"><label data-i18n="owner_badge_field_color"></label><div class="wl-pal-picker" id="wl-disc-pal-picker"></div></div>
+      <div class="field">
+        <label data-i18n="owner_cert_field_visual"></label>
+        <div class="file-drop" id="wl-disc-image-drop"></div>
+        <input type="file" id="wl-disc-image-input" accept="image/*" style="display:none;">
+        <p class="muted" style="font-size:11px; margin-top:6px;" data-i18n="owner_image_or_icon_hint"></p>
+        <button type="button" class="btn sm" id="wl-disc-image-clear" style="margin-top:6px;" data-i18n="owner_remove_image"></button>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-disc-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Company Hub — core system modal -->
+<div class="modal-overlay" id="wl-hubcore-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="wl-hubcore-modal-title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label data-i18n="owner_hub_field_name"></label><input id="wl-hubcore-name"></div>
+      <div class="field"><label data-i18n="owner_hub_field_url"></label><input id="wl-hubcore-url" placeholder="https://..."></div>
+      <div class="field"><label data-i18n="owner_badge_field_icon"></label><div class="wl-icon-picker" id="wl-hubcore-icon-picker"></div></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-hubcore-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Company Hub — Confluence link modal -->
+<div class="modal-overlay" id="wl-hublink-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="wl-hublink-modal-title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label data-i18n="owner_hub_field_name"></label><input id="wl-hublink-name"></div>
+      <div class="field"><label data-i18n="owner_hub_field_url"></label><input id="wl-hublink-url" placeholder="https://..."></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-hublink-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-360crit-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="wl-360crit-modal-title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label data-i18n="owner_360_criteria_field_name"></label><input id="wl-360crit-name"></div>
+      <div class="field"><label data-i18n="owner_badge_field_color"></label><div class="wl-pal-picker" id="wl-360crit-pal-picker"></div></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-360crit-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-skill-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="wl-skill-modal-title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label data-i18n="owner_skills_field_name"></label><input id="wl-skill-name"></div>
+      <div class="field"><label data-i18n="owner_skills_field_type"></label>
+        <select id="wl-skill-type"></select>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-skill-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Manual event modal -->
+<div class="modal-overlay" id="wl-event-modal">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-head"><h3 id="wl-event-modal-title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label data-i18n="owner_event_field_title"></label><input id="wl-event-title"></div>
+      <div class="grid cols-2">
+        <div class="field"><label data-i18n="owner_event_field_date"></label><input type="date" id="wl-event-date"></div>
+        <div class="field"><label data-i18n="owner_events_anniv_days"></label><input type="number" min="0" id="wl-event-days" value="3"></div>
+      </div>
+      <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; margin-bottom:12px; cursor:pointer;">
+        <input type="checkbox" id="wl-event-post"><span data-i18n="owner_events_anniv_post"></span>
+      </label>
+      <div class="field"><label data-i18n="owner_event_field_newstext"></label><input id="wl-event-newstext"></div>
+      <p class="muted" style="font-size:11px; margin:-8px 0 12px;" data-i18n="owner_event_field_newstext_hint"></p>
+      <div class="field"><label data-i18n="owner_badge_field_icon"></label><div class="wl-icon-picker" id="wl-event-icon-picker"></div></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-event-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Request type (So'rov turi) modal -->
+<div class="modal-overlay" id="wl-reqtype-modal">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-head"><h3 id="wl-reqtype-modal-title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label data-i18n="owner_reqtype_field_name"></label><input id="wl-reqtype-name"></div>
+      <div class="field">
+        <label data-i18n="owner_reqtype_field_form"></label>
+        <select id="wl-reqtype-form">
+          <option value="simple" data-i18n="owner_reqtype_form_simple"></option>
+          <option value="range" data-i18n="owner_reqtype_form_range"></option>
+          <option value="equipment" data-i18n="owner_reqtype_form_equipment"></option>
+        </select>
+      </div>
+      <div class="field">
+        <label data-i18n="owner_reqtype_field_stage_count"></label>
+        <input type="number" min="0" max="6" id="wl-reqtype-stage-count">
+      </div>
+      <p class="muted" style="font-size:11px; margin:-8px 0 12px;" data-i18n="owner_reqtype_field_stage_count_hint"></p>
+      <div id="wl-reqtype-stage-nodes" style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px;"></div>
+      <div class="field"><label data-i18n="owner_badge_field_icon"></label><div class="wl-icon-picker" id="wl-reqtype-icon-picker"></div></div>
+      <div class="field"><label data-i18n="owner_badge_field_color"></label><div class="wl-pal-picker" id="wl-reqtype-pal-picker"></div></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-reqtype-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Qadamlar kutubxonasi — barcha tashkilotlar uchun umumiy, qayta ishlatiladigan qadam ta'riflari -->
+<div class="modal-overlay" id="wl-steplib-modal">
+  <div class="modal" style="max-width:620px;">
+    <div class="modal-head"><h3 data-i18n="hr_steplib_title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <p class="muted" style="font-size:12px; margin-bottom:14px;" data-i18n="hr_steplib_sub"></p>
+      <div style="display:flex; justify-content:flex-end; margin-bottom:12px;">
+        <button class="btn sm primary" id="wl-steplib-add-open" data-i18n="hr_step_add"></button>
+      </div>
+      <div id="wl-steplib-rows" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="hr_process_close"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Ssenariy yaratish/tahrirlash — chap: nom/tavsif/trigger; o'ng: kutubxonadan
+     tortib (yoki bosib) qadam qo'shish + tanlangan qadamlarni tartiblash. -->
+<div class="modal-overlay" id="wl-scenario-modal">
+  <div class="modal" style="max-width:980px;">
+    <div class="modal-head"><h3 id="wl-scenario-modal-title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="grid cols-2" style="align-items:start; gap:28px;">
+        <div>
+          <div class="field"><label data-i18n="hr_scenario_field_name"></label><input id="wl-scenario-name" placeholder="Masalan: Onboarding"></div>
+          <div class="field"><label data-i18n="hr_scenario_field_desc"></label><input id="wl-scenario-desc"></div>
+          <div class="field">
+            <label data-i18n="hr_scenario_field_trigger_type"></label>
+            <select id="wl-scenario-trigger">
+              <option value="onboarding" data-i18n="hr_trigger_onboarding"></option>
+              <option value="levelup" data-i18n="hr_trigger_levelup"></option>
+              <option value="offboarding" data-i18n="hr_trigger_offboarding"></option>
+              <option value="internship" data-i18n="hr_trigger_internship"></option>
+              <option value="custom" data-i18n="hr_trigger_custom"></option>
+            </select>
+          </div>
+          <div class="field">
+            <label data-i18n="hr_scenario_field_trigger_request"></label>
+            <select id="wl-scenario-trigger-request" onchange="wlRenderScenarioTriggerStageOptions(null)">
+              <option value="" data-i18n="hr_trigger_request_none"></option>
+            </select>
+            <p class="muted" style="font-size:10.5px; margin-top:5px;" data-i18n="hr_scenario_trigger_request_hint"></p>
+          </div>
+          <div class="field" id="wl-scenario-trigger-stage-field" style="display:none;">
+            <label data-i18n="hr_scenario_field_trigger_stage"></label>
+            <select id="wl-scenario-trigger-stage"></select>
+            <p class="muted" style="font-size:10.5px; margin-top:5px;" data-i18n="hr_scenario_trigger_stage_hint"></p>
+          </div>
+          <div class="field">
+            <label data-i18n="hr_scenario_field_notify"></label>
+            <p class="muted" style="font-size:10.5px; margin:-2px 0 8px;" data-i18n="hr_scenario_notify_hint"></p>
+            <div id="wl-scenario-notify-roles" style="display:flex; flex-direction:column; gap:7px;"></div>
+          </div>
+        </div>
+        <div>
+          <label style="font-size:12.5px; font-weight:700; color:var(--text-2); display:block; margin-bottom:4px;" data-i18n="hr_scenario_library_title"></label>
+          <p class="muted" style="font-size:11px; margin-bottom:8px;" data-i18n="hr_scenario_library_hint"></p>
+          <div id="wl-scenario-library-list" style="display:flex; flex-wrap:wrap; gap:6px; min-height:30px; padding:10px; border:1.5px dashed var(--border); border-radius:var(--radius-sm); margin-bottom:16px;"></div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
+            <label style="font-size:12.5px; font-weight:700; color:var(--text-2);" data-i18n="hr_scenario_steps_title"></label>
+            <button class="btn sm" id="wl-step-add-open" data-i18n="hr_step_add"></button>
+          </div>
+          <p class="muted" style="font-size:11px; margin-bottom:10px;" data-i18n="hr_scenario_steps_hint"></p>
+          <div id="wl-scenario-steps-list" style="display:flex; flex-direction:column; gap:8px; min-height:60px;"></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-scenario-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Yangi/tahrirlash — Step — kutubxona (wl-steplib-modal) ustida YOKI ssenariy builder
+     (wl-scenario-modal) ustida ochilishi mumkin (wlStepModalContext bilan farqlanadi). DOM'da
+     ikkalasidan HAM keyin turadi — barcha modal-overlay bir xil z-index'da bo'lgani uchun,
+     ustma-ust ochilganda oxirgisi tepada ko'rinadi (aks holda sub-modal orqada qolib qolardi). -->
+<div class="modal-overlay" id="wl-step-modal">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-head"><h3 id="wl-step-modal-title" data-i18n="hr_step_add"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label data-i18n="hr_step_field_name"></label><input id="wl-step-name"></div>
+      <div class="field"><label data-i18n="hr_step_field_details"></label><input id="wl-step-details"></div>
+      <div style="display:flex; flex-direction:column; gap:9px; margin-top:12px;">
+        <label class="wl-perm-check" style="display:flex; font-size:12.5px;"><input type="checkbox" id="wl-step-time"><span data-i18n="hr_step_setting_time"></span></label>
+        <label class="wl-perm-check" style="display:flex; font-size:12.5px;"><input type="checkbox" id="wl-step-assignees"><span data-i18n="hr_step_setting_assignees"></span></label>
+        <label class="wl-perm-check" style="display:flex; font-size:12.5px;"><input type="checkbox" id="wl-step-room"><span data-i18n="hr_step_setting_room"></span></label>
+        <label class="wl-perm-check" style="display:flex; font-size:12.5px;"><input type="checkbox" id="wl-step-360"><span data-i18n="hr_step_setting_360"></span></label>
+        <label class="wl-perm-check" style="display:flex; font-size:12.5px;"><input type="checkbox" id="wl-step-comment"><span data-i18n="hr_step_setting_comment"></span></label>
+      </div>
+      <p class="muted" id="wl-step-room-hint" style="font-size:11px; margin-top:8px; display:none;" data-i18n="hr_step_room_forces_time"></p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-step-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<script src="../mock-data.js"></script>
+<script src="../i18n.js"></script>
+<script src="../app.js"></script>
+<script src="business-app.js"></script>
+<script>
+wlRenderBusinessShell('settings', 'owner_nav_settings');
+wlInitModals();
+wlInitTabs();
+
+/* ============================================================
+   Badge & Coin
+   ============================================================ */
+let wlEditingBadgeId = null;
+let wlBadgeImage = null;
+
+function renderBadgeList() {
+  document.getElementById('wl-badge-list').innerHTML = WL_BADGES.map((b, i) => `
+    <div style="display:flex; align-items:center; gap:12px; padding:12px 0; ${i > 0 ? 'border-top:1px solid var(--border);' : ''} cursor:pointer;" onclick="wlOpenBadgeModal('${b.id}')">
+      ${wlBadgeVisual(b, { size: 40, radius: 10 })}
+      <div style="flex:1; min-width:0;">
+        <div style="font-size:13px; font-weight:700;">${wlBadgeName(b)}</div>
+        <div class="muted" style="font-size:11px;">${b.cat} &middot; ${b.holders.length} kishida</div>
+      </div>
+      <div class="coin-pill"><span class="ico">₩</span><b>${b.coinValue || 15}</b></div>
+      <span class="chip ${b.peer ? 'primary' : 'slate'}" style="font-size:10px;">${b.peer ? wlT('owner_badge_peer_on') : wlT('owner_badge_peer_off')}</span>
+      <button class="icon-btn" title="${wlT('action_delete')}" onclick="event.stopPropagation(); wlDeleteBadge('${b.id}')">${wlIcon('minus')}</button>
+    </div>
+  `).join('') || `<p class="muted" style="font-size:12.5px; padding:14px 0;">—</p>`;
+}
+renderBadgeList();
+
+const wlBadgeIconPicker = document.getElementById('wl-badge-icon-picker');
+const wlBadgePalPicker = document.getElementById('wl-badge-pal-picker');
+let wlBadgeSelectedIcon = 'badge';
+let wlBadgeSelectedPal = '';
+const wlRenderBadgeImageDrop = wlInitImageDrop(
+  document.getElementById('wl-badge-image-drop'),
+  document.getElementById('wl-badge-image-input'),
+  () => wlBadgeImage,
+  (v) => { wlBadgeImage = v; }
+);
+document.getElementById('wl-badge-image-clear').onclick = () => { wlBadgeImage = null; wlRenderBadgeImageDrop(); };
+
+function wlOpenBadgeModal(id) {
+  const b = id ? WL_BADGES.find(x => x.id === id) : null;
+  wlEditingBadgeId = b ? b.id : null;
+  document.getElementById('wl-badge-modal-title').textContent = b ? wlBadgeName(b) : wlT('owner_badge_add');
+  document.getElementById('wl-badge-name').value = b ? b.name : '';
+  document.getElementById('wl-badge-cat').value = b ? b.cat : '';
+  document.getElementById('wl-badge-coin').value = b ? (b.coinValue || 15) : 15;
+  document.getElementById('wl-badge-desc').value = b ? b.desc : '';
+  document.getElementById('wl-badge-peer').value = b ? (b.peer ? '1' : '0') : '1';
+  wlBadgeSelectedIcon = b ? b.icon : 'badge';
+  wlBadgeSelectedPal = b ? (b.pal || '') : '';
+  wlBadgeImage = b ? (b.image || null) : null;
+  wlBadgeIconPicker.innerHTML = wlIconPickerHtml(wlBadgeSelectedIcon);
+  wlIconPickerInit(wlBadgeIconPicker, (icon) => wlBadgeSelectedIcon = icon);
+  wlBadgePalPicker.innerHTML = wlPalPickerHtml(wlBadgeSelectedPal);
+  wlPalPickerInit(wlBadgePalPicker, (pal) => wlBadgeSelectedPal = pal);
+  wlRenderBadgeImageDrop();
+  wlOpenModal('wl-badge-modal');
+}
+document.getElementById('wl-badge-add').onclick = () => wlOpenBadgeModal(null);
+
+document.getElementById('wl-badge-save').onclick = (e) => {
+  const name = document.getElementById('wl-badge-name').value.trim();
+  if (!name) { wlToast("Badge nomini kiriting."); return; }
+  const cat = document.getElementById('wl-badge-cat').value.trim();
+  const coinValue = Math.max(1, parseInt(document.getElementById('wl-badge-coin').value, 10) || 15);
+  const desc = document.getElementById('wl-badge-desc').value.trim();
+  const peer = document.getElementById('wl-badge-peer').value === '1';
+  wlBtnLoading(e.currentTarget, () => {
+    if (wlEditingBadgeId) {
+      const b = WL_BADGES.find(x => x.id === wlEditingBadgeId);
+      Object.assign(b, { name, cat, coinValue, desc, peer, icon: wlBadgeSelectedIcon, pal: wlBadgeSelectedPal, image: wlBadgeImage });
+      wlToast("Badge yangilandi.");
+    } else {
+      WL_BADGES.push({ id: 'b-' + Date.now(), name, nameRu: name, cat, coinValue, desc, peer, icon: wlBadgeSelectedIcon, pal: wlBadgeSelectedPal, image: wlBadgeImage, holders: [] });
+      wlToast("Badge yaratildi.");
+    }
+    wlSaveBadges();
+    renderBadgeList();
+    wlCloseModal('wl-badge-modal');
+  });
+};
+
+function wlDeleteBadge(id) {
+  const idx = WL_BADGES.findIndex(b => b.id === id);
+  if (idx > -1) WL_BADGES.splice(idx, 1);
+  wlSaveBadges();
+  renderBadgeList();
+  wlToast("Badge o'chirildi.");
+}
+
+/* ============================================================
+   Sertifikatlar
+   ============================================================ */
+let wlEditingCertId = null;
+let wlCertImage = null;
+
+function renderCertList() {
+  const sorted = [...WL_CERTIFICATES].sort((a, b) => a.priority - b.priority);
+  document.getElementById('wl-cert-list').innerHTML = sorted.map((c, i) => `
+    <div style="display:flex; align-items:center; gap:12px; padding:12px 0; ${i > 0 ? 'border-top:1px solid var(--border);' : ''} cursor:pointer;" onclick="wlOpenCertModal('${c.id}')">
+      ${wlCertVisual(c, { size: 40, radius: 10 })}
+      <div style="flex:1; min-width:0;">
+        <div style="font-size:13px; font-weight:700;">${c.name}</div>
+        <div class="muted" style="font-size:11px;">${c.issuer} &middot; ${c.holders.length} kishida</div>
+      </div>
+      <span class="chip slate">#${c.priority}</span>
+      <span class="chip ${c.tier === 'gold' ? 'amber' : 'slate'}">${c.tier}</span>
+      <button class="icon-btn" title="${wlT('action_delete')}" onclick="event.stopPropagation(); wlDeleteCert('${c.id}')">${wlIcon('minus')}</button>
+    </div>
+  `).join('') || `<p class="muted" style="font-size:12.5px; padding:14px 0;">—</p>`;
+}
+renderCertList();
+
+const wlCertIconPicker = document.getElementById('wl-cert-icon-picker');
+const wlCertPalPicker = document.getElementById('wl-cert-pal-picker');
+let wlCertSelectedIcon = 'cert';
+let wlCertSelectedPal = '';
+const wlRenderCertImageDrop = wlInitImageDrop(
+  document.getElementById('wl-cert-image-drop'),
+  document.getElementById('wl-cert-image-input'),
+  () => wlCertImage,
+  (v) => { wlCertImage = v; }
+);
+document.getElementById('wl-cert-image-clear').onclick = () => { wlCertImage = null; wlRenderCertImageDrop(); };
+
+function wlOpenCertModal(id) {
+  const c = id ? WL_CERTIFICATES.find(x => x.id === id) : null;
+  wlEditingCertId = c ? c.id : null;
+  document.getElementById('wl-cert-modal-title').textContent = c ? c.name : wlT('owner_cert_add');
+  document.getElementById('wl-cert-name').value = c ? c.name : '';
+  document.getElementById('wl-cert-issuer').value = c ? c.issuer : '';
+  document.getElementById('wl-cert-tier').value = c ? c.tier : 'gold';
+  document.getElementById('wl-cert-priority').value = c ? c.priority : (WL_CERTIFICATES.length + 1);
+  document.getElementById('wl-cert-note').value = c ? (c.note || '') : '';
+  wlCertSelectedIcon = c ? (c.icon || 'cert') : 'cert';
+  wlCertSelectedPal = c ? (c.pal || '') : '';
+  wlCertImage = c ? (c.image || null) : null;
+  wlCertIconPicker.innerHTML = wlIconPickerHtml(wlCertSelectedIcon);
+  wlIconPickerInit(wlCertIconPicker, (icon) => wlCertSelectedIcon = icon);
+  wlCertPalPicker.innerHTML = wlPalPickerHtml(wlCertSelectedPal);
+  wlPalPickerInit(wlCertPalPicker, (pal) => wlCertSelectedPal = pal);
+  wlRenderCertImageDrop();
+  wlOpenModal('wl-cert-modal');
+}
+document.getElementById('wl-cert-add').onclick = () => wlOpenCertModal(null);
+
+document.getElementById('wl-cert-save').onclick = (e) => {
+  const name = document.getElementById('wl-cert-name').value.trim();
+  if (!name) { wlToast("Sertifikat nomini kiriting."); return; }
+  const issuer = document.getElementById('wl-cert-issuer').value.trim();
+  const tier = document.getElementById('wl-cert-tier').value;
+  const priority = Math.max(1, parseInt(document.getElementById('wl-cert-priority').value, 10) || 1);
+  const note = document.getElementById('wl-cert-note').value.trim();
+  wlBtnLoading(e.currentTarget, () => {
+    if (wlEditingCertId) {
+      const c = WL_CERTIFICATES.find(x => x.id === wlEditingCertId);
+      Object.assign(c, { name, issuer, tier, priority, note, icon: wlCertSelectedIcon, pal: wlCertSelectedPal, image: wlCertImage });
+      wlToast("Sertifikat yangilandi.");
+    } else {
+      WL_CERTIFICATES.push({ id: 'c-' + Date.now(), name, issuer, tier, priority, note, icon: wlCertSelectedIcon, pal: wlCertSelectedPal, image: wlCertImage, holders: [] });
+      wlToast("Sertifikat yaratildi.");
+    }
+    wlSaveCertificates();
+    renderCertList();
+    wlCloseModal('wl-cert-modal');
+  });
+};
+
+function wlDeleteCert(id) {
+  const idx = WL_CERTIFICATES.findIndex(c => c.id === id);
+  if (idx > -1) WL_CERTIFICATES.splice(idx, 1);
+  wlSaveCertificates();
+  renderCertList();
+  wlToast("Sertifikat o'chirildi.");
+}
+
+/* ============================================================
+   Chegirmalar
+   ============================================================ */
+let wlEditingDiscId = null;
+let wlDiscImage = null;
+
+function renderDiscList() {
+  document.getElementById('wl-disc-list').innerHTML = WL_DISCOUNTS.map((d, i) => `
+    <div style="display:flex; align-items:center; gap:12px; padding:12px 0; ${i > 0 ? 'border-top:1px solid var(--border);' : ''} cursor:pointer;" onclick="wlOpenDiscModal('${d.id}')">
+      ${wlDiscVisual(d, { size: 40 })}
+      <div style="flex:1; min-width:0;">
+        <div style="font-size:13px; font-weight:700;">${d.name}</div>
+        <div class="muted" style="font-size:11px;">${d.cat}</div>
+      </div>
+      <span class="chip green">-${d.pct}%</span>
+      <button class="icon-btn" title="${wlT('action_delete')}" onclick="event.stopPropagation(); wlDeleteDisc('${d.id}')">${wlIcon('minus')}</button>
+    </div>
+  `).join('') || `<p class="muted" style="font-size:12.5px; padding:14px 0;">—</p>`;
+}
+renderDiscList();
+
+const wlDiscIconPicker = document.getElementById('wl-disc-icon-picker');
+const wlDiscPalPicker = document.getElementById('wl-disc-pal-picker');
+let wlDiscSelectedIcon = '';
+let wlDiscSelectedPal = '';
+const wlRenderDiscImageDrop = wlInitImageDrop(
+  document.getElementById('wl-disc-image-drop'),
+  document.getElementById('wl-disc-image-input'),
+  () => wlDiscImage,
+  (v) => { wlDiscImage = v; }
+);
+document.getElementById('wl-disc-image-clear').onclick = () => { wlDiscImage = null; wlRenderDiscImageDrop(); };
+
+function wlOpenDiscModal(id) {
+  const d = id ? WL_DISCOUNTS.find(x => x.id === id) : null;
+  wlEditingDiscId = d ? d.id : null;
+  document.getElementById('wl-disc-modal-title').textContent = d ? d.name : wlT('owner_disc_add');
+  document.getElementById('wl-disc-name').value = d ? d.name : '';
+  document.getElementById('wl-disc-cat').value = d ? d.cat : '';
+  document.getElementById('wl-disc-pct').value = d ? d.pct : 10;
+  document.getElementById('wl-disc-desc').value = d ? (d.desc || '') : '';
+  wlDiscSelectedIcon = d ? (d.icon || '') : '';
+  wlDiscSelectedPal = d ? (d.pal || '') : '';
+  wlDiscImage = d ? (d.image || null) : null;
+  wlDiscIconPicker.innerHTML = wlIconPickerHtml(wlDiscSelectedIcon);
+  wlIconPickerInit(wlDiscIconPicker, (icon) => wlDiscSelectedIcon = icon);
+  wlDiscPalPicker.innerHTML = wlPalPickerHtml(wlDiscSelectedPal);
+  wlPalPickerInit(wlDiscPalPicker, (pal) => wlDiscSelectedPal = pal);
+  wlRenderDiscImageDrop();
+  wlOpenModal('wl-disc-modal');
+}
+document.getElementById('wl-disc-add').onclick = () => wlOpenDiscModal(null);
+
+document.getElementById('wl-disc-save').onclick = (e) => {
+  const name = document.getElementById('wl-disc-name').value.trim();
+  if (!name) { wlToast("Hamkor nomini kiriting."); return; }
+  const cat = document.getElementById('wl-disc-cat').value.trim();
+  const pct = Math.min(90, Math.max(1, parseInt(document.getElementById('wl-disc-pct').value, 10) || 10));
+  const desc = document.getElementById('wl-disc-desc').value.trim();
+  wlBtnLoading(e.currentTarget, () => {
+    if (wlEditingDiscId) {
+      const d = WL_DISCOUNTS.find(x => x.id === wlEditingDiscId);
+      Object.assign(d, { name, cat, pct, desc, icon: wlDiscSelectedIcon, pal: wlDiscSelectedPal, image: wlDiscImage });
+      wlToast("Chegirma yangilandi.");
+    } else {
+      WL_DISCOUNTS.push({ id: 'd-' + Date.now(), name, cat, pct, desc, icon: wlDiscSelectedIcon, pal: wlDiscSelectedPal, image: wlDiscImage });
+      wlToast("Chegirma yaratildi.");
+    }
+    wlSaveDiscounts();
+    renderDiscList();
+    wlCloseModal('wl-disc-modal');
+  });
+};
+
+function wlDeleteDisc(id) {
+  const idx = WL_DISCOUNTS.findIndex(d => d.id === id);
+  if (idx > -1) WL_DISCOUNTS.splice(idx, 1);
+  wlSaveDiscounts();
+  renderDiscList();
+  wlToast("Chegirma o'chirildi.");
+}
+
+/* ============================================================
+   Company Hub — core systems + Confluence links
+   ============================================================ */
+let wlEditingHubCoreId = null;
+
+function renderHubCoreList() {
+  document.getElementById('wl-hubcore-list').innerHTML = WL_HUB_CORE.map((c, i) => `
+    <div style="display:flex; align-items:center; gap:12px; padding:12px 0; ${i > 0 ? 'border-top:1px solid var(--border);' : ''} cursor:pointer;" onclick="wlOpenHubCoreModal('${c.id}')">
+      <div class="badge-ico avatar" style="width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg, var(--primary), #8a5cf6);">${wlIcon(c.icon)}</div>
+      <div style="flex:1; min-width:0;">
+        <div style="font-size:13px; font-weight:700;">${c.name}</div>
+        <div class="muted" style="font-size:11px; word-break:break-all;">${c.url}</div>
+      </div>
+      <button class="icon-btn" title="${wlT('action_delete')}" onclick="event.stopPropagation(); wlDeleteHubCore('${c.id}')">${wlIcon('minus')}</button>
+    </div>
+  `).join('') || `<p class="muted" style="font-size:12.5px; padding:14px 0;">—</p>`;
+}
+renderHubCoreList();
+
+const wlHubCoreIconPicker = document.getElementById('wl-hubcore-icon-picker');
+let wlHubCoreSelectedIcon = 'hub';
+
+function wlOpenHubCoreModal(id) {
+  const c = id ? WL_HUB_CORE.find(x => x.id === id) : null;
+  wlEditingHubCoreId = c ? c.id : null;
+  document.getElementById('wl-hubcore-modal-title').textContent = c ? c.name : wlT('owner_hub_core_add');
+  document.getElementById('wl-hubcore-name').value = c ? c.name : '';
+  document.getElementById('wl-hubcore-url').value = c ? c.url : '';
+  wlHubCoreSelectedIcon = c ? c.icon : 'hub';
+  wlHubCoreIconPicker.innerHTML = wlIconPickerHtml(wlHubCoreSelectedIcon);
+  wlIconPickerInit(wlHubCoreIconPicker, (icon) => wlHubCoreSelectedIcon = icon);
+  wlOpenModal('wl-hubcore-modal');
+}
+document.getElementById('wl-hubcore-add').onclick = () => wlOpenHubCoreModal(null);
+
+document.getElementById('wl-hubcore-save').onclick = (e) => {
+  const name = document.getElementById('wl-hubcore-name').value.trim();
+  const url = document.getElementById('wl-hubcore-url').value.trim();
+  if (!name || !url) { wlToast("Nomi va havolani to'ldiring."); return; }
+  wlBtnLoading(e.currentTarget, () => {
+    if (wlEditingHubCoreId) {
+      const c = WL_HUB_CORE.find(x => x.id === wlEditingHubCoreId);
+      Object.assign(c, { name, url, icon: wlHubCoreSelectedIcon });
+      wlToast("Tizim yangilandi.");
+    } else {
+      WL_HUB_CORE.push({ id: 'hc-' + Date.now(), name, url, icon: wlHubCoreSelectedIcon });
+      wlToast("Tizim qo'shildi.");
+    }
+    wlSaveHubCore();
+    renderHubCoreList();
+    wlCloseModal('wl-hubcore-modal');
+  });
+};
+
+function wlDeleteHubCore(id) {
+  const idx = WL_HUB_CORE.findIndex(c => c.id === id);
+  if (idx > -1) WL_HUB_CORE.splice(idx, 1);
+  wlSaveHubCore();
+  renderHubCoreList();
+  wlToast("Tizim o'chirildi.");
+}
+
+let wlEditingHubLinkId = null;
+
+function renderHubLinkList() {
+  document.getElementById('wl-hublink-list').innerHTML = WL_HUB_LINKS.map((l, i) => `
+    <div style="display:flex; align-items:center; gap:12px; padding:12px 0; ${i > 0 ? 'border-top:1px solid var(--border);' : ''} cursor:pointer;" onclick="wlOpenHubLinkModal('${l.id}')">
+      <div style="width:32px; height:32px; border-radius:8px; background:var(--slate-50); display:grid; place-items:center; color:var(--text-2); flex-shrink:0;">${wlIcon('cert', 'ico-sm')}</div>
+      <div style="flex:1; min-width:0;">
+        <div style="font-size:13px; font-weight:700;">${l.name}</div>
+        <div class="muted" style="font-size:11px; word-break:break-all;">${l.url}</div>
+      </div>
+      <button class="icon-btn" title="${wlT('action_delete')}" onclick="event.stopPropagation(); wlDeleteHubLink('${l.id}')">${wlIcon('minus')}</button>
+    </div>
+  `).join('') || `<p class="muted" style="font-size:12.5px; padding:14px 0;">—</p>`;
+}
+renderHubLinkList();
+
+function wlOpenHubLinkModal(id) {
+  const l = id ? WL_HUB_LINKS.find(x => x.id === id) : null;
+  wlEditingHubLinkId = l ? l.id : null;
+  document.getElementById('wl-hublink-modal-title').textContent = l ? l.name : wlT('owner_hub_link_add');
+  document.getElementById('wl-hublink-name').value = l ? l.name : '';
+  document.getElementById('wl-hublink-url').value = l ? l.url : '';
+  wlOpenModal('wl-hublink-modal');
+}
+document.getElementById('wl-hublink-add').onclick = () => wlOpenHubLinkModal(null);
+
+document.getElementById('wl-hublink-save').onclick = (e) => {
+  const name = document.getElementById('wl-hublink-name').value.trim();
+  const url = document.getElementById('wl-hublink-url').value.trim();
+  if (!name || !url) { wlToast("Nomi va havolani to'ldiring."); return; }
+  wlBtnLoading(e.currentTarget, () => {
+    if (wlEditingHubLinkId) {
+      const l = WL_HUB_LINKS.find(x => x.id === wlEditingHubLinkId);
+      Object.assign(l, { name, url });
+      wlToast("Havola yangilandi.");
+    } else {
+      WL_HUB_LINKS.unshift({ id: 'hl-' + Date.now(), name, url });
+      wlToast("Havola qo'shildi.");
+    }
+    wlSaveHubLinks();
+    renderHubLinkList();
+    wlCloseModal('wl-hublink-modal');
+  });
+};
+
+function wlDeleteHubLink(id) {
+  const idx = WL_HUB_LINKS.findIndex(l => l.id === id);
+  if (idx > -1) WL_HUB_LINKS.splice(idx, 1);
+  wlSaveHubLinks();
+  renderHubLinkList();
+  wlToast("Havola o'chirildi.");
+}
+
+function render360CritList() {
+  document.getElementById('wl-360crit-list').innerHTML = WL_360_CRITERIA.map((c, i) => `
+    <div style="display:flex; align-items:center; gap:12px; padding:10px 0; ${i > 0 ? 'border-top:1px solid var(--border);' : ''}">
+      <span class="avatar ${c.pal}" style="width:28px; height:28px; border-radius:50%; display:inline-block;"></span>
+      <span style="flex:1; font-size:13px; font-weight:700;">${c.name}</span>
+      <button class="icon-btn" title="${wlT('action_edit')}" onclick="wlOpen360CritModal('${c.id}')">${wlIcon('edit')}</button>
+      <button class="icon-btn" title="${wlT('action_delete')}" onclick="wlDelete360Crit('${c.id}')">${wlIcon('minus')}</button>
+    </div>
+  `).join('') || `<p class="muted" style="font-size:12.5px;">—</p>`;
+}
+render360CritList();
+
+let wlEditing360CritId = null;
+const wl360CritPalPicker = document.getElementById('wl-360crit-pal-picker');
+let wl360CritSelectedPal = '';
+
+function wlOpen360CritModal(id) {
+  const c = id ? WL_360_CRITERIA.find(x => x.id === id) : null;
+  wlEditing360CritId = c ? c.id : null;
+  document.getElementById('wl-360crit-modal-title').textContent = c ? c.name : wlT('owner_360_criteria_add');
+  document.getElementById('wl-360crit-name').value = c ? c.name : '';
+  wl360CritSelectedPal = c ? c.pal : 'pal-2';
+  wl360CritPalPicker.innerHTML = wlPalPickerHtml(wl360CritSelectedPal);
+  wlPalPickerInit(wl360CritPalPicker, (pal) => wl360CritSelectedPal = pal);
+  wlOpenModal('wl-360crit-modal');
+}
+document.getElementById('wl-360crit-add').onclick = () => wlOpen360CritModal(null);
+
+document.getElementById('wl-360crit-save').onclick = (e) => {
+  const name = document.getElementById('wl-360crit-name').value.trim();
+  if (!name) { wlToast("Mezon nomini kiriting."); return; }
+  wlBtnLoading(e.currentTarget, () => {
+    if (wlEditing360CritId) {
+      const c = WL_360_CRITERIA.find(x => x.id === wlEditing360CritId);
+      c.name = name; c.pal = wl360CritSelectedPal;
+    } else {
+      WL_360_CRITERIA.push({ id: 'c360-' + Date.now(), name, pal: wl360CritSelectedPal });
+    }
+    wlSaveCriteria360();
+    render360CritList();
+    wlCloseModal('wl-360crit-modal');
+    wlToast("Mezon saqlandi.");
+  });
+};
+
+function wlDelete360Crit(id) {
+  const idx = WL_360_CRITERIA.findIndex(c => c.id === id);
+  if (idx > -1) WL_360_CRITERIA.splice(idx, 1);
+  wlSaveCriteria360();
+  render360CritList();
+  wlToast("Mezon o'chirildi.");
+}
+
+/* Baholovchi-qoidalari (rol-asosidagi "kim baholay oladi") endi kerak
+   emas — har bir 360 yaratilganda kimlar baholashini yaratuvchining o'zi
+   ANIQ tanlaydi (three-sixty.html, "+ Yangi 360"). O'rniga — HAMMA
+   mezon uchun umumiy baholash shkalasi shu yerda belgilanadi. */
+document.getElementById('wl-360scale-min').value = WL_360_SCALE.min;
+document.getElementById('wl-360scale-max').value = WL_360_SCALE.max;
+document.getElementById('wl-360scale-save').onclick = (e) => {
+  const min = Number(document.getElementById('wl-360scale-min').value);
+  const max = Number(document.getElementById('wl-360scale-max').value);
+  if (!Number.isFinite(min) || !Number.isFinite(max) || max <= min) { wlToast("To'g'ri shkala kiriting (max min'dan katta bo'lishi kerak)."); return; }
+  wlBtnLoading(e.currentTarget, () => {
+    WL_360_SCALE.min = min;
+    WL_360_SCALE.max = max;
+    wlSave360Scale();
+    wlToast(wlT('owner_360_scale_saved'));
+  });
+};
+
+/* ============================================================
+   Xodimlar profili — Ko'nikmalar katalogi (texnik/soft/til) va profilni
+   to'ldirish uchun minimal foiz chegarasi. Xodim profil-wizard'ida
+   (app.js, wlPwSkillsHtml) FAQAT shu ro'yxatdan tanlaydi — erkin matn
+   emas, shu bilan bir xil ko'nikma turli yozilishlarga bo'linib
+   ketmaydi. 360 mezonlari bilan bir xil CRUD naqshi.
+   ============================================================ */
+function renderSkillList() {
+  document.getElementById('wl-skill-list').innerHTML = WL_SKILL_CATALOG.map((s, i) => `
+    <div style="display:flex; align-items:center; gap:12px; padding:10px 0; ${i > 0 ? 'border-top:1px solid var(--border);' : ''}">
+      <span style="flex:1; font-size:13px; font-weight:700;">${s.name}</span>
+      <span class="chip slate" style="font-size:10px;">${wlT(WL_SKILL_TYPES.find(t => t.id === s.type)?.labelKey || '')}</span>
+      <button class="icon-btn" title="${wlT('action_edit')}" onclick="wlOpenSkillModal('${s.id}')">${wlIcon('edit')}</button>
+      <button class="icon-btn" title="${wlT('action_delete')}" onclick="wlDeleteSkill('${s.id}')">${wlIcon('minus')}</button>
+    </div>
+  `).join('') || `<p class="muted" style="font-size:12.5px;">—</p>`;
+}
+renderSkillList();
+document.getElementById('wl-skill-type').innerHTML = WL_SKILL_TYPES.map(t => `<option value="${t.id}">${wlT(t.labelKey)}</option>`).join('');
+
+let wlEditingSkillId = null;
+function wlOpenSkillModal(id) {
+  const s = id ? WL_SKILL_CATALOG.find(x => x.id === id) : null;
+  wlEditingSkillId = s ? s.id : null;
+  document.getElementById('wl-skill-modal-title').textContent = s ? s.name : wlT('owner_skills_add');
+  document.getElementById('wl-skill-name').value = s ? s.name : '';
+  document.getElementById('wl-skill-type').value = s ? s.type : WL_SKILL_TYPES[0].id;
+  wlOpenModal('wl-skill-modal');
+}
+document.getElementById('wl-skill-add').onclick = () => wlOpenSkillModal(null);
+
+document.getElementById('wl-skill-save').onclick = (e) => {
+  const name = document.getElementById('wl-skill-name').value.trim();
+  const type = document.getElementById('wl-skill-type').value;
+  if (!name) { wlToast("Ko'nikma nomini kiriting."); return; }
+  wlBtnLoading(e.currentTarget, () => {
+    if (wlEditingSkillId) {
+      const s = WL_SKILL_CATALOG.find(x => x.id === wlEditingSkillId);
+      s.name = name; s.type = type;
+    } else {
+      WL_SKILL_CATALOG.push({ id: 'sk-' + Date.now(), name, type });
+    }
+    wlSaveSkillCatalog();
+    renderSkillList();
+    wlCloseModal('wl-skill-modal');
+    wlToast(wlT('owner_skills_saved'));
+  });
+};
+
+function wlDeleteSkill(id) {
+  const idx = WL_SKILL_CATALOG.findIndex(s => s.id === id);
+  if (idx > -1) WL_SKILL_CATALOG.splice(idx, 1);
+  wlSaveSkillCatalog();
+  renderSkillList();
+  wlToast(wlT('owner_skills_deleted'));
+}
+
+document.getElementById('wl-profile-threshold').value = WL_PROFILE_THRESHOLD.pct;
+document.getElementById('wl-profile-threshold-save').onclick = (e) => {
+  const pct = Number(document.getElementById('wl-profile-threshold').value);
+  if (!Number.isFinite(pct) || pct < 0 || pct > 100) { wlToast("0 dan 100 gacha foiz kiriting."); return; }
+  wlBtnLoading(e.currentTarget, () => {
+    WL_PROFILE_THRESHOLD.pct = pct;
+    wlSaveProfileThreshold();
+    wlToast(wlT('owner_profile_threshold_saved'));
+  });
+};
+
+/* ============================================================
+   Tadbirlar — ish yubileyi sozlamalari + qo'lda qo'shiladigan tadbirlar
+   ============================================================ */
+document.getElementById('wl-ev-anniv-days').value = WL_EVENT_SETTINGS.anniversaryDaysBefore;
+document.getElementById('wl-ev-anniv-post').checked = WL_EVENT_SETTINGS.anniversaryPostToNews;
+document.getElementById('wl-ev-anniv-template').value = WL_EVENT_SETTINGS.anniversaryNewsTemplate;
+const wlEvAnnivIconPicker = document.getElementById('wl-ev-anniv-icon-picker');
+let wlEvAnnivSelectedIcon = WL_EVENT_SETTINGS.anniversaryNewsIcon;
+wlEvAnnivIconPicker.innerHTML = wlIconPickerHtml(wlEvAnnivSelectedIcon);
+wlIconPickerInit(wlEvAnnivIconPicker, (icon) => wlEvAnnivSelectedIcon = icon);
+
+document.getElementById('wl-ev-anniv-save').onclick = (e) => {
+  wlBtnLoading(e.currentTarget, () => {
+    WL_EVENT_SETTINGS.anniversaryDaysBefore = Math.max(0, parseInt(document.getElementById('wl-ev-anniv-days').value, 10) || 0);
+    WL_EVENT_SETTINGS.anniversaryPostToNews = document.getElementById('wl-ev-anniv-post').checked;
+    WL_EVENT_SETTINGS.anniversaryNewsTemplate = document.getElementById('wl-ev-anniv-template').value.trim() || WL_EVENT_SETTINGS_SEED.anniversaryNewsTemplate;
+    WL_EVENT_SETTINGS.anniversaryNewsIcon = wlEvAnnivSelectedIcon;
+    wlSaveEventSettings();
+    wlToast("Sozlamalar saqlandi.");
+  });
+};
+
+let wlEditingEventId = null;
+const wlEventIconPicker = document.getElementById('wl-event-icon-picker');
+let wlEventSelectedIcon = 'calendar';
+
+function renderEventList() {
+  document.getElementById('wl-event-list').innerHTML = WL_MANUAL_EVENTS.map((ev, i) => `
+    <div style="display:flex; align-items:center; gap:12px; padding:12px 0; ${i > 0 ? 'border-top:1px solid var(--border);' : ''} cursor:pointer;" onclick="wlOpenEventModal('${ev.id}')">
+      <div class="badge-ico avatar pal-5" style="width:40px; height:40px; border-radius:10px;">${wlIcon(ev.icon || 'calendar')}</div>
+      <div style="flex:1; min-width:0;">
+        <div style="font-size:13px; font-weight:700;">${ev.title}</div>
+        <div class="muted" style="font-size:11px;">${ev.date} &middot; ${ev.daysBefore ?? 3} kun oldin ko'rina boshlaydi</div>
+      </div>
+      <span class="chip ${ev.postToNews ? 'primary' : 'slate'}">${ev.postToNews ? "News'ga chiqadi" : "News'ga chiqmaydi"}</span>
+      <button class="icon-btn" title="${wlT('action_delete')}" onclick="event.stopPropagation(); wlDeleteEvent('${ev.id}')">${wlIcon('minus')}</button>
+    </div>
+  `).join('') || `<p class="muted" style="font-size:12.5px; padding:14px 0;">—</p>`;
+}
+renderEventList();
+
+function wlOpenEventModal(id) {
+  const ev = id ? WL_MANUAL_EVENTS.find(x => x.id === id) : null;
+  wlEditingEventId = ev ? ev.id : null;
+  document.getElementById('wl-event-modal-title').textContent = ev ? ev.title : wlT('owner_event_add');
+  document.getElementById('wl-event-title').value = ev ? ev.title : '';
+  document.getElementById('wl-event-date').value = ev ? ev.date : '';
+  document.getElementById('wl-event-days').value = ev ? (ev.daysBefore ?? 3) : 3;
+  document.getElementById('wl-event-post').checked = ev ? !!ev.postToNews : false;
+  document.getElementById('wl-event-newstext').value = ev ? (ev.newsText || '') : '';
+  wlEventSelectedIcon = ev ? (ev.icon || 'calendar') : 'calendar';
+  wlEventIconPicker.innerHTML = wlIconPickerHtml(wlEventSelectedIcon);
+  wlIconPickerInit(wlEventIconPicker, (icon) => wlEventSelectedIcon = icon);
+  wlOpenModal('wl-event-modal');
+}
+document.getElementById('wl-event-add').onclick = () => wlOpenEventModal(null);
+
+document.getElementById('wl-event-save').onclick = (e) => {
+  const title = document.getElementById('wl-event-title').value.trim();
+  const date = document.getElementById('wl-event-date').value;
+  if (!title || !date) { wlToast("Nomi va sanasini kiriting."); return; }
+  const daysBefore = Math.max(0, parseInt(document.getElementById('wl-event-days').value, 10) || 0);
+  const postToNews = document.getElementById('wl-event-post').checked;
+  const newsText = document.getElementById('wl-event-newstext').value.trim();
+  wlBtnLoading(e.currentTarget, () => {
+    if (wlEditingEventId) {
+      wlUpdateManualEvent(wlEditingEventId, { title, date, daysBefore, postToNews, newsText, icon: wlEventSelectedIcon });
+      wlToast("Tadbir yangilandi.");
+    } else {
+      wlAddManualEvent({ title, date, daysBefore, postToNews, newsText, icon: wlEventSelectedIcon });
+      wlToast("Tadbir qo'shildi.");
+    }
+    renderEventList();
+    wlCloseModal('wl-event-modal');
+  });
+};
+
+function wlDeleteEvent(id) {
+  wlDeleteManualEvent(id);
+  renderEventList();
+  wlToast("Tadbir o'chirildi.");
+}
+
+/* ============================================================
+   So'rovlar — ariza turlari katalogi (WL_LIFE_EVENTS_CATALOG) va ularning
+   hayotiy sikli (approvalStages). life-events.html va bosh sahifadagi
+   tezkor-ariza modali shu katalogdan o'qiydi.
+   ============================================================ */
+let wlEditingReqTypeId = null;
+const WL_REQTYPE_FORM_LABEL = { simple: "Bitta sana", range: "Sana oralig'i", equipment: "Jihoz so'rovi" };
+
+function wlReqTypeFormOf(rt) {
+  if (rt.levelup) return 'levelup';
+  if (rt.equipment) return 'equipment';
+  if (rt.range) return 'range';
+  return 'simple';
+}
+
+function renderReqTypeList() {
+  document.getElementById('wl-reqtype-list').innerHTML = WL_LIFE_EVENTS_CATALOG.map((rt, i) => {
+    const form = wlReqTypeFormOf(rt);
+    const stages = rt.approvalStages || [];
+    const chipText = stages.length ? stages.map(wlStageAssigneeLabel).join(' → ') : 'Tasdiqlash shart emas';
+    return `
+    <div style="display:flex; align-items:center; gap:12px; padding:12px 0; ${i > 0 ? 'border-top:1px solid var(--border);' : ''} cursor:pointer;" onclick="wlOpenReqTypeModal('${rt.id}')">
+      <div class="badge-ico avatar ${rt.pal}" style="width:40px; height:40px; border-radius:10px;">${wlIcon(rt.icon)}</div>
+      <div style="flex:1; min-width:0;">
+        <div style="font-size:13px; font-weight:700;">${rt.name}</div>
+        <div class="muted" style="font-size:11px;">${form === 'levelup' ? 'Maxsus (Level-up)' : WL_REQTYPE_FORM_LABEL[form]}</div>
+      </div>
+      <span class="chip ${stages.length ? 'primary' : 'slate'}">${chipText}</span>
+      ${form === 'levelup' ? '' : `<button class="icon-btn" title="${wlT('action_delete')}" onclick="event.stopPropagation(); wlDeleteReqType('${rt.id}')">${wlIcon('minus')}</button>`}
+    </div>`;
+  }).join('') || `<p class="muted" style="font-size:12.5px; padding:14px 0;">—</p>`;
+}
+renderReqTypeList();
+
+const wlReqTypeIconPicker = document.getElementById('wl-reqtype-icon-picker');
+const wlReqTypePalPicker = document.getElementById('wl-reqtype-pal-picker');
+let wlReqTypeSelectedIcon = 'more';
+let wlReqTypeSelectedPal = '';
+
+/* Bosqichlar soni → pastda shuncha "node" ochiladi. Har node: "Ma'sul shaxs
+   tanlash majburiy" galochka + "Rol"/"Lavozim" tanlovi + shu ro'yxatdan
+   aniq qaysi rol/lavozim. Mavjud qiymatlar (tahrirlashda) saqlanadi, son
+   ko'paytirilsa yangilari standart (Lavozim → HR Manager) bilan qo'shiladi. */
+function renderReqTypeStageNodes(existingStages) {
+  const count = Math.max(0, Math.min(6, parseInt(document.getElementById('wl-reqtype-stage-count').value, 10) || 0));
+  const nodesEl = document.getElementById('wl-reqtype-stage-nodes');
+  nodesEl.innerHTML = Array.from({ length: count }).map((_, i) => {
+    const s = existingStages[i] || { requireApprover: true, assignBy: 'position', positionId: 'pos-hr-manager' };
+    return `
+    <div style="border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px;" data-stage-node="${i}">
+      <div style="font-size:10.5px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; color:var(--text-3); margin-bottom:8px;">Bosqich ${i + 1}</div>
+      <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; margin-bottom:10px; cursor:pointer;">
+        <input type="checkbox" class="wl-stage-require" ${s.requireApprover ? 'checked' : ''}><span>Ma'sul shaxs tanlash majburiy</span>
+      </label>
+      <div class="grid cols-2">
+        <div class="field" style="margin:0;">
+          <label>Kim orqali</label>
+          <select class="wl-stage-assignby" onchange="wlReqTypeStageAssignByChanged(this)">
+            <option value="position" ${s.assignBy === 'position' ? 'selected' : ''}>Lavozim</option>
+            <option value="role" ${s.assignBy === 'role' ? 'selected' : ''}>Rol</option>
+          </select>
+        </div>
+        <div class="field" style="margin:0;">
+          <label>Qaysi</label>
+          <select class="wl-stage-value">${wlReqTypeStageValueOptions(s.assignBy, s.assignBy === 'role' ? s.roleId : s.positionId)}</select>
+        </div>
+      </div>
+    </div>`;
+  }).join('') || `<p class="muted" style="font-size:11.5px;">Bosqich yo'q — bu turdagi ariza tasdiqlashsiz, faqat xabar sifatida qabul qilinadi.</p>`;
+}
+function wlReqTypeStageValueOptions(assignBy, selected) {
+  const list = assignBy === 'role' ? WL_ROLES : WL_POSITIONS;
+  return list.map(x => `<option value="${x.id}" ${x.id === selected ? 'selected' : ''}>${x.name}</option>`).join('');
+}
+function wlReqTypeStageAssignByChanged(selectEl) {
+  const valueSelect = selectEl.closest('[data-stage-node]').querySelector('.wl-stage-value');
+  valueSelect.innerHTML = wlReqTypeStageValueOptions(selectEl.value, null);
+}
+document.getElementById('wl-reqtype-stage-count').oninput = () => renderReqTypeStageNodes(wlEditingReqTypeStages || []);
+
+let wlEditingReqTypeStages = [];
+function wlOpenReqTypeModal(id) {
+  const rt = id ? WL_LIFE_EVENTS_CATALOG.find(x => x.id === id) : null;
+  wlEditingReqTypeId = rt ? rt.id : null;
+  wlEditingReqTypeStages = rt ? (rt.approvalStages || []) : [{ requireApprover: true, assignBy: 'position', positionId: 'pos-hr-manager' }];
+  document.getElementById('wl-reqtype-modal-title').textContent = rt ? rt.name : wlT('owner_reqtype_add');
+  document.getElementById('wl-reqtype-name').value = rt ? rt.name : '';
+  document.getElementById('wl-reqtype-form').value = rt ? wlReqTypeFormOf(rt) : 'simple';
+  document.getElementById('wl-reqtype-form').disabled = !!(rt && rt.levelup);
+  document.getElementById('wl-reqtype-stage-count').value = wlEditingReqTypeStages.length;
+  renderReqTypeStageNodes(wlEditingReqTypeStages);
+  wlReqTypeSelectedIcon = rt ? rt.icon : 'more';
+  wlReqTypeSelectedPal = rt ? (rt.pal || '') : '';
+  wlReqTypeIconPicker.innerHTML = wlIconPickerHtml(wlReqTypeSelectedIcon);
+  wlIconPickerInit(wlReqTypeIconPicker, (icon) => wlReqTypeSelectedIcon = icon);
+  wlReqTypePalPicker.innerHTML = wlPalPickerHtml(wlReqTypeSelectedPal);
+  wlPalPickerInit(wlReqTypePalPicker, (pal) => wlReqTypeSelectedPal = pal);
+  wlOpenModal('wl-reqtype-modal');
+}
+document.getElementById('wl-reqtype-add').onclick = () => wlOpenReqTypeModal(null);
+
+function wlCollectReqTypeStages() {
+  return [...document.querySelectorAll('#wl-reqtype-stage-nodes [data-stage-node]')].map(node => {
+    const requireApprover = node.querySelector('.wl-stage-require').checked;
+    const assignBy = node.querySelector('.wl-stage-assignby').value;
+    const value = node.querySelector('.wl-stage-value').value;
+    const stage = { requireApprover, assignBy };
+    if (assignBy === 'role') stage.roleId = value; else stage.positionId = value;
+    return stage;
+  });
+}
+
+document.getElementById('wl-reqtype-save').onclick = (e) => {
+  const name = document.getElementById('wl-reqtype-name').value.trim();
+  if (!name) { wlToast("So'rov turi nomini kiriting."); return; }
+  const formType = document.getElementById('wl-reqtype-form').value;
+  const approvalStages = wlCollectReqTypeStages();
+  wlBtnLoading(e.currentTarget, () => {
+    if (wlEditingReqTypeId) {
+      const rt = WL_LIFE_EVENTS_CATALOG.find(x => x.id === wlEditingReqTypeId);
+      rt.name = name; rt.icon = wlReqTypeSelectedIcon; rt.pal = wlReqTypeSelectedPal; rt.approvalStages = approvalStages;
+      if (!rt.levelup) { rt.range = formType === 'range'; rt.equipment = formType === 'equipment'; }
+      wlToast("So'rov turi yangilandi.");
+    } else {
+      WL_LIFE_EVENTS_CATALOG.push({
+        id: 'le-' + Date.now(), name, icon: wlReqTypeSelectedIcon, pal: wlReqTypeSelectedPal,
+        range: formType === 'range', equipment: formType === 'equipment', approvalStages,
+      });
+      wlToast("So'rov turi qo'shildi.");
+    }
+    wlSaveLifeEventsCatalog();
+    renderReqTypeList();
+    wlCloseModal('wl-reqtype-modal');
+  });
+};
+
+function wlDeleteReqType(id) {
+  const idx = WL_LIFE_EVENTS_CATALOG.findIndex(x => x.id === id);
+  if (idx > -1) WL_LIFE_EVENTS_CATALOG.splice(idx, 1);
+  wlSaveLifeEventsCatalog();
+  renderReqTypeList();
+  wlToast("So'rov turi o'chirildi.");
+}
+
+/* ============================================================
+   Ssenariylar — qadamlar kutubxonasi + ssenariy builder. Amaldagi
+   jarayonlar (haqiqiy WL_PROCESSES) asosiy Compass'ning o'zida
+   (hr-scenarios.html) boshqariladi — bu yerda faqat SHABLON
+   (qayta ishlatiladigan qadam + ssenariy) tahrirlanadi.
+   2026-08-09: dastlab alohida owner/scenarios.html edi, keyin shu
+   yerga — "Tashkilot sozlamalari"ning bir tabiga — ko'chirildi.
+   ============================================================ */
+const WL_TRIGGER_LABEL_KEY = { onboarding: 'hr_trigger_onboarding', levelup: 'hr_trigger_levelup', offboarding: 'hr_trigger_offboarding', internship: 'hr_trigger_internship', custom: 'hr_trigger_custom' };
+
+function renderScenarios() {
+  document.getElementById('wl-scenarios-list').innerHTML = WL_SCENARIOS.map(sc => {
+    const steps = sc.stepIds.map(id => wlStep(id)).filter(Boolean);
+    const passive = sc.status === 'passive';
+    /* `triggerRequestType` endi haqiqiy WL_LIFE_EVENTS_CATALOG id'siga
+       ishora qiladi (Round #11) — bu ID'ga mos i18n kaliti YO'Q (katalog
+       turlari foydalanuvchi tomonidan CRUD qilinadigan erkin ma'lumot,
+       ssenariy nomi/tavsifi kabi), shu sabab wlT() emas, to'g'ridan-to'g'ri
+       o'sha turning HAQIQIY nomi (`le.name`) ko'rsatiladi — avval bu yerda
+       `wlT('hr_trigger_request_' + sc.triggerRequestType)` chaqirilardi va
+       mos kalit topilmagani uchun xom kalit-satrning o'zi ("hr_trigger_
+       request_le-levelup" kabi) ko'rinib qolardi. */
+    const triggerCatalog = sc.triggerRequestType ? WL_LIFE_EVENTS_CATALOG.find(x => x.id === sc.triggerRequestType) : null;
+    return `
+    <div class="card wl-plan-card" style="cursor:pointer; ${passive ? 'opacity:.6;' : ''}" onclick="wlOpenScenarioModal('${sc.id}')">
+      <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+        <div style="min-width:0;">
+          <div style="font-size:15px; font-weight:800;">${sc.name}</div>
+          <p class="muted" style="font-size:12px; margin-top:4px; line-height:1.4;">${sc.description}</p>
+        </div>
+        <div class="wl-owner-card-controls" style="display:flex; gap:4px; flex-shrink:0;">
+          <button class="icon-btn" title="${passive ? wlT('hr_scenario_activate') : wlT('hr_scenario_deactivate')}" onclick="event.stopPropagation(); wlToggleScenarioStatus('${sc.id}')">${wlIcon(passive ? 'play' : 'pause')}</button>
+        </div>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:12px;">
+        <span class="chip ${passive ? 'slate' : 'green'}">${passive ? wlT('hr_scenario_status_passive') : wlT('hr_scenario_status_active')}</span>
+        <span class="chip primary">${wlT(WL_TRIGGER_LABEL_KEY[sc.triggerType] || 'hr_trigger_custom')}</span>
+        ${triggerCatalog ? `<span class="chip blue">${triggerCatalog.name}</span>` : ''}
+      </div>
+      <div class="divider"></div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        ${steps.length ? steps.map((s, i) => `
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div style="width:20px; height:20px; border-radius:50%; background:var(--slate-50); color:var(--text-3); font-size:10px; font-weight:800; display:grid; place-items:center; flex-shrink:0;">${i + 1}</div>
+            <span style="font-size:12px; font-weight:600; flex:1; min-width:0;">${s.name}</span>
+            ${wlStepSettingIconsHtml(s)}
+          </div>
+        `).join('') : `<span class="muted" style="font-size:11.5px;">${wlT('hr_scenario_no_steps')}</span>`}
+      </div>
+    </div>`;
+  }).join('') || `<p class="muted" style="font-size:12.5px;">—</p>`;
+  wlApplyI18n();
+}
+renderScenarios();
+
+/* Har bir sozlama uchun DOIM bitta ikonka ko'rinadi — yoqilgan bo'lsa
+   rangli/aniq, o'chirilgan bo'lsa xira/"disabled" ko'rinishda (butunlay
+   yashirilmaydi) — shu tufayli qadamlarni solishtirish osonroq. */
+function wlStepSettingIconsHtml(step) {
+  const one = (flag, icon, key) => `<span title="${wlT(key)}" style="color:${flag ? 'var(--primary)' : 'var(--border)'}; opacity:${flag ? '1' : '.45'}; flex-shrink:0;">${wlIcon(icon, 'ico-xs')}</span>`;
+  return `<div style="display:flex; gap:5px; flex-shrink:0;">
+    ${one(step.needsTimeRange, 'clock', 'hr_step_setting_time')}
+    ${one(step.needsAssignees, 'people', 'hr_step_setting_assignees')}
+    ${one(step.needsRoom, 'room', 'hr_step_setting_room')}
+    ${one(step.needs360, 'radar', 'hr_step_setting_360')}
+    ${one(step.allowComment, 'feedback', 'hr_step_setting_comment')}
+  </div>`;
+}
+
+/* Ssenariyni o'chirish yo'q — faqat Active/Passive holati bor. Passiv
+   ssenariydan Compass'ning o'zida ("Yangi jarayon"da) yangi jarayon
+   boshlab bo'lmaydi (wlActiveScenarios()), lekin bu yerda ko'rinishda
+   qoladi va istalgan vaqt qayta faollashtirish mumkin. */
+function wlToggleScenarioStatus(id) {
+  const sc = WL_SCENARIOS.find(s => s.id === id);
+  sc.status = sc.status === 'passive' ? 'active' : 'passive';
+  wlSaveScenarios();
+  renderScenarios();
+  wlToast(sc.status === 'passive' ? wlT('hr_scenario_deactivated') : wlT('hr_scenario_activated'));
+}
+
+function renderStepLibraryModal() {
+  document.getElementById('wl-steplib-rows').innerHTML = WL_STEP_LIBRARY.map(s => `
+    <div style="display:flex; align-items:center; gap:10px; padding:10px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm);">
+      <div style="flex:1; min-width:0;">
+        <div style="font-size:12.5px; font-weight:700;">${s.name}</div>
+        ${s.details ? `<div class="muted" style="font-size:10.5px; margin-top:2px;">${s.details}</div>` : ''}
+      </div>
+      ${wlStepSettingIconsHtml(s)}
+      <button class="icon-btn" title="${wlT('action_edit')}" onclick="wlOpenStepModal('library', '${s.id}')">${wlIcon('edit')}</button>
+      <button class="icon-btn" title="${wlT('action_delete')}" onclick="wlDeleteLibraryStep('${s.id}')">${wlIcon('minus')}</button>
+    </div>
+  `).join('') || `<p class="muted" style="font-size:12.5px; padding:14px 0; text-align:center;">${wlT('hr_steplib_empty')}</p>`;
+}
+document.getElementById('wl-steplib-open').onclick = () => { renderStepLibraryModal(); wlOpenModal('wl-steplib-modal'); };
+document.getElementById('wl-steplib-add-open').onclick = () => wlOpenStepModal('library', null);
+
+function wlDeleteLibraryStep(id) {
+  WL_STEP_LIBRARY = WL_STEP_LIBRARY.filter(s => s.id !== id);
+  wlSaveStepLibrary();
+  WL_SCENARIOS.forEach(sc => { sc.stepIds = sc.stepIds.filter(sid => sid !== id); });
+  wlSaveScenarios();
+  renderStepLibraryModal();
+  renderScenarios();
+  wlToast(wlT('hr_step_deleted'));
+}
+
+let wlStepModalContext = 'library';
+let wlEditingStepId = null;
+
+function wlOpenStepModal(context, stepId) {
+  wlStepModalContext = context;
+  wlEditingStepId = stepId;
+  const s = stepId ? wlStep(stepId) : null;
+  document.getElementById('wl-step-modal-title').textContent = s ? wlT('hr_step_edit') : wlT('hr_step_add');
+  document.getElementById('wl-step-name').value = s ? s.name : '';
+  document.getElementById('wl-step-details').value = s ? s.details : '';
+  document.getElementById('wl-step-time').checked = s ? s.needsTimeRange : false;
+  document.getElementById('wl-step-time').disabled = false;
+  document.getElementById('wl-step-assignees').checked = s ? s.needsAssignees : false;
+  document.getElementById('wl-step-room').checked = s ? s.needsRoom : false;
+  document.getElementById('wl-step-360').checked = s ? !!s.needs360 : false;
+  document.getElementById('wl-step-comment').checked = s ? !!s.allowComment : false;
+  document.getElementById('wl-step-room-hint').style.display = (s && s.needsRoom) ? 'block' : 'none';
+  if (s && s.needsRoom) document.getElementById('wl-step-time').disabled = true;
+  wlOpenModal('wl-step-modal');
+}
+document.getElementById('wl-step-add-open').onclick = () => wlOpenStepModal('scenario', null);
+
+document.getElementById('wl-step-room').onchange = (e) => {
+  const timeCb = document.getElementById('wl-step-time');
+  const hint = document.getElementById('wl-step-room-hint');
+  if (e.target.checked) { timeCb.checked = true; timeCb.disabled = true; hint.style.display = 'block'; }
+  else { timeCb.disabled = false; hint.style.display = 'none'; }
+};
+
+document.getElementById('wl-step-save').onclick = () => {
+  const name = document.getElementById('wl-step-name').value.trim();
+  if (!name) { wlToast("Qadam nomini kiriting."); return; }
+  const data = {
+    name, details: document.getElementById('wl-step-details').value.trim(),
+    needsTimeRange: document.getElementById('wl-step-time').checked,
+    needsAssignees: document.getElementById('wl-step-assignees').checked,
+    needsRoom: document.getElementById('wl-step-room').checked,
+    needs360: document.getElementById('wl-step-360').checked,
+    allowComment: document.getElementById('wl-step-comment').checked,
+  };
+  let stepId = wlEditingStepId;
+  if (wlEditingStepId) {
+    Object.assign(wlStep(wlEditingStepId), data);
+    wlToast(wlT('hr_step_saved'));
+  } else {
+    stepId = 'step-' + Date.now();
+    WL_STEP_LIBRARY.push({ id: stepId, ...data });
+    wlToast(wlT('hr_step_created'));
+  }
+  wlSaveStepLibrary();
+  wlCloseModal('wl-step-modal');
+  if (wlStepModalContext === 'library') {
+    renderStepLibraryModal();
+  } else {
+    if (!wlBuilderStepIds.includes(stepId)) wlBuilderStepIds.push(stepId);
+    renderScenarioBuilder();
+  }
+};
+
+let wlEditingScenarioId = null;
+let wlBuilderStepIds = [];
+let wlDraggedLibraryStepId = null;
+
+function renderScenarioBuilder() {
+  const available = WL_STEP_LIBRARY.filter(s => !wlBuilderStepIds.includes(s.id));
+  const libEl = document.getElementById('wl-scenario-library-list');
+  libEl.innerHTML = available.length ? available.map(s => `
+    <div class="chip slate wl-step-chip" draggable="true" data-step-id="${s.id}" style="cursor:grab;" onclick="wlAddBuilderStep('${s.id}')">${s.name}</div>
+  `).join('') : `<span class="muted" style="font-size:11.5px;">${wlT('hr_scenario_library_empty')}</span>`;
+  libEl.querySelectorAll('.wl-step-chip').forEach(chip => {
+    chip.addEventListener('dragstart', () => { wlDraggedLibraryStepId = chip.dataset.stepId; });
+    chip.addEventListener('dragend', () => { wlDraggedLibraryStepId = null; });
+  });
+
+  const list = document.getElementById('wl-scenario-steps-list');
+  if (!wlBuilderStepIds.length) {
+    list.innerHTML = `<p class="muted" style="font-size:12px; padding:14px 0; text-align:center;">${wlT('hr_scenario_no_steps')}</p>`;
+  } else {
+    list.innerHTML = wlBuilderStepIds.map((id, i) => {
+      const s = wlStep(id);
+      if (!s) return '';
+      return `
+      <div class="wl-step-row" draggable="true" data-idx="${i}" style="display:flex; align-items:center; gap:10px; padding:10px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); cursor:grab; background:var(--surface);">
+        <div style="flex:1; min-width:0;">
+          <div style="font-size:12.5px; font-weight:700;">${s.name}</div>
+          ${s.details ? `<div class="muted" style="font-size:10.5px; margin-top:2px;">${s.details}</div>` : ''}
+        </div>
+        ${wlStepSettingIconsHtml(s)}
+        <button class="icon-btn" style="width:26px; height:26px; flex-shrink:0;" title="${wlT('action_edit')}" onclick="wlOpenStepModal('scenario', '${s.id}')">${wlIcon('edit')}</button>
+        <button class="icon-btn" style="width:26px; height:26px; flex-shrink:0;" title="${wlT('action_delete')}" onclick="wlRemoveBuilderStep(${i})">${wlIcon('minus')}</button>
+      </div>`;
+    }).join('');
+  }
+  wlInitStepDrag();
+}
+
+function wlAddBuilderStep(stepId) {
+  if (!wlBuilderStepIds.includes(stepId)) wlBuilderStepIds.push(stepId);
+  renderScenarioBuilder();
+}
+function wlRemoveBuilderStep(idx) { wlBuilderStepIds.splice(idx, 1); renderScenarioBuilder(); }
+
+function wlInitStepDrag() {
+  const list = document.getElementById('wl-scenario-steps-list');
+  let draggedIdx = null;
+  list.querySelectorAll('.wl-step-row').forEach(el => {
+    el.addEventListener('dragstart', () => { draggedIdx = Number(el.dataset.idx); el.classList.add('dragging'); });
+    el.addEventListener('dragend', () => {
+      el.classList.remove('dragging');
+      list.querySelectorAll('.drop-target').forEach(x => x.classList.remove('drop-target'));
+    });
+    el.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      if (Number(el.dataset.idx) !== draggedIdx || wlDraggedLibraryStepId) el.classList.add('drop-target');
+    });
+    el.addEventListener('dragleave', () => el.classList.remove('drop-target'));
+    el.addEventListener('drop', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const targetIdx = Number(el.dataset.idx);
+      if (wlDraggedLibraryStepId) {
+        const id = wlDraggedLibraryStepId;
+        wlDraggedLibraryStepId = null;
+        if (!wlBuilderStepIds.includes(id)) wlBuilderStepIds.splice(targetIdx, 0, id);
+        renderScenarioBuilder();
+        return;
+      }
+      if (draggedIdx === null || targetIdx === draggedIdx) return;
+      const [moved] = wlBuilderStepIds.splice(draggedIdx, 1);
+      wlBuilderStepIds.splice(targetIdx, 0, moved);
+      renderScenarioBuilder();
+    });
+  });
+  list.addEventListener('dragover', (e) => { if (wlDraggedLibraryStepId) e.preventDefault(); });
+  list.addEventListener('drop', (e) => {
+    if (!wlDraggedLibraryStepId) return;
+    e.preventDefault();
+    const id = wlDraggedLibraryStepId;
+    wlDraggedLibraryStepId = null;
+    if (!wlBuilderStepIds.includes(id)) wlBuilderStepIds.push(id);
+    renderScenarioBuilder();
+  });
+}
+
+/* Trigger-so'rov ro'yxati endi WL_LIFE_EVENTS_CATALOG'dan DINAMIK
+   to'ldiriladi (faqat bosqichlari bor turlar — bosqichsiz turni
+   "qadam bajarilganda" tanlash mantiqsiz). Tanlangan turga qarab pastda
+   ANIQ QAYSI bosqich trigger bo'lishini tanlash maydoni ochiladi. */
+function wlRenderScenarioTriggerRequestOptions(sc) {
+  const sel = document.getElementById('wl-scenario-trigger-request');
+  const withStages = WL_LIFE_EVENTS_CATALOG.filter(le => (le.approvalStages || []).length);
+  sel.innerHTML = `<option value="">${wlT('hr_trigger_request_none')}</option>` + withStages.map(le => `<option value="${le.id}">${le.name}</option>`).join('');
+  sel.value = (sc && sc.triggerRequestType) || '';
+}
+function wlRenderScenarioTriggerStageOptions(sc) {
+  const catalogId = document.getElementById('wl-scenario-trigger-request').value;
+  const field = document.getElementById('wl-scenario-trigger-stage-field');
+  const select = document.getElementById('wl-scenario-trigger-stage');
+  const le = WL_LIFE_EVENTS_CATALOG.find(x => x.id === catalogId);
+  if (!le || !(le.approvalStages || []).length) { field.style.display = 'none'; select.innerHTML = ''; return; }
+  field.style.display = '';
+  select.innerHTML = le.approvalStages.map((s, i) => `<option value="${i}">${i + 1}-${wlT('hr_scenario_trigger_stage_label')} — ${wlStageAssigneeLabel(s)}</option>`).join('');
+  const preselect = (sc && sc.triggerRequestType === catalogId && sc.triggerStageIndex != null) ? sc.triggerStageIndex : le.approvalStages.length - 1;
+  select.value = preselect;
+}
+/* "Kimga xabar boradi" — HR bo'limi (role-hr) HAR DOIM xabardor bo'ladi
+   (majburiy, o'zgarmas belgi sifatida ko'rsatiladi), qolgan rollar
+   ixtiyoriy qo'shimcha sifatida shu yerda belgilanadi. */
+function wlRenderScenarioNotifyPicker(sc) {
+  const roleIds = sc ? (sc.notifyRoleIds || []) : [];
+  const wrap = document.getElementById('wl-scenario-notify-roles');
+  wrap.innerHTML = `
+    <label class="wl-perm-check" style="opacity:.65; cursor:default;"><input type="checkbox" checked disabled><span>${wlT('hr_scenario_notify_hr_badge')}</span></label>
+    ${WL_ROLES.filter(r => r.id !== 'role-hr').map(r => `
+      <label class="wl-perm-check"><input type="checkbox" class="wl-scenario-notify-role" value="${r.id}" ${roleIds.includes(r.id) ? 'checked' : ''}><span>${r.name}</span></label>`).join('')}
+  `;
+}
+
+function wlOpenScenarioModal(scenarioId) {
+  const sc = scenarioId ? WL_SCENARIOS.find(s => s.id === scenarioId) : null;
+  wlEditingScenarioId = sc ? sc.id : null;
+  document.getElementById('wl-scenario-modal-title').textContent = sc ? sc.name : wlT('hr_scenario_add');
+  document.getElementById('wl-scenario-name').value = sc ? sc.name : '';
+  document.getElementById('wl-scenario-desc').value = sc ? sc.description : '';
+  document.getElementById('wl-scenario-trigger').value = sc ? sc.triggerType : 'onboarding';
+  wlRenderScenarioTriggerRequestOptions(sc);
+  wlRenderScenarioTriggerStageOptions(sc);
+  wlRenderScenarioNotifyPicker(sc);
+  wlBuilderStepIds = sc ? [...sc.stepIds] : [];
+  renderScenarioBuilder();
+  wlOpenModal('wl-scenario-modal');
+}
+document.getElementById('wl-scenario-add').onclick = () => wlOpenScenarioModal(null);
+
+document.getElementById('wl-scenario-save').onclick = (e) => {
+  const name = document.getElementById('wl-scenario-name').value.trim();
+  if (!name) { wlToast("Ssenariy nomini kiriting."); return; }
+  const description = document.getElementById('wl-scenario-desc').value.trim();
+  const triggerType = document.getElementById('wl-scenario-trigger').value;
+  const triggerRequestType = document.getElementById('wl-scenario-trigger-request').value || null;
+  const stageVal = document.getElementById('wl-scenario-trigger-stage').value;
+  const triggerStageIndex = (triggerRequestType && stageVal !== '') ? Number(stageVal) : null;
+  const notifyRoleIds = [...document.querySelectorAll('.wl-scenario-notify-role:checked')].map(cb => cb.value);
+  wlBtnLoading(e.currentTarget, () => {
+    if (wlEditingScenarioId) {
+      const sc = WL_SCENARIOS.find(s => s.id === wlEditingScenarioId);
+      sc.name = name; sc.description = description; sc.triggerType = triggerType; sc.triggerRequestType = triggerRequestType; sc.triggerStageIndex = triggerStageIndex; sc.notifyRoleIds = notifyRoleIds; sc.stepIds = wlBuilderStepIds;
+      wlToast(wlT('hr_scenario_saved'));
+    } else {
+      WL_SCENARIOS.push({ id: 'scenario-' + Date.now(), name, description, triggerType, triggerRequestType, triggerStageIndex, notifyRoleIds, notifyPositionIds: [], status: 'active', stepIds: wlBuilderStepIds });
+      wlToast(wlT('hr_scenario_created'));
+    }
+    wlSaveScenarios();
+    renderScenarios();
+    wlCloseModal('wl-scenario-modal');
+  });
+};
+
+wlApplyI18n();
+</script>
+</body>
+</html>

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass Business — Rollar va lavozimlar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <h1 data-i18n="owner_nav_roles"></h1>
+        <p data-i18n="owner_roles_sub"></p>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-head">
+          <h3 data-i18n="owner_roles_list_title"></h3>
+          <button class="btn sm primary" id="wl-role-add" data-i18n="owner_role_add"></button>
+        </div>
+        <div class="grid cols-2" id="wl-roles-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3 data-i18n="owner_positions_list_title"></h3>
+          <button class="btn sm primary" id="wl-position-add" data-i18n="owner_position_add"></button>
+        </div>
+        <p class="muted" style="font-size:11px; margin-bottom:12px;" data-i18n="owner_positions_reset_hint"></p>
+        <div id="wl-positions-list" style="display:flex; flex-direction:column; gap:0;"></div>
+        <div class="divider"></div>
+        <button class="btn sm" id="wl-positions-reset" data-i18n="owner_positions_reset_btn"></button>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-role-modal">
+  <div class="modal" style="max-width:760px;">
+    <div class="modal-head"><h3 id="wl-role-modal-title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label data-i18n="owner_role_field_name"></label><input id="wl-role-name" placeholder="Masalan: Marketing menejeri"></div>
+      <div class="field"><label data-i18n="owner_role_field_desc"></label><input id="wl-role-desc" placeholder="Qisqa tavsif"></div>
+      <div id="wl-role-matrix" style="margin-top:6px;"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-role-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-position-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="wl-position-modal-title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label data-i18n="owner_position_field_name"></label><input id="wl-position-name" placeholder="Masalan: Frontend dasturchi"></div>
+      <div class="field">
+        <label data-i18n="owner_position_field_roles"></label>
+        <div id="wl-position-roles" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-position-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<script src="../mock-data.js"></script>
+<script src="../i18n.js"></script>
+<script src="../app.js"></script>
+<script src="business-app.js"></script>
+<script>
+wlRenderBusinessShell('roles', 'owner_nav_roles');
+wlInitModals();
+
+/* --- Roles --- */
+let wlEditingRoleId = null;
+
+function renderRoleCards() {
+  document.getElementById('wl-roles-list').innerHTML = WL_ROLES.map(r => {
+    const count = Object.keys(r.permissions).length;
+    return `
+    <div class="card" style="cursor:pointer;" onclick="wlOpenRoleModal('${r.id}')">
+      <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px;">
+        <div>
+          <div style="font-size:14px; font-weight:800;">${r.name}</div>
+          <p class="muted" style="font-size:12px; margin-top:4px; line-height:1.4;">${r.desc}</p>
+        </div>
+        <button class="icon-btn" style="flex-shrink:0;" title="${wlT('action_delete')}" onclick="event.stopPropagation(); wlDeleteRole('${r.id}')">${wlIcon('minus')}</button>
+      </div>
+      <div class="chip primary" style="margin-top:12px;">${wlT('owner_role_modules_count').replace('{n}', count)}</div>
+    </div>`;
+  }).join('');
+}
+renderRoleCards();
+
+function renderRoleMatrix(existingPermissions) {
+  const perms = existingPermissions || {};
+  document.getElementById('wl-role-matrix').innerHTML = WL_NAV.map(sec => {
+    const items = sec.items.filter(it => it.key !== 'home');
+    if (!items.length) return '';
+    return `
+    <details class="wl-perm-group" open>
+      <summary>${wlT(sec.section)}</summary>
+      <div class="wl-perm-rows">
+        ${items.map(it => {
+          const actions = WL_MODULE_ACTIONS[it.key] || [];
+          const checked = perms[it.key] || [];
+          return `
+          <div class="wl-perm-row">
+            <span class="wl-perm-row-label">${wlT(it.label)}</span>
+            <div class="wl-perm-row-actions">
+              ${actions.map(a => `
+                <label class="wl-perm-check">
+                  <input type="checkbox" data-module="${it.key}" data-action="${a}" ${checked.includes(a) ? 'checked' : ''}>
+                  ${wlT('action_' + a)}
+                </label>
+              `).join('')}
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </details>`;
+  }).join('');
+}
+
+function wlOpenRoleModal(roleId) {
+  const role = roleId ? WL_ROLES.find(r => r.id === roleId) : null;
+  wlEditingRoleId = role ? role.id : null;
+  document.getElementById('wl-role-modal-title').textContent = role ? role.name : wlT('owner_role_add');
+  document.getElementById('wl-role-name').value = role ? role.name : '';
+  document.getElementById('wl-role-desc').value = role ? role.desc : '';
+  renderRoleMatrix(role ? role.permissions : {});
+  wlOpenModal('wl-role-modal');
+}
+document.getElementById('wl-role-add').onclick = () => wlOpenRoleModal(null);
+
+document.getElementById('wl-role-save').onclick = (e) => {
+  const name = document.getElementById('wl-role-name').value.trim();
+  if (!name) { wlToast("Rol nomini kiriting."); return; }
+  const desc = document.getElementById('wl-role-desc').value.trim();
+  const permissions = {};
+  document.querySelectorAll('#wl-role-matrix input[type=checkbox]:checked').forEach(cb => {
+    const key = cb.dataset.module;
+    (permissions[key] = permissions[key] || []).push(cb.dataset.action);
+  });
+  wlBtnLoading(e.currentTarget, () => {
+    if (wlEditingRoleId) {
+      const role = WL_ROLES.find(r => r.id === wlEditingRoleId);
+      role.name = name; role.desc = desc; role.permissions = permissions;
+      wlToast("Rol yangilandi.");
+    } else {
+      WL_ROLES.push({ id: 'role-' + Date.now(), name, desc, permissions });
+      wlToast("Rol yaratildi.");
+    }
+    renderRoleCards();
+    renderPositions();
+    wlCloseModal('wl-role-modal');
+  });
+};
+
+function wlDeleteRole(id) {
+  const idx = WL_ROLES.findIndex(r => r.id === id);
+  if (idx > -1) WL_ROLES.splice(idx, 1);
+  WL_POSITIONS.forEach(p => { p.roleIds = p.roleIds.filter(rid => rid !== id); });
+  wlSavePositions();
+  renderRoleCards();
+  renderPositions();
+  wlToast("Rol o'chirildi.");
+}
+
+/* --- Positions --- */
+let wlEditingPositionId = null;
+
+function renderPositions() {
+  document.getElementById('wl-positions-list').innerHTML = WL_POSITIONS.map((p, i) => `
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; ${i > 0 ? 'border-top:1px solid var(--border);' : ''}">
+      <div style="flex:1; cursor:pointer;" onclick="wlOpenPositionModal('${p.id}')">
+        <div style="font-size:13px; font-weight:700;">${p.name}</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
+          ${p.roleIds.length ? p.roleIds.map(rid => {
+            const role = WL_ROLES.find(r => r.id === rid);
+            return role ? `<span class="chip primary" style="font-size:10px;">${role.name}</span>` : '';
+          }).join('') : `<span class="muted" style="font-size:11px;">${wlT('owner_position_no_roles')}</span>`}
+        </div>
+      </div>
+      <button class="icon-btn" title="${wlT('action_delete')}" onclick="wlDeletePosition('${p.id}')">${wlIcon('minus')}</button>
+    </div>
+  `).join('') || `<p class="muted" style="font-size:12.5px;">—</p>`;
+}
+renderPositions();
+
+function renderPositionRoleCheckboxes(selectedIds) {
+  const sel = selectedIds || [];
+  document.getElementById('wl-position-roles').innerHTML = WL_ROLES.map(r => `
+    <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
+      <input type="checkbox" value="${r.id}" ${sel.includes(r.id) ? 'checked' : ''}>
+      ${r.name}
+    </label>
+  `).join('') || `<p class="muted" style="font-size:12px;">—</p>`;
+}
+
+function wlOpenPositionModal(posId) {
+  const pos = posId ? WL_POSITIONS.find(p => p.id === posId) : null;
+  wlEditingPositionId = pos ? pos.id : null;
+  document.getElementById('wl-position-modal-title').textContent = pos ? pos.name : wlT('owner_position_add');
+  document.getElementById('wl-position-name').value = pos ? pos.name : '';
+  renderPositionRoleCheckboxes(pos ? pos.roleIds : []);
+  wlOpenModal('wl-position-modal');
+}
+document.getElementById('wl-position-add').onclick = () => wlOpenPositionModal(null);
+
+document.getElementById('wl-position-save').onclick = (e) => {
+  const name = document.getElementById('wl-position-name').value.trim();
+  if (!name) { wlToast("Lavozim nomini kiriting."); return; }
+  const roleIds = [...document.querySelectorAll('#wl-position-roles input:checked')].map(cb => cb.value);
+  wlBtnLoading(e.currentTarget, () => {
+    if (wlEditingPositionId) {
+      const pos = WL_POSITIONS.find(p => p.id === wlEditingPositionId);
+      pos.name = name; pos.roleIds = roleIds;
+      wlToast("Lavozim yangilandi.");
+    } else {
+      WL_POSITIONS.push({ id: 'pos-' + Date.now(), name, roleIds });
+      wlToast("Lavozim yaratildi.");
+    }
+    wlSavePositions();
+    renderPositions();
+    wlCloseModal('wl-position-modal');
+  });
+};
+
+function wlDeletePosition(id) {
+  const idx = WL_POSITIONS.findIndex(p => p.id === id);
+  if (idx > -1) WL_POSITIONS.splice(idx, 1);
+  wlSavePositions();
+  renderPositions();
+  wlToast("Lavozim o'chirildi.");
+}
+
+/* Lavozimlar ro'yxati localStorage'da saqlanadi (o'zgarish darhol qo'llanishi
+   uchun) — shuning uchun kodga yangi bo'lim/lavozim qo'shilganda, brauzerda
+   ESKI saqlangan nusxa uni "yashirib" qo'yishi mumkin (yangi bo'lim hech
+   kimga ko'rinmay qoladi). Bu tugma shu eskirgan nusxani tozalab, kod
+   ichidagi eng so'nggi standart holatga qaytaradi. */
+document.getElementById('wl-positions-reset').onclick = () => {
+  localStorage.removeItem('wl_positions');
+  wlToast("Lavozimlar standart holatga qaytarildi. Sahifa yangilanmoqda...");
+  setTimeout(() => location.reload(), 700);
+};
+
+wlApplyI18n();
+</script>
+</body>
+</html>

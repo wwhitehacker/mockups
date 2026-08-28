@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — Learn</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head" style="display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h1 data-i18n="learn_title"></h1>
+          <p data-i18n="learn_sub"></p>
+        </div>
+        <button class="btn primary" id="wl-learn-group-add" data-i18n="learn_add_group"></button>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-head"><h3 data-i18n="learn_groups_title"></h3></div>
+        <div class="grid cols-4" id="wl-learn-groups"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3 data-i18n="learn_recent_lessons"></h3></div>
+        <div id="wl-learn-recent" style="display:flex; flex-direction:column; gap:0;"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-learn-group-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 data-i18n="learn_add_group"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label data-i18n="learn_group_field_name"></label><input id="wl-learn-group-name"></div>
+      <div class="field"><label data-i18n="learn_group_field_desc"></label><textarea id="wl-learn-group-desc"></textarea></div>
+      <div class="field"><label data-i18n="learn_group_field_icon"></label><div class="wl-icon-picker" id="wl-learn-group-icon-picker"></div></div>
+      <div class="field"><label data-i18n="learn_group_field_color"></label><div class="wl-pal-picker" id="wl-learn-group-pal-picker"></div></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-learn-group-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlRenderShell('learn', 'nav_learn');
+wlInitModals();
+
+function renderLearnGroups() {
+  document.getElementById('wl-learn-groups').innerHTML = WL_LEARN_GROUPS.map(g => `
+    <a class="card" style="text-align:center; text-decoration:none;" href="learn-group.html?id=${g.id}">
+      <div class="badge-ico avatar ${g.pal}" style="margin:0 auto 10px;">${wlIcon(g.icon)}</div>
+      <div style="font-size:13px; font-weight:700; color:var(--text-1);">${g.name}</div>
+      <p class="muted" style="font-size:11.5px; margin-top:6px; line-height:1.4;">${g.desc}</p>
+      <div style="margin-top:10px; display:flex; justify-content:center; gap:6px;">
+        <span class="chip slate" style="font-size:10px;">${g.memberIds.length} a'zo</span>
+        <span class="chip slate" style="font-size:10px;">${wlLessonsOf(g.id).length} dars</span>
+      </div>
+    </a>
+  `).join('') || `<p class="muted" style="font-size:12.5px;">—</p>`;
+}
+renderLearnGroups();
+
+function renderRecentLessons() {
+  const recent = [...WL_LESSONS].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
+  document.getElementById('wl-learn-recent').innerHTML = recent.map((l, i) => {
+    const g = wlLearnGroup(l.groupId);
+    const speaker = wlEmployee(l.speakerId);
+    return `
+    <a href="learn-group.html?id=${l.groupId}" style="display:flex; align-items:center; gap:12px; padding:12px 0; ${i > 0 ? 'border-top:1px solid var(--border);' : ''} text-decoration:none;">
+      ${wlAvatar(speaker, 36)}
+      <div style="flex:1; min-width:0;">
+        <div style="font-size:13px; font-weight:700; color:var(--text-1);">${l.title}</div>
+        <div class="muted" style="font-size:11px;">${speaker.name} &middot; ${wlFmtDateUz(l.date)}</div>
+      </div>
+      <span class="chip primary" style="font-size:10px;">${g ? g.name : ''}</span>
+    </a>`;
+  }).join('') || `<p class="muted" style="font-size:12.5px; padding:14px 0;" data-i18n="learn_no_recent_lessons"></p>`;
+  wlApplyI18n(document.getElementById('wl-learn-recent'));
+}
+renderRecentLessons();
+
+const wlLearnGroupIconPicker = document.getElementById('wl-learn-group-icon-picker');
+const wlLearnGroupPalPicker = document.getElementById('wl-learn-group-pal-picker');
+let wlLearnGroupSelectedIcon = 'monitor';
+let wlLearnGroupSelectedPal = '';
+
+document.getElementById('wl-learn-group-add').onclick = () => {
+  document.getElementById('wl-learn-group-name').value = '';
+  document.getElementById('wl-learn-group-desc').value = '';
+  wlLearnGroupSelectedIcon = 'monitor';
+  wlLearnGroupSelectedPal = '';
+  wlLearnGroupIconPicker.innerHTML = wlIconPickerHtml(wlLearnGroupSelectedIcon);
+  wlIconPickerInit(wlLearnGroupIconPicker, (icon) => wlLearnGroupSelectedIcon = icon);
+  wlLearnGroupPalPicker.innerHTML = wlPalPickerHtml(wlLearnGroupSelectedPal);
+  wlPalPickerInit(wlLearnGroupPalPicker, (pal) => wlLearnGroupSelectedPal = pal);
+  wlOpenModal('wl-learn-group-modal');
+};
+
+document.getElementById('wl-learn-group-save').onclick = (e) => {
+  const name = document.getElementById('wl-learn-group-name').value.trim();
+  if (!name) { wlToast("Guruh nomini kiriting."); return; }
+  const desc = document.getElementById('wl-learn-group-desc').value.trim();
+  wlBtnLoading(e.currentTarget, () => {
+    WL_LEARN_GROUPS.push({
+      id: 'lg-' + Date.now(), name, desc,
+      icon: wlLearnGroupSelectedIcon, pal: wlLearnGroupSelectedPal,
+      memberIds: [WL_ME_ID], speakerIds: [WL_ME_ID],
+    });
+    wlSaveLearnGroups();
+    renderLearnGroups();
+    wlCloseModal('wl-learn-group-modal');
+    wlToast("Guruh yaratildi.");
+  });
+};
+
+wlApplyI18n();
+</script>
+</body>
+</html>

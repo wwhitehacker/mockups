@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — Biriktirilgan hodimlar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <h1 data-i18n="my_team_title"></h1>
+        <p data-i18n="my_team_sub"></p>
+      </div>
+
+      <div class="locked-note" style="margin-bottom:16px;" id="wl-team-note"></div>
+
+      <div class="card">
+        <div id="wl-team-list" style="display:flex; flex-direction:column; gap:0;"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlRenderShell('my-team', 'nav_my_team');
+wlInitModals();
+wlInitTeamChat();
+
+const wlMe = wlEmployee(WL_ME_ID);
+const team = wlTeamOf(WL_ME_ID);
+
+document.getElementById('wl-team-note').innerHTML = team.length
+  ? `${wlIcon('lock')} <span><b>${wlMe.name}</b> sifatida ko'rinayapsiz — o'zingizga RM yoki rahbar sifatida biriktirilgan hodimlar. Kayfiyat faqat siz shu hodimning bevosita <b>rahbari</b> bo'lsangiz ko'rinadi; faqat RM sifatida biriktirilgan hodimlarning ro'yxatini ko'rasiz, lekin kayfiyati berkitilgan.</span>`
+  : `${wlIcon('lock')} <span><b>${wlMe.name}</b>ga hozircha hech kim RM yoki rahbar sifatida biriktirilmagan. Boshqa hodim nomidan ko'rish uchun yuqori o'ng burchakdagi profilga bosing (masalan <b>Malika Qodirova</b> — RM, yoki <b>Otabek G'oyipov</b> — Team Lead).</span>`;
+
+document.getElementById('wl-team-list').innerHTML = wlTeamListHtml(team, WL_ME_ID);
+
+wlApplyI18n();
+</script>
+</body>
+</html>

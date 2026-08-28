@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — Xonalar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head" style="display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h1 data-i18n="rooms_title"></h1>
+          <p data-i18n="rooms_book_hint"></p>
+        </div>
+        <div class="segmented" id="wl-rooms-view-toggle"></div>
+      </div>
+
+      <div class="card" style="margin-bottom:18px;">
+        <div style="display:flex; align-items:flex-end; gap:14px; flex-wrap:wrap;">
+          <div class="field" style="margin:0;">
+            <label data-i18n="rooms_date_label"></label>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button type="button" class="icon-btn" id="wl-rooms-date-prev"></button>
+              <input type="date" id="wl-rooms-date">
+              <button type="button" class="icon-btn" id="wl-rooms-date-next"></button>
+            </div>
+          </div>
+          <div style="width:1px; align-self:stretch; background:var(--border);"></div>
+          <div class="field" style="margin:0;">
+            <label data-i18n="rooms_filter_title"></label>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <input type="time" id="wl-filter-from" style="width:110px;">
+              <span class="muted" style="font-size:11px;" data-i18n="rooms_filter_to"></span>
+              <input type="time" id="wl-filter-to" style="width:110px;">
+              <button class="btn sm" id="wl-filter-clear" data-i18n="rooms_filter_clear"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="wl-building-switcher" style="margin-bottom:16px;"></div>
+
+      <div class="wl-building" id="wl-building-view">
+        <div class="wl-building-roof"></div>
+        <div id="wl-floors"></div>
+      </div>
+
+      <div class="card" id="wl-calendar-view" style="display:none;"></div>
+    </main>
+  </div>
+</div>
+
+<!-- Bitta xona uchun kunlik kalendar — to'liq 15-daqiqalik panjara
+     (avval har bir xona kartasida INLINE bo'lardi — endi zichlikni
+     kamaytirish uchun shu yerga, ixtiyoriy modalga ko'chirildi). Bron
+     modali DOM'da shundan KEYIN keladi — shu yerdan bo'sh soat bosilganda
+     ochilgan bron modali tepada chiqishi uchun (modal-stacking naqshi). -->
+<div class="modal-overlay" id="wl-room-calendar-modal">
+  <div class="modal" style="max-width:720px;">
+    <div class="modal-head"><h3 id="wl-room-calendar-title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body" id="wl-room-calendar-body"></div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="hr_process_close"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Bron qilish — xona/sana/vaqt/davomiylik + endi MAJBURIY sabab va
+     "kim bron qilyapti" aniq ko'rsatiladi (joriy foydalanuvchi). Tugash
+     vaqti davomiylikdan AVTOMATIK hisoblab ko'rsatiladi (mental hisob
+     shart emas). -->
+<div class="modal-overlay" id="wl-book-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 data-i18n="rooms_book_modal_title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="grid cols-2">
+        <div class="field"><label data-i18n="rooms_field_room"></label><input id="wl-book-room" disabled></div>
+        <div class="field"><label data-i18n="rooms_field_date"></label><input id="wl-book-date" disabled></div>
+      </div>
+      <div class="grid cols-3">
+        <div class="field"><label data-i18n="rooms_field_start"></label><input id="wl-book-slot" disabled></div>
+        <div class="field"><label data-i18n="rooms_field_end"></label><input id="wl-book-end" disabled></div>
+        <div class="field"><label data-i18n="rooms_field_booked_by"></label><input id="wl-book-by" disabled></div>
+      </div>
+      <div class="field">
+        <label data-i18n="rooms_field_duration"></label>
+        <div id="wl-book-duration-picker"></div>
+      </div>
+      <div class="field"><label data-i18n="rooms_field_reason"></label><input id="wl-book-reason" data-i18n-ph="rooms_field_reason_ph"></div>
+      <div id="wl-book-conflict-hint" class="muted" style="font-size:11px; color:var(--rose); display:none;" data-i18n="rooms_slot_taken"></div>
+      <div id="wl-book-reason-hint" class="muted" style="font-size:11px; color:var(--rose); display:none;" data-i18n="rooms_reason_required"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-book-confirm" data-i18n="book"></button>
+    </div>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlRenderShell('rooms', 'nav_rooms');
+
+/* Teskari tartib — bino ko'rinishida yuqori qavat tepada, yer osti pastda */
+let wlActiveBuildingId = WL_BUILDINGS[0] ? WL_BUILDINGS[0].id : null;
+const WL_WEEKDAY_ORDER = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+
+document.getElementById('wl-rooms-date').value = WL_ROOM_BOOKINGS_TODAY;
+document.getElementById('wl-rooms-date').onchange = renderRooms;
+document.getElementById('wl-filter-from').onchange = renderRooms;
+document.getElementById('wl-filter-to').onchange = renderRooms;
+document.getElementById('wl-filter-clear').onclick = () => {
+  document.getElementById('wl-filter-from').value = '';
+  document.getElementById('wl-filter-to').value = '';
+  renderRooms();
+};
+
+/* Sana yonidagi oldinga/orqaga tugmalari — har doim taqvim-vidjetni
+   ochib o'tirmasdan, bir kunga oldinga/orqaga siljitish uchun. O'TGAN
+   kunlarga ham ERKIN o'tish mumkin (kim/qachon bron qilganini tarix
+   sifatida ko'rish uchun) — faqat HAQIQIY bron qilish taqiqlangan
+   (wlOpenBookModal() ichidagi tekshiruv, yuqorida), navigatsiyaning o'zi
+   emas. */
+document.getElementById('wl-rooms-date-prev').innerHTML = wlIcon('chevron', 'wl-chevron-left');
+document.getElementById('wl-rooms-date-next').innerHTML = wlIcon('chevron');
+document.getElementById('wl-rooms-date-prev').title = wlT('rooms_prev_day');
+document.getElementById('wl-rooms-date-next').title = wlT('rooms_next_day');
+function wlShiftRoomsDate(deltaDays) {
+  const cur = new Date(wlCurrentDate() + 'T00:00:00');
+  cur.setDate(cur.getDate() + deltaDays);
+  document.getElementById('wl-rooms-date').value = wlDateStr(cur);
+  renderRooms();
+}
+document.getElementById('wl-rooms-date-prev').onclick = () => wlShiftRoomsDate(-1);
+document.getElementById('wl-rooms-date-next').onclick = () => wlShiftRoomsDate(1);
+
+/* 2 xil ko'rinish: "Bino ko'rinishi" (qavat/xona kartalari) va "Calendar
+   ko'rinishi" (barcha xonalar bitta Gantt jadvalida, qavatlar bo'yicha
+   guruhlangan). Tanlov localStorage'da saqlanadi (hr-scenarios.html'dagi
+   Karta/Ro'yxat almashtirgichi bilan bir xil naqsh). */
+function wlRoomsViewMode() {
+  try { return localStorage.getItem('wl_rooms_view_mode') || 'building'; } catch (e) { return 'building'; }
+}
+function wlSetRoomsViewMode(mode) {
+  try { localStorage.setItem('wl_rooms_view_mode', mode); } catch (e) {}
+}
+function wlInitRoomsViewToggle() {
+  const wrap = document.getElementById('wl-rooms-view-toggle');
+  wrap.innerHTML = `
+    <button data-view="building">${wlT('rooms_view_building')}</button>
+    <button data-view="calendar">${wlT('rooms_view_calendar')}</button>
+  `;
+  const mode = wlRoomsViewMode();
+  wrap.querySelectorAll('button').forEach(b => {
+    b.classList.toggle('active', b.dataset.view === mode);
+    b.onclick = () => {
+      wlSetRoomsViewMode(b.dataset.view);
+      wrap.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+      renderRooms();
+    };
+  });
+}
+
+function wlCurrentDate() { return document.getElementById('wl-rooms-date').value || WL_ROOM_BOOKINGS_TODAY; }
+/* Filtr — "Dan"/"Gacha" ikkalasi ham to'ldirilgandagina faol bo'ladi;
+   xona kartalari va jadval shu oraliqda bo'sh bo'lgan xonalarni yashil
+   qilib ajratib ko'rsatadi. */
+function wlQuickFilterRange() {
+  const from = document.getElementById('wl-filter-from').value;
+  const to = document.getElementById('wl-filter-to').value;
+  if (!from || !to || wlTimeToMin(to) <= wlTimeToMin(from)) return null;
+  return { from, to, duration: wlTimeToMin(to) - wlTimeToMin(from) };
+}
+
+function renderBuildingSwitcher() {
+  const wrap = document.getElementById('wl-building-switcher');
+  if (WL_BUILDINGS.length < 2) { wrap.innerHTML = ''; return; }
+  wrap.innerHTML = `<div class="tabs">${WL_BUILDINGS.map(b => `<button class="tab-btn ${b.id === wlActiveBuildingId ? 'active' : ''}" data-bld="${b.id}">${b.name}</button>`).join('')}</div>`;
+  wrap.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.onclick = () => { wlActiveBuildingId = btn.dataset.bld; renderBuildingSwitcher(); renderRooms(); };
+  });
+}
+
+/* renderRooms() — ikkala ko'rinish uchun umumiy kirish nuqtasi (sana/filtr
+   o'zgarganda ham shu chaqiriladi): joriy ko'rinish rejimiga qarab bino
+   yoki calendar ko'rinishini chizadi va ikkinchisini yashiradi. */
+function renderRooms() {
+  if (wlRoomsViewMode() === 'calendar') {
+    document.getElementById('wl-building-view').style.display = 'none';
+    document.getElementById('wl-calendar-view').style.display = 'block';
+    renderCalendarView();
+  } else {
+    document.getElementById('wl-calendar-view').style.display = 'none';
+    document.getElementById('wl-building-view').style.display = '';
+    renderBuildingView();
+  }
+}
+
+/* Xona kartasi endi zich 15-daqiqalik panjara o'rniga FAQAT shu kunning
+   band vaqtlari (ixcham chip-ro'yxat) ko'rsatiladi — to'liq panjara
+   "Kalendar" tugmasi bosilganda alohida modalda ochiladi. Filtr (Dan/
+   Gacha) belgilangan bo'lsa, umumiy hisoblagich o'rniga aniq shu oraliq
+   uchun Bo'sh/Band belgisi chiqadi va bo'sh bo'lsa to'g'ridan-to'g'ri
+   bron qilish tugmasi paydo bo'ladi. */
+function renderBuildingView() {
+  const building = WL_BUILDINGS.find(b => b.id === wlActiveBuildingId);
+  const container = document.getElementById('wl-floors');
+  if (!building) { container.innerHTML = ''; return; }
+  const floorsTopDown = [...building.floors].reverse();
+  const dateStr = wlCurrentDate();
+  const dow = WL_WEEKDAY_ORDER[new Date(dateStr + 'T00:00:00').getDay()];
+  const filter = wlQuickFilterRange();
+
+  container.innerHTML = floorsTopDown.map(fl => `
+    <div class="wl-floor">
+      <div class="wl-floor-head">
+        <div class="wl-floor-badge">
+          <div class="wl-floor-num">${(fl.level || fl.name).charAt(0)}</div>
+          <div>
+            <div class="wl-floor-name">${fl.name}</div>
+            <div class="wl-floor-level">${fl.level || ''}</div>
+          </div>
+        </div>
+        <span class="chip slate">${fl.rooms.length} xona</span>
+      </div>
+      <div class="grid cols-2">
+        ${fl.rooms.map(r => {
+          const working = r.status === 'active' && r.workDays.includes(dow);
+          const bookings = working ? [...wlRoomBookingsFor(r.id, dateStr)].sort((a, b) => wlTimeToMin(a.startTime) - wlTimeToMin(b.startTime)) : [];
+          let badgeHtml;
+          if (!working) {
+            badgeHtml = `<span class="chip rose">${r.status !== 'active' ? wlT('owner_room_status_inactive') : wlT('rooms_not_working_today')}</span>`;
+          } else if (filter) {
+            const free = wlRoomRangeFree(r.id, dateStr, filter.from, filter.duration);
+            badgeHtml = `<span class="chip ${free ? 'green' : 'rose'}">${free ? wlT('rooms_free_for_range') : wlT('rooms_busy_for_range')}</span>`;
+          } else {
+            badgeHtml = `<span class="chip slate">${bookings.length} band</span>`;
+          }
+          const canQuickBook = working && filter && dateStr >= wlTodayDateStr() && wlRoomRangeFree(r.id, dateStr, filter.from, filter.duration);
+          return `
+          <div class="room-card">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <div>
+                <div class="rname">${r.name}</div>
+                <div class="muted" style="font-size:11.5px;">${r.cap} kishilik &middot; ${r.hoursStart}–${r.hoursEnd}</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+                ${badgeHtml}
+                ${working ? `<button class="icon-btn" title="${wlT('rooms_calendar_view')}" onclick="wlOpenRoomCalendar('${r.id}')">${wlIcon('calendar', 'ico-xs')}</button>` : ''}
+              </div>
+            </div>
+            ${working ? `
+            <div style="margin-top:12px;">
+              <div class="muted" style="font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.03em; margin-bottom:6px;">${wlT('rooms_busy_times')}</div>
+              ${bookings.length ? `
+              <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                ${bookings.map(b => `
+                <span class="chip rose wl-hover-tip-wrap" style="font-size:10px;">
+                  ${b.startTime}–${wlMinToTime(wlTimeToMin(b.startTime) + b.durationMinutes)}
+                  <span class="wl-hover-tip">${b.reason || ''}<br><span style="opacity:.75; font-weight:600;">${wlEmployee(b.bookedBy) ? wlEmployee(b.bookedBy).name : ''}</span></span>
+                </span>`).join('')}
+              </div>` : `<p class="muted" style="font-size:11px;">${wlT('rooms_no_busy')}</p>`}
+            </div>
+            ${canQuickBook ? `<button class="btn sm primary" style="width:100%; margin-top:12px;" onclick="wlOpenBookModal('${r.id}', '${filter.from}', ${filter.duration})">${wlT('rooms_book_this_time')}</button>` : ''}
+            ` : ''}
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`).join('');
+}
+
+renderBuildingSwitcher();
+wlInitRoomsViewToggle();
+renderRooms();
+
+/* ============================================================
+   Bron qilish modali — endi ixtiyoriy davomiylik (preset tugmalar +
+   erkin son, wlDurationPickerHtml — app.js, umumiy), MAJBURIY sabab va
+   "kim bron qilyapti" aniq ko'rsatiladi (joriy foydalanuvchi, WL_ME_ID).
+   Tasdiqlaganda wlBookRoom() chaqiriladi — HAQIQIY yozuv
+   WL_ROOM_BOOKINGS'ga qo'shiladi, shu zahoti hamma joyda band bo'lib
+   ko'rinadi.
+   ============================================================ */
+let wlBookingRoomId = null, wlBookingDate = null, wlBookingStart = null, wlBookingDuration = 30;
+
+function wlOpenBookModal(roomId, startTime, durationMinutes) {
+  const room = wlAllRoomsFlat().find(r => r.id === roomId);
+  if (!room) return;
+  /* O'tgan kunlar uchun bron qilib bo'lmaydi — bu YAGONA joy, chunki
+     kartadagi tezkor tugma, Calendar ko'rinishidagi sudrab-belgilash va
+     xona-kalendar modalidagi panjara — barchasi shu funksiyaga kelib
+     tushadi (sana input'ining `min` atributi va oldingi-kun tugmasining
+     o'chirilishi — pastda — bu holatga odatda umuman yetib kelmaydi,
+     lekin himoya sifatida shu yerda ham qat'iy tekshiriladi). */
+  if (wlCurrentDate() < wlTodayDateStr()) { wlToast(wlT('rooms_past_date_blocked')); return; }
+  const me = wlEmployee(WL_ME_ID);
+  wlBookingRoomId = room.id;
+  wlBookingDate = wlCurrentDate();
+  wlBookingStart = startTime;
+  wlBookingDuration = durationMinutes || 30;
+  document.getElementById('wl-book-room').value = room.name;
+  document.getElementById('wl-book-date').value = wlBookingDate;
+  document.getElementById('wl-book-slot').value = startTime;
+  document.getElementById('wl-book-by').value = me ? me.name : '';
+  document.getElementById('wl-book-reason').value = '';
+  document.getElementById('wl-book-conflict-hint').style.display = 'none';
+  document.getElementById('wl-book-reason-hint').style.display = 'none';
+  renderDurationPicker();
+  wlUpdateBookEndDisplay();
+  wlOpenModal('wl-book-modal');
+}
+/* wlRoomGridHtml (per-room kalendar va, ilgari, karta ichidagi panjara)
+   bo'sh bo'lakka bosilganda shu funksiyani chaqiradi — standart 30 daq
+   bilan ochadi, foydalanuvchi keyin davomiylikni o'zgartiradi. */
+function wlBook(roomId, startTime) { wlOpenBookModal(roomId, startTime, 30); }
+
+/* Tugash vaqti (Boshlanish + davomiylik) avtomatik hisoblab ko'rsatiladi —
+   foydalanuvchi "soat nechigacha" ekanini boshida hisoblamasin deb. */
+function wlUpdateBookEndDisplay() {
+  if (!wlBookingStart) { document.getElementById('wl-book-end').value = ''; return; }
+  document.getElementById('wl-book-end').value = wlMinToTime(wlTimeToMin(wlBookingStart) + wlBookingDuration);
+}
+
+function renderDurationPicker() {
+  document.getElementById('wl-book-duration-picker').innerHTML = wlDurationPickerHtml('wl-book', wlBookingDuration, 'wlSetBookDuration');
+}
+function wlSetBookDuration(minutes) {
+  if (!minutes || minutes < 5) return;
+  wlBookingDuration = minutes;
+  renderDurationPicker();
+  wlUpdateBookEndDisplay();
+}
+
+wlInitModals();
+document.getElementById('wl-book-confirm').onclick = () => {
+  const reason = document.getElementById('wl-book-reason').value.trim();
+  if (!reason) { document.getElementById('wl-book-reason-hint').style.display = 'block'; return; }
+  document.getElementById('wl-book-reason-hint').style.display = 'none';
+  const free = wlRoomRangeFree(wlBookingRoomId, wlBookingDate, wlBookingStart, wlBookingDuration);
+  if (!free) { document.getElementById('wl-book-conflict-hint').style.display = 'block'; return; }
+  document.getElementById('wl-book-conflict-hint').style.display = 'none';
+  const room = wlAllRoomsFlat().find(r => r.id === wlBookingRoomId);
+  wlBookRoom(wlBookingRoomId, wlBookingDate, wlBookingStart, wlBookingDuration, reason, WL_ME_ID, 'manual', null);
+  wlCloseModal('wl-book-modal');
+  wlToast(`${room ? room.name : ''} xonasi ${wlBookingStart} (${wlBookingDuration} daq) ga bron qilindi.`);
+  renderRooms();
+};
+
+/* ============================================================
+   Bitta xona uchun kunlik kalendar — to'liq 15-daqiqalik panjara
+   (wlRoomGridHtml, app.js, umumiy) shu modalda.
+   ============================================================ */
+function wlOpenRoomCalendar(roomId) {
+  const room = wlAllRoomsFlat().find(r => r.id === roomId);
+  if (!room) return;
+  document.getElementById('wl-room-calendar-title').textContent = `${room.name} — ${wlCurrentDate()}`;
+  document.getElementById('wl-room-calendar-body').innerHTML = wlRoomGridHtml(room, wlCurrentDate(), 'wlBook');
+  wlOpenModal('wl-room-calendar-modal');
+}
+
+/* ============================================================
+   Calendar ko'rinishi — Gantt-uslub, sahifa ichida almashtiriladigan
+   (endi modal emas): vertikal o'qda QAVATLAR va ularning ichidagi
+   xonalar qavat tartibida, gorizontalda vaqt. Bo'sh vaqt HAR DOIM yashil,
+   band vaqt HAR DOIM pushti (Dan/Gacha filtriga bog'liq emas — filtr
+   endi faqat Bino ko'rinishidagi tezkor bron tugmasi uchun ishlatiladi).
+   Soat chegaralarida bilinar-bilinmas vertikal chiziqlar chiziladi.
+   Har bir qatorda sichqonchani bosib sudrab (drag) istalgan vaqt
+   oralig'ini belgilash mumkin — qo'yib yuborilganda o'sha vaqtga bron
+   modali ochiladi (wlSchedRowMouseDown/mousemove/mouseup, pastda).
+   ============================================================ */
+function wlBuildingHoursRange(building) {
+  let min = 24 * 60, max = 0;
+  building.floors.forEach(fl => fl.rooms.forEach(r => {
+    if (r.status !== 'active') return;
+    min = Math.min(min, wlTimeToMin(r.hoursStart));
+    max = Math.max(max, wlTimeToMin(r.hoursEnd));
+  }));
+  if (min >= max) { min = 9 * 60; max = 19 * 60; }
+  return { min, max };
+}
+function wlCalendarRowHtml(room, dateStr, axisMin, axisMax, ticks, dow) {
+  const axisSpan = axisMax - axisMin;
+  const gridlinesHtml = ticks.map(t => `<div class="wl-sched-gridline" style="left:${((t - axisMin) / axisSpan) * 100}%;"></div>`).join('');
+  const working = room.status === 'active' && room.workDays.includes(dow);
+  if (!working) {
+    return `<div class="wl-sched-row-wrap"><div class="wl-sched-label">${room.name}</div><div class="wl-sched-row">${gridlinesHtml}<span class="muted" style="position:absolute; left:8px; top:50%; transform:translateY(-50%); font-size:10.5px;">${room.status !== 'active' ? wlT('owner_room_status_inactive') : wlT('rooms_not_working_today')}</span></div></div>`;
+  }
+  const openStart = wlTimeToMin(room.hoursStart), openEnd = wlTimeToMin(room.hoursEnd);
+  const openLeft = ((openStart - axisMin) / axisSpan) * 100;
+  const openWidth = ((openEnd - openStart) / axisSpan) * 100;
+  const bookings = wlRoomBookingsFor(room.id, dateStr);
+  const busyHtml = bookings.map(b => {
+    const bs = wlTimeToMin(b.startTime), be = bs + b.durationMinutes;
+    const left = ((bs - axisMin) / axisSpan) * 100, width = ((be - bs) / axisSpan) * 100;
+    const who = wlEmployee(b.bookedBy);
+    return `
+    <div class="wl-sched-busy" style="left:${left}%; width:${width}%;">
+      <div class="wl-hover-tip">${b.startTime}–${wlMinToTime(be)}<br>${b.reason || ''}<br><span style="opacity:.75; font-weight:600;">${who ? who.name : ''}</span></div>
+    </div>`;
+  }).join('');
+  return `
+  <div class="wl-sched-row-wrap">
+    <div class="wl-sched-label">${room.name}</div>
+    <div class="wl-sched-row wl-sched-draggable" onmousedown="wlSchedRowMouseDown(event, '${room.id}')">
+      <div class="wl-sched-open" style="left:${openLeft}%; width:${openWidth}%;"></div>
+      ${busyHtml}
+      ${gridlinesHtml}
+    </div>
+  </div>`;
+}
+function renderCalendarView() {
+  const building = WL_BUILDINGS.find(b => b.id === wlActiveBuildingId);
+  const container = document.getElementById('wl-calendar-view');
+  if (!building) { container.innerHTML = ''; return; }
+  const dateStr = wlCurrentDate();
+  const dow = WL_WEEKDAY_ORDER[new Date(dateStr + 'T00:00:00').getDay()];
+  const { min, max } = wlBuildingHoursRange(building);
+  wlCalAxisMin = min; wlCalAxisMax = max;
+  const ticks = [];
+  for (let t = Math.ceil(min / 60) * 60; t <= max; t += 60) ticks.push(t);
+  const floorsTopDown = [...building.floors].reverse();
+  /* Soat-belgilari endi FOIZ bilan (`.wl-sched-axis-ticks`, qatorlardagi
+     gridline/band bilan bir xil texnika) — hech qanday JS-o'lchov yoki
+     `requestAnimationFrame` shart emas, shu sabab sahifa birinchi
+     ochilganda (masalan sidebar-transition davom etayotgan paytda) noto'g'ri
+     o'lchov olish xavfi umuman yo'q (ildiz-sababi haqidagi batafsil izoh —
+     styles.css, `.wl-sched-axis`). */
+  const ticksHtml = ticks.map(t => `<span style="left:${((t - min) / (max - min)) * 100}%;">${wlMinToTime(t)}</span>`).join('');
+  container.innerHTML = `
+    <div class="wl-sched-axis">
+      <div class="wl-sched-axis-spacer"></div>
+      <div class="wl-sched-axis-ticks">${ticksHtml}</div>
+    </div>
+    <div id="wl-sched-groups">
+      ${floorsTopDown.map(fl => `
+        <div class="wl-sched-floor-group">
+          <div class="wl-sched-floor-label">${fl.name}${fl.level ? ' &middot; ' + fl.level : ''}</div>
+          ${fl.rooms.map(r => wlCalendarRowHtml(r, dateStr, min, max, ticks, dow)).join('')}
+        </div>`).join('')}
+    </div>
+  `;
+}
+
+/* Qatorda sudrab (drag) vaqt oralig'ini belgilash — bosilgan joydan
+   qo'yib yuborilgan joygacha, 15 daqiqaga yaxlitlab, o'sha xonaning ish
+   soatlari bilan cheklab. Sudramasdan oddiy bosilsa (drag masofasi deyarli
+   nolga teng bo'lsa) standart 30 daqiqalik bron ochiladi — avvalgi
+   "bosib bron qilish" xatti-harakati bilan bir xil. Hujjat darajasidagi
+   mousemove/mouseup FAQAT bir marta ro'yxatga olinadi (har renderda emas)
+   — shu sabab holat umumiy `wlSchedDrag` o'zgaruvchisida saqlanadi.*/
+let wlCalAxisMin = 0, wlCalAxisMax = 24 * 60;
+let wlSchedDrag = null;
+function wlSchedRowMouseDown(e, roomId) {
+  if (e.target.closest('.wl-sched-busy')) return;
+  const rowEl = e.currentTarget;
+  const room = wlAllRoomsFlat().find(r => r.id === roomId);
+  if (!room) return;
+  const rect = rowEl.getBoundingClientRect();
+  const startPct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  const highlightEl = document.createElement('div');
+  highlightEl.className = 'wl-sched-drag';
+  rowEl.appendChild(highlightEl);
+  wlSchedDrag = { rowEl, room, startPct, highlightEl };
+  e.preventDefault();
+}
+document.addEventListener('mousemove', (e) => {
+  if (!wlSchedDrag) return;
+  const { rowEl, startPct, highlightEl } = wlSchedDrag;
+  const rect = rowEl.getBoundingClientRect();
+  const curPct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  highlightEl.style.left = (Math.min(startPct, curPct) * 100) + '%';
+  highlightEl.style.width = (Math.abs(curPct - startPct) * 100) + '%';
+});
+document.addEventListener('mouseup', (e) => {
+  if (!wlSchedDrag) return;
+  const { rowEl, room, startPct, highlightEl } = wlSchedDrag;
+  wlSchedDrag = null;
+  const rect = rowEl.getBoundingClientRect();
+  const curPct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  highlightEl.remove();
+  const axisSpan = wlCalAxisMax - wlCalAxisMin;
+  const openStart = wlTimeToMin(room.hoursStart), openEnd = wlTimeToMin(room.hoursEnd);
+  const toMin = pct => Math.max(openStart, Math.min(openEnd, wlCalAxisMin + pct * axisSpan));
+  const round15 = m => Math.round(m / 15) * 15;
+  let m1 = round15(toMin(Math.min(startPct, curPct)));
+  let m2 = round15(toMin(Math.max(startPct, curPct)));
+  if (m2 - m1 < 15) m2 = Math.min(openEnd, m1 + 30);
+  if (m2 - m1 < 15) return;
+  wlOpenBookModal(room.id, wlMinToTime(m1), m2 - m1);
+});
+
+wlApplyI18n();
+</script>
+</body>
+</html>

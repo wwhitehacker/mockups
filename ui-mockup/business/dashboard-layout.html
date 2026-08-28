@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass Business — Bosh sahifa joylashuvi</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <h1 data-i18n="owner_nav_dashboard_layout"></h1>
+        <p data-i18n="owner_dashlayout_sub"></p>
+      </div>
+
+      <div class="wl-dashlayout-confirmbar" id="wl-dashlayout-confirmbar" style="display:none;">
+        <span data-i18n="owner_dashlayout_dirty_hint"></span>
+        <div style="display:flex; gap:8px;">
+          <button class="btn sm" id="wl-dashlayout-cancel" data-i18n="owner_dashlayout_cancel"></button>
+          <button class="btn sm primary" id="wl-dashlayout-confirm" data-i18n="owner_dashlayout_confirm"></button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-head"><h3 data-i18n="owner_dashlayout_preview_title"></h3></div>
+        <p class="muted" style="font-size:11.5px; margin-bottom:14px;" data-i18n="owner_dashlayout_preview_hint"></p>
+        <p class="muted" style="font-size:11.5px; margin-bottom:14px;" data-i18n="owner_dashlayout_drag_hint"></p>
+        <div class="wl-dash-grid" id="wl-dashlayout-preview"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3 data-i18n="owner_dashlayout_list_title"></h3></div>
+        <div id="wl-dashlayout-list" style="display:flex; flex-direction:column; gap:0;"></div>
+        <p class="muted" style="font-size:11px; margin-top:12px;" data-i18n="owner_dashlayout_reset_hint"></p>
+        <div class="divider"></div>
+        <button class="btn sm" id="wl-dashlayout-reset" data-i18n="owner_dashlayout_reset_btn"></button>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="../mock-data.js"></script>
+<script src="../i18n.js"></script>
+<script src="../app.js"></script>
+<script src="business-app.js"></script>
+<script>
+wlRenderBusinessShell('dashboard-layout', 'owner_nav_dashboard_layout');
+
+const WL_HEIGHT_OPTS = ['sm', 'md', 'lg'];
+
+/* Stage-then-confirm: every edit below (checkbox/select/drag/reorder) mutates
+   the in-memory WL_DASHBOARD_CARDS directly and re-renders the preview, but
+   does NOT persist — that only happens on "Tasdiqlash". WL_DASHBOARD_CARDS_COMMITTED
+   is the last-persisted snapshot, used to detect unsaved changes and to power
+   "Bekor qilish". This mirrors the flow a real backend would eventually have
+   (edit locally -> review -> submit) even though right now "Tasdiqlash" just
+   writes straight to localStorage/the mockup instead of an API call. */
+let WL_DASHBOARD_CARDS_COMMITTED = JSON.parse(JSON.stringify(WL_DASHBOARD_CARDS));
+
+function wlDashlayoutIsDirty() {
+  return JSON.stringify(WL_DASHBOARD_CARDS) !== JSON.stringify(WL_DASHBOARD_CARDS_COMMITTED);
+}
+
+function wlDashlayoutSwap(keyA, keyB) {
+  if (!keyA || !keyB || keyA === keyB) return;
+  const a = WL_DASHBOARD_CARDS.find(c => c.key === keyA);
+  const b = WL_DASHBOARD_CARDS.find(c => c.key === keyB);
+  if (!a || !b) return;
+  const tmp = a.order; a.order = b.order; b.order = tmp;
+  wlDashlayoutRefresh();
+}
+
+/* Drag-and-drop reordering directly on the preview cards — grab one, drop it
+   on another, they swap places (phone-homescreen style). Re-wired after every
+   refresh since wlRenderDashboardGrid() replaces the DOM each time. */
+function wlInitDashPreviewDrag() {
+  const preview = document.getElementById('wl-dashlayout-preview');
+  let draggedKey = null;
+  preview.querySelectorAll('.wl-dash-card').forEach(el => {
+    el.setAttribute('draggable', 'true');
+    el.addEventListener('dragstart', () => { draggedKey = el.dataset.cardKey; el.classList.add('wl-dash-dragging'); });
+    el.addEventListener('dragend', () => {
+      el.classList.remove('wl-dash-dragging');
+      preview.querySelectorAll('.wl-dash-drop-target').forEach(x => x.classList.remove('wl-dash-drop-target'));
+    });
+    el.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      if (el.dataset.cardKey !== draggedKey) el.classList.add('wl-dash-drop-target');
+    });
+    el.addEventListener('dragleave', () => el.classList.remove('wl-dash-drop-target'));
+    el.addEventListener('drop', (e) => {
+      e.preventDefault();
+      wlDashlayoutSwap(draggedKey, el.dataset.cardKey);
+    });
+  });
+}
+
+function wlDashlayoutRefresh() {
+  wlRenderDashboardGrid(document.getElementById('wl-dashlayout-preview'));
+  wlInitDashPreviewDrag();
+
+  const sorted = [...WL_DASHBOARD_CARDS].sort((a, b) => a.order - b.order);
+  document.getElementById('wl-dashlayout-list').innerHTML = sorted.map((c, i) => `
+    <div style="display:flex; align-items:center; gap:12px; padding:12px 0; ${i > 0 ? 'border-top:1px solid var(--border);' : ''} ${!c.enabled ? 'opacity:.5;' : ''}">
+      <label style="display:flex; align-items:center; gap:8px; cursor:pointer; flex-shrink:0;">
+        <input type="checkbox" data-key="${c.key}" data-field="enabled" ${c.enabled ? 'checked' : ''}>
+      </label>
+      <div style="flex:1; min-width:0; font-size:13px; font-weight:700;">${wlT(c.titleKey)}</div>
+      <div class="segmented wl-dashlayout-seg" data-key="${c.key}" data-field="width" style="flex-shrink:0;">
+        <button type="button" data-value="1" class="${c.width === 1 ? 'active' : ''}" title="${wlT('owner_dashlayout_width_half')}">${wlIcon('widthhalf', 'ico-xs')}<span>${wlT('owner_dashlayout_width_half')}</span></button>
+        <button type="button" data-value="2" class="${c.width === 2 ? 'active' : ''}" title="${wlT('owner_dashlayout_width_full')}">${wlIcon('widthfull', 'ico-xs')}<span>${wlT('owner_dashlayout_width_full')}</span></button>
+      </div>
+      <div class="segmented wl-dashlayout-seg" data-key="${c.key}" data-field="height" style="flex-shrink:0;">
+        ${WL_HEIGHT_OPTS.map(h => `<button type="button" data-value="${h}" class="${c.height === h ? 'active' : ''}">${wlT('owner_dashlayout_height_' + h)}</button>`).join('')}
+      </div>
+      <button class="icon-btn" title="${wlT('owner_dashlayout_move_up')}" ${i === 0 ? 'disabled' : ''} onclick="wlDashlayoutMove('${c.key}', -1)">${wlIcon('chevron', 'wl-dashlayout-up')}</button>
+      <button class="icon-btn" title="${wlT('owner_dashlayout_move_down')}" ${i === sorted.length - 1 ? 'disabled' : ''} onclick="wlDashlayoutMove('${c.key}', 1)">${wlIcon('chevron', 'wl-dashlayout-down')}</button>
+    </div>
+  `).join('');
+
+  document.querySelectorAll('#wl-dashlayout-list input[type=checkbox]').forEach(el => {
+    el.onchange = () => {
+      const c = WL_DASHBOARD_CARDS.find(x => x.key === el.dataset.key);
+      c.enabled = el.checked;
+      wlDashlayoutRefresh();
+    };
+  });
+  document.querySelectorAll('.wl-dashlayout-seg').forEach(seg => {
+    seg.querySelectorAll('button').forEach(btn => {
+      btn.onclick = () => {
+        const c = WL_DASHBOARD_CARDS.find(x => x.key === seg.dataset.key);
+        c[seg.dataset.field] = seg.dataset.field === 'width' ? Number(btn.dataset.value) : btn.dataset.value;
+        wlDashlayoutRefresh();
+      };
+    });
+  });
+
+  const dirty = wlDashlayoutIsDirty();
+  document.getElementById('wl-dashlayout-confirmbar').style.display = dirty ? 'flex' : 'none';
+}
+
+function wlDashlayoutMove(key, dir) {
+  const sorted = [...WL_DASHBOARD_CARDS].sort((a, b) => a.order - b.order);
+  const idx = sorted.findIndex(c => c.key === key);
+  const swapWith = idx + dir;
+  if (swapWith < 0 || swapWith >= sorted.length) return;
+  wlDashlayoutSwap(sorted[idx].key, sorted[swapWith].key);
+}
+
+document.getElementById('wl-dashlayout-confirm').onclick = (e) => {
+  wlBtnLoading(e.currentTarget, () => {
+    wlSaveDashboardCards();
+    WL_DASHBOARD_CARDS_COMMITTED = JSON.parse(JSON.stringify(WL_DASHBOARD_CARDS));
+    wlDashlayoutRefresh();
+    wlToast("O'zgarishlar tasdiqlandi va bosh sahifaga qo'llanildi.");
+  });
+};
+document.getElementById('wl-dashlayout-cancel').onclick = () => {
+  WL_DASHBOARD_CARDS = JSON.parse(JSON.stringify(WL_DASHBOARD_CARDS_COMMITTED));
+  wlDashlayoutRefresh();
+};
+
+/* WL_DASHBOARD_CARDS persists via the standard _SEED+localStorage pattern
+   (mock-data.js) — so like WL_POSITIONS (business/roles.html), a browser that
+   already saved a snapshot before a new card (e.g. "Mening jamoam") was
+   added to the seed will keep showing the OLD list until this is cleared. */
+document.getElementById('wl-dashlayout-reset').onclick = () => {
+  localStorage.removeItem('wl_dashboard_cards');
+  wlToast("Kartalar standart holatga qaytarildi. Sahifa yangilanmoqda...");
+  setTimeout(() => location.reload(), 700);
+};
+
+wlDashlayoutRefresh();
+wlApplyI18n();
+</script>
+</body>
+</html>

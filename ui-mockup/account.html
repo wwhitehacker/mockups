@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — Mening profilim</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <h1 data-i18n="account_title"></h1>
+        <p data-i18n="account_sub"></p>
+      </div>
+
+      <div class="card" style="display:flex; align-items:center; gap:28px; flex-wrap:wrap; margin-bottom:16px;">
+        <svg width="128" height="128" viewBox="0 0 140 140" style="flex-shrink:0;">
+          <circle cx="70" cy="70" r="60" fill="none" stroke="var(--border)" stroke-width="10"/>
+          <circle id="wl-acc-ring" cx="70" cy="70" r="60" fill="none" stroke="var(--primary)" stroke-width="10" stroke-linecap="round" transform="rotate(-90 70 70)"/>
+          <text id="wl-acc-ring-pct" x="70" y="78" text-anchor="middle" font-size="30" font-weight="800" fill="var(--text)"></text>
+        </svg>
+        <div style="flex:1; min-width:260px;">
+          <div id="wl-acc-status-chip" class="chip" style="font-size:12px; margin-bottom:10px;"></div>
+          <h2 id="wl-acc-status-title" style="font-size:17px; font-weight:800;"></h2>
+          <p class="muted" style="font-size:13px; margin-top:6px; line-height:1.55;" id="wl-acc-status-sub"></p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div id="wl-acc-wizard"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+/* wlRenderShell'ga hech qanday WL_NAV kaliti bilan mos kelmaydigan
+   activeKey beriladi — bu sahifa sidebar'da o'z havolasiga ega emas,
+   faqat topbar'dagi avatar+ism kartochkasi orqali ochiladi (foydalanuvchi
+   aniq shunday so'radi). Shu bilan birga bu sahifada profil-qulflash
+   TEKSHIRILMAYDI — chunki bu aynan o'sha qulfni ochish joyi. */
+wlRenderShell('account', 'account_title');
+wlInitModals();
+
+function renderAccount() {
+  const me = wlEmployee(WL_ME_ID);
+  const pct = wlProfileCompletionPct(me);
+  const threshold = WL_PROFILE_THRESHOLD.pct;
+  const ok = pct >= threshold;
+  const r = 60, circumference = 2 * Math.PI * r;
+  const ring = document.getElementById('wl-acc-ring');
+  ring.setAttribute('stroke-dasharray', String(circumference));
+  ring.setAttribute('stroke-dashoffset', String((1 - pct / 100) * circumference));
+  ring.setAttribute('stroke', ok ? 'var(--green)' : 'var(--primary)');
+  document.getElementById('wl-acc-ring-pct').textContent = pct + '%';
+
+  const statusChip = document.getElementById('wl-acc-status-chip');
+  statusChip.className = 'chip ' + (ok ? 'green' : 'amber');
+  statusChip.textContent = ok ? wlT('account_unlocked_chip') : wlT('account_locked_chip');
+  document.getElementById('wl-acc-status-title').textContent = ok ? wlT('account_unlocked_title') : wlT('account_locked_title');
+  document.getElementById('wl-acc-status-sub').textContent = ok
+    ? wlT('account_unlocked_sub')
+    : wlT('account_locked_sub').replace('{pct}', threshold);
+}
+renderAccount();
+
+wlInitProfileWizard(document.getElementById('wl-acc-wizard'), WL_ME_ID, () => renderAccount());
+
+wlApplyI18n();
+</script>
+</body>
+</html>

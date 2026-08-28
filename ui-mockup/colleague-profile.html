@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — Hodim profili</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <div class="org-strip" id="wl-org-chain"></div>
+    <main class="page">
+
+      <div class="card" style="margin-bottom:16px;">
+        <div style="display:flex; gap:16px; align-items:center; flex-wrap:wrap;">
+          <div id="wl-p-avatar"></div>
+          <div style="flex:1; min-width:220px;">
+            <h1 style="font-size:18px; font-weight:800;" id="wl-p-name"></h1>
+            <p class="text-2" style="margin-top:2px; font-size:13px; font-weight:600;" id="wl-p-role"></p>
+            <p class="muted" style="margin-top:3px; font-size:12px;" id="wl-p-tenure"></p>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; padding:0 10px; border-left:1px solid var(--border); border-right:1px solid var(--border);">
+            <div id="wl-p-rm-avatar"></div>
+            <div>
+              <div class="muted" style="font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em;">RM</div>
+              <div style="font-size:12.5px; font-weight:700;" id="wl-p-rm-name"></div>
+            </div>
+          </div>
+          <div class="coin-pill"><span class="ico">₩</span><b id="wl-p-coins"></b></div>
+          <button class="btn primary sm" data-i18n="message"></button>
+        </div>
+      </div>
+
+      <div class="locked-note" style="margin-bottom:16px;"></div>
+
+      <div class="card">
+        <div class="tabs" id="wl-p-tabs">
+          <button class="tab-btn active" data-tab="wl-p-tab-position" data-i18n="tab_position"></button>
+          <button class="tab-btn" data-tab="wl-p-tab-about" data-i18n="tab_about"></button>
+          <button class="tab-btn" data-tab="wl-p-tab-career" data-i18n="tab_career"></button>
+          <button class="tab-btn" data-tab="wl-p-tab-skills" data-i18n="tab_skills"></button>
+          <button class="tab-btn" data-tab="wl-p-tab-portfolio" data-i18n="tab_portfolio"></button>
+          <button class="tab-btn" data-tab="wl-p-tab-badges" data-i18n="nav_badges"></button>
+          <button class="tab-btn" data-tab="wl-p-tab-certs" data-i18n="nav_certificates"></button>
+        </div>
+
+        <div id="wl-p-tab-position" class="tab-panel active">
+          <div class="grid cols-2">
+            <div>
+              <div class="label">Joriy lavozim</div>
+              <p style="font-size:14px; font-weight:700; margin-top:4px;" id="wl-p-role2"></p>
+              <p class="text-3" style="margin-top:4px; font-size:12.5px;" id="wl-p-dept"></p>
+            </div>
+            <div>
+              <div class="label">Loyihalar</div>
+              <p style="font-size:14px; font-weight:700; margin-top:4px;" id="wl-p-projects"></p>
+            </div>
+          </div>
+        </div>
+
+        <div id="wl-p-tab-about" class="tab-panel">
+          <p class="text-2" style="font-size:13px; line-height:1.6;" id="wl-p-about"></p>
+        </div>
+
+        <div id="wl-p-tab-career" class="tab-panel">
+          <div class="timeline" id="wl-p-career"></div>
+        </div>
+
+        <div id="wl-p-tab-skills" class="tab-panel">
+          <div id="wl-p-skills"></div>
+        </div>
+
+        <div id="wl-p-tab-portfolio" class="tab-panel">
+          <p class="text-3" style="font-size:12.5px; margin-bottom:12px;">Portfolio yozuvlarini Resource Manager qo'shadi.</p>
+          <div class="timeline" id="wl-p-portfolio"></div>
+        </div>
+
+        <div id="wl-p-tab-badges" class="tab-panel">
+          <div class="grid cols-4" id="wl-p-badges"></div>
+        </div>
+
+        <div id="wl-p-tab-certs" class="tab-panel">
+          <div style="display:flex; flex-direction:column; gap:10px;" id="wl-p-certs"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlRenderShell('directory', 'nav_directory');
+wlInitTabs();
+
+const params = new URLSearchParams(location.search);
+const p = wlEmployee(params.get('id')) || wlEmployee('u-otabek');
+
+document.getElementById('wl-p-avatar').innerHTML = wlAvatar(p, 64);
+document.getElementById('wl-p-name').textContent = p.name;
+document.getElementById('wl-p-role').textContent = wlRoleOf(p);
+document.getElementById('wl-p-tenure').textContent = `${p.tenure} — ${wlT('since')} · ${p.dept}`;
+wlAnimateCount(wlCoinsOf(p.id), 700, v => document.getElementById('wl-p-coins').textContent = v + ' ' + WL_COIN_LABEL);
+document.getElementById('wl-p-role2').textContent = wlRoleOf(p);
+document.getElementById('wl-p-dept').textContent = p.dept;
+document.getElementById('wl-p-about').textContent = wlBioOf(p) || wlT('about_empty');
+document.getElementById('wl-p-projects').textContent = (p.projects || []).join(', ') || '—';
+wlRenderOrgChain('wl-org-chain', p.id);
+
+const prm = p.manager ? wlEmployee(p.manager) : null;
+if (prm) {
+  document.getElementById('wl-p-rm-avatar').innerHTML = wlAvatar(prm, 32);
+  document.getElementById('wl-p-rm-name').textContent = prm.name;
+} else {
+  document.getElementById('wl-p-rm-name').textContent = '—';
+}
+
+document.getElementById('wl-p-career').innerHTML = `
+  <div class="tl-item"><div class="tl-dot">${wlIcon('badge')}</div><div class="tl-body"><div class="tl-title">${wlRoleOf(p)}</div><div class="tl-meta">${p.tenure}</div></div></div>
+`;
+
+document.getElementById('wl-p-skills').innerHTML = [
+  ['Domain bilim', 80], ['Jamoaviy ishlash', 85], ['Kommunikatsiya', 74],
+].map(([n, v]) => `
+  <div class="bar-row">
+    <span class="lbl" style="width:130px;">${n}</span>
+    <div class="bar-track"><div class="bar-fill" style="width:${v}%"></div></div>
+    <span class="val">${v}%</span>
+  </div>
+`).join('');
+
+document.getElementById('wl-p-portfolio').innerHTML = (p.projects || []).map(pr => `
+  <div class="tl-item"><div class="tl-dot">${wlIcon('vacancy')}</div><div class="tl-body"><div class="tl-title">${pr}</div><div class="tl-meta">Joriy loyiha</div></div></div>
+`).join('') || `<p class="muted" style="font-size:12.5px;">Ma'lumot yo'q</p>`;
+
+document.getElementById('wl-p-badges').innerHTML = wlBadgesOf(p.id).map(b => `
+  <div class="badge-tile" onclick="location.href='badges.html'">
+    ${wlBadgeVisual(b)}
+    <div class="bname">${wlBadgeName(b)}</div>
+    <div class="bcount">${b.holders.length} <span data-i18n="in_people"></span></div>
+  </div>
+`).join('') || `<p class="muted" style="font-size:12.5px;">Hali badge yo'q</p>`;
+
+document.getElementById('wl-p-certs').innerHTML = wlCertsOf(p.id).map(c => `
+  <div style="display:flex; align-items:center; gap:10px;">
+    ${wlCertVisual(c, { size: 36, radius: 10 })}
+    <div style="flex:1;">
+      <div style="font-size:12.5px; font-weight:700;">${c.name}</div>
+      <div class="muted" style="font-size:11px;">${c.issuer}</div>
+    </div>
+    <span class="chip slate">${c.tier}</span>
+  </div>
+`).join('') || `<p class="muted" style="font-size:12.5px;">Sertifikat yo'q</p>`;
+
+document.querySelector('.locked-note').innerHTML = `${wlIcon('lock')} <span>Ish haqi va kunlik kayfiyat — faqat shaxsning o'ziga va uning RM/HR'iga ko'rinadi.</span>`;
+
+wlApplyI18n();
+</script>
+</body>
+</html>

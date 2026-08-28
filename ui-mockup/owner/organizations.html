@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass Owner — Tashkilotlar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <main class="page">
+      <div class="page-head" style="display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h1 data-i18n="saas_nav_organizations"></h1>
+          <p data-i18n="saas_card_orgs_desc"></p>
+        </div>
+        <button class="btn sm primary" id="wl-org-add" data-i18n="saas_org_add"></button>
+      </div>
+
+      <div class="grid cols-3" id="wl-orgs-list"></div>
+    </main>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-org-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 data-i18n="saas_org_add"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label data-i18n="saas_org_field_name"></label><input id="wl-org-name" placeholder="Masalan: Delta Trade LLC"></div>
+      <div class="grid cols-2">
+        <div class="field"><label data-i18n="saas_org_field_admin_username"></label><input id="wl-org-admin-username" placeholder="admin.delta"></div>
+        <div class="field"><label data-i18n="saas_org_field_admin_password"></label><input type="password" id="wl-org-admin-password" placeholder="••••••••"></div>
+      </div>
+      <div class="field">
+        <label data-i18n="saas_org_field_plan"></label>
+        <select id="wl-org-plan"></select>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-org-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-org-rename-modal">
+  <div class="modal" style="max-width:380px;">
+    <div class="modal-head"><h3 data-i18n="saas_org_rename_title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label data-i18n="saas_org_field_name"></label><input id="wl-org-rename-input"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-org-rename-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-users-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="wl-users-modal-title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <p class="muted" style="font-size:11.5px; margin-bottom:6px;" data-i18n="saas_users_modal_hint"></p>
+      <div id="wl-users-modal-list" style="display:flex; flex-direction:column; gap:0;"></div>
+    </div>
+  </div>
+</div>
+
+<script src="../mock-data.js"></script>
+<script src="../i18n.js"></script>
+<script src="../app.js"></script>
+<script src="owner-app.js"></script>
+<script>
+wlRenderOwnerShell('organizations', 'saas_nav_organizations');
+wlInitModals();
+
+/* Deterministic (index-based, not random) color + initials per org — same
+   "rotate through a fixed palette" convention directory.html's trading
+   cards use for their theme colors. */
+const WL_ORG_PALETTE = ['pal-2', 'pal-3', 'pal-4', 'pal-5', 'pal-6'];
+function wlOrgInitials(name) {
+  const words = name.trim().split(/\s+/);
+  return (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase();
+}
+
+function wlOrgStatusChip(org) {
+  return org.status === 'active'
+    ? `<span class="chip green">${wlT('saas_org_status_active')}</span>`
+    : `<span class="chip rose">${wlT('saas_org_status_cancelled')}</span>`;
+}
+
+function renderOrgs() {
+  document.getElementById('wl-orgs-list').innerHTML = WL_ORGANIZATIONS.map((org, i) => {
+    const plan = wlPlan(org.planId);
+    const name = wlOrgDisplayName(org);
+    return `
+    <div class="card wl-org-card status-${org.status}">
+      <div class="wl-owner-card-controls">
+        <button class="icon-btn" title="${wlT('saas_nav_users')}" onclick="wlOpenUsersModal('${org.id}')">${wlIcon('people')}</button>
+        <button class="icon-btn" title="${wlT('action_edit')}" onclick="wlOpenRenameModal('${org.id}')">${wlIcon('edit')}</button>
+        ${org.isSelf ? '' : `<button class="icon-btn" title="${wlT('action_delete')}" onclick="wlDeleteOrg('${org.id}')">${wlIcon('minus')}</button>`}
+      </div>
+
+      <div class="wl-org-card-head">
+        <div class="wl-org-avatar avatar ${WL_ORG_PALETTE[i % WL_ORG_PALETTE.length]}">${wlOrgInitials(name)}</div>
+        <div style="min-width:0;">
+          <div style="font-size:14px; font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${name}</div>
+          ${org.isSelf
+            ? `<span class="chip primary" style="font-size:9.5px; margin-top:4px;">${wlT('saas_org_self_tag')}</span>`
+            : wlOrgStatusChip(org)}
+        </div>
+      </div>
+
+      <div class="wl-org-meta-row">${wlIcon('lock')}<span>${org.adminUsername}</span></div>
+      <div class="wl-org-meta-row">${wlIcon('calendar')}<span>${wlT('saas_org_created_at_prefix')} ${wlFmtDateUz(org.createdAt)}</span></div>
+
+      <select class="wl-org-plan-select" onchange="wlOrgChangePlan('${org.id}', this.value)">
+        ${WL_SUBSCRIPTION_PLANS.map(p => `<option value="${p.id}" ${p.id === org.planId ? 'selected' : ''}>${p.name}</option>`).join('')}
+      </select>
+
+      <div class="wl-org-card-actions">
+        <button class="btn sm" onclick="wlOrgToggleStatus('${org.id}')">${org.status === 'active' ? wlT('saas_org_toggle_cancel') : wlT('saas_org_toggle_reactivate')}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+renderOrgs();
+
+function wlOrgChangePlan(orgId, planId) {
+  const org = WL_ORGANIZATIONS.find(o => o.id === orgId);
+  org.planId = planId;
+  wlSaveOrganizations();
+  wlToast(wlT('saas_org_plan_changed'));
+  renderOrgs();
+}
+function wlOrgToggleStatus(orgId) {
+  const org = WL_ORGANIZATIONS.find(o => o.id === orgId);
+  org.status = org.status === 'active' ? 'cancelled' : 'active';
+  wlSaveOrganizations();
+  wlToast(wlT('saas_org_status_changed'));
+  renderOrgs();
+}
+function wlDeleteOrg(orgId) {
+  const idx = WL_ORGANIZATIONS.findIndex(o => o.id === orgId);
+  if (idx > -1) WL_ORGANIZATIONS.splice(idx, 1);
+  wlSaveOrganizations();
+  renderOrgs();
+}
+
+/* Foydalanuvchilar — alohida bo'lim/sahifa emas, har bir tashkilot kartasidagi
+   ikonka orqali ochiladigan modal (avval alohida owner/users.html edi,
+   2026-08-09'da shu yerga birlashtirildi — "Tashkilotlar" yetarli). */
+function wlOpenUsersModal(orgId) {
+  const org = WL_ORGANIZATIONS.find(o => o.id === orgId);
+  document.getElementById('wl-users-modal-title').textContent = wlOrgDisplayName(org);
+  const users = wlOrgUsers(org);
+  document.getElementById('wl-users-modal-list').innerHTML = users.map((u, i) => `
+    <div style="display:flex; align-items:center; gap:12px; padding:10px 0; ${i > 0 ? 'border-top:1px solid var(--border);' : ''}">
+      <div class="avatar" style="width:32px; height:32px; border-radius:50%; background:var(--slate-100); display:grid; place-items:center; font-size:11px; font-weight:800; color:var(--text-2); flex-shrink:0;">${u.name.split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase()}</div>
+      <div style="min-width:0;">
+        <div style="font-size:12.5px; font-weight:700;">${u.name}</div>
+        <div class="muted" style="font-size:11px;">${u.role}</div>
+      </div>
+    </div>
+  `).join('') || `<p class="muted" style="font-size:12.5px; padding:10px 0;">—</p>`;
+  wlOpenModal('wl-users-modal');
+}
+
+/* Renaming org-self here also updates WL_COMPANY.name (wlRenameOrg(),
+   mock-data.js) — that's what Compass Business's sidebar brand and the main
+   Compass platform actually read, so the new name shows up everywhere the
+   moment either of those pages is next loaded, not just in this list. */
+let wlRenamingOrgId = null;
+function wlOpenRenameModal(orgId) {
+  const org = WL_ORGANIZATIONS.find(o => o.id === orgId);
+  wlRenamingOrgId = orgId;
+  document.getElementById('wl-org-rename-input').value = wlOrgDisplayName(org);
+  wlOpenModal('wl-org-rename-modal');
+}
+document.getElementById('wl-org-rename-save').onclick = (e) => {
+  const name = document.getElementById('wl-org-rename-input').value.trim();
+  if (!name) { wlToast("Tashkilot nomini kiriting."); return; }
+  const org = WL_ORGANIZATIONS.find(o => o.id === wlRenamingOrgId);
+  wlBtnLoading(e.currentTarget, () => {
+    wlRenameOrg(org, name);
+    renderOrgs();
+    wlCloseModal('wl-org-rename-modal');
+    wlToast(wlT('saas_org_renamed'));
+  });
+};
+
+function wlOpenOrgModal() {
+  document.getElementById('wl-org-name').value = '';
+  document.getElementById('wl-org-admin-username').value = '';
+  document.getElementById('wl-org-admin-password').value = '';
+  document.getElementById('wl-org-plan').innerHTML = WL_SUBSCRIPTION_PLANS.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+  wlOpenModal('wl-org-modal');
+}
+document.getElementById('wl-org-add').onclick = wlOpenOrgModal;
+
+document.getElementById('wl-org-save').onclick = (e) => {
+  const name = document.getElementById('wl-org-name').value.trim();
+  const adminUsername = document.getElementById('wl-org-admin-username').value.trim();
+  const adminPassword = document.getElementById('wl-org-admin-password').value;
+  const planId = document.getElementById('wl-org-plan').value;
+  if (!name || !adminUsername || !adminPassword) { wlToast("Barcha maydonlarni to'ldiring."); return; }
+  wlBtnLoading(e.currentTarget, () => {
+    WL_ORGANIZATIONS.push({
+      id: 'org-' + Date.now(), name, adminUsername, planId, status: 'active', createdAt: wlDateStr(new Date()),
+      fakeUsers: [{ name: adminUsername, role: 'Administrator' }],
+    });
+    wlSaveOrganizations();
+    renderOrgs();
+    wlCloseModal('wl-org-modal');
+    wlToast(wlT('saas_org_created'));
+  });
+};
+
+wlApplyI18n();
+</script>
+</body>
+</html>

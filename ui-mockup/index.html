@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Compass — Bosh sahifa</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('wl_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="wl-sidebar"></nav>
+  <div>
+    <header class="topbar" id="wl-topbar"></header>
+    <div class="org-strip" id="wl-org-chain"></div>
+    <main class="page">
+
+      <div class="wl-banner" id="wl-reminder-banner" style="display:none;">
+        <div class="ico" id="wl-reminder-ico"></div>
+        <span class="txt" id="wl-reminder-text"></span>
+        <button class="close" id="wl-reminder-close">&times;</button>
+      </div>
+
+      <!-- Identity header: one row, essentials only -->
+      <div class="card" style="margin-bottom:16px;">
+        <div style="display:flex; gap:16px; align-items:center; flex-wrap:wrap;">
+          <div id="wl-me-avatar"></div>
+          <div style="flex:1; min-width:220px;">
+            <h1 style="font-size:18px; font-weight:800;" id="wl-me-name"></h1>
+            <p class="text-2" style="margin-top:2px; font-size:13px; font-weight:600;" id="wl-me-role"></p>
+            <p class="muted" style="margin-top:3px; font-size:12px;" id="wl-me-tenure"></p>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:8px; padding:0 10px; border-left:1px solid var(--border); border-right:1px solid var(--border);">
+            <div id="wl-rm-avatar"></div>
+            <div>
+              <div class="muted" style="font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em;">RM</div>
+              <div style="font-size:12.5px; font-weight:700;" id="wl-rm-name"></div>
+            </div>
+          </div>
+
+          <div class="coin-pill"><span class="ico">₩</span><b id="wl-me-coins"></b></div>
+        </div>
+      </div>
+
+      <!-- Tabbed profile detail — full width so tab labels never wrap; everything non-essential (incl. semi-private) lives here -->
+      <div class="card" style="margin-bottom:16px;">
+        <div class="tabs" id="wl-profile-tabs">
+          <button class="tab-btn active" data-tab="wl-tab-position" data-i18n="tab_position"></button>
+          <button class="tab-btn" data-tab="wl-tab-about" data-i18n="tab_about"></button>
+          <button class="tab-btn" data-tab="wl-tab-career" data-i18n="tab_career"></button>
+          <button class="tab-btn" data-tab="wl-tab-skills" data-i18n="tab_skills"></button>
+          <button class="tab-btn" data-tab="wl-tab-irr" data-i18n="tab_irr"></button>
+          <button class="tab-btn" data-tab="wl-tab-portfolio" data-i18n="tab_portfolio"></button>
+          <button class="tab-btn" data-tab="wl-tab-badges" data-i18n="nav_badges"></button>
+          <button class="tab-btn" data-tab="wl-tab-certs" data-i18n="nav_certificates"></button>
+          <button class="tab-btn" data-tab="wl-tab-salary" data-i18n="salary_tab"></button>
+        </div>
+
+        <div id="wl-tab-position" class="tab-panel active">
+          <div class="grid cols-2">
+            <div>
+              <div class="label">Joriy lavozim</div>
+              <p style="font-size:14px; font-weight:700; margin-top:4px;" id="wl-pos-role"></p>
+              <p class="text-3" style="margin-top:4px; font-size:12.5px;" id="wl-pos-dept-project"></p>
+            </div>
+            <div>
+              <div class="label">Jamoa</div>
+              <p style="font-size:14px; font-weight:700; margin-top:4px;" id="wl-pos-team-name"></p>
+              <p class="text-3" style="margin-top:4px; font-size:12.5px;" id="wl-pos-team-count"></p>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <a class="btn sm" href="hr-scenarios.html">Jarayonlarim</a>
+            <a class="btn sm" href="#">We-Learn</a>
+          </div>
+        </div>
+
+        <div id="wl-tab-about" class="tab-panel">
+          <textarea id="wl-about-text" data-i18n-ph="about_placeholder" style="width:100%; min-height:110px; border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 12px; font-size:13px; font-family:inherit; background:var(--surface-2); resize:vertical;"></textarea>
+          <div style="display:flex; justify-content:flex-end; margin-top:10px;">
+            <button class="btn primary sm" id="wl-about-save" data-i18n="save"></button>
+          </div>
+        </div>
+
+        <div id="wl-tab-career" class="tab-panel">
+          <div class="timeline" id="wl-career-timeline"></div>
+        </div>
+
+        <div id="wl-tab-skills" class="tab-panel">
+          <div id="wl-skills-bars"></div>
+        </div>
+
+        <div id="wl-tab-irr" class="tab-panel">
+          <div style="display:flex; justify-content:flex-end; margin-bottom:12px;">
+            <button class="btn sm primary" id="wl-irr-add" data-i18n="irr_add"></button>
+          </div>
+          <div id="wl-irr-list" style="display:flex; flex-direction:column; gap:12px;"></div>
+        </div>
+
+        <div id="wl-tab-portfolio" class="tab-panel">
+          <p class="text-3" style="font-size:12.5px; margin-bottom:12px;">Portfolio yozuvlarini Resource Manager qo'shadi.</p>
+          <div class="timeline" id="wl-portfolio-timeline"></div>
+        </div>
+
+        <div id="wl-tab-badges" class="tab-panel">
+          <div class="grid cols-4" id="wl-badges-shelf"></div>
+          <div class="divider"></div>
+          <a class="link" style="font-size:12.5px; font-weight:700; color:var(--primary-700);" href="badges.html" data-i18n="view_all"></a>
+        </div>
+
+        <div id="wl-tab-certs" class="tab-panel">
+          <div style="display:flex; flex-direction:column; gap:10px;" id="wl-certs-shelf"></div>
+          <div class="divider"></div>
+          <a class="link" style="font-size:12.5px; font-weight:700; color:var(--primary-700);" href="certificates.html" data-i18n="view_all"></a>
+        </div>
+
+        <div id="wl-tab-salary" class="tab-panel">
+          <div id="wl-salary-lines"></div>
+          <div class="salary-total">
+            <span class="text-2" style="font-weight:700; font-size:12.5px;">Yakuniy</span>
+            <span class="v tnum" id="wl-salary-total"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="wl-pending-approvals" style="display:none; margin-bottom:16px; border-color:var(--primary-100); background:var(--primary-50);">
+        <div class="card-head"><h3>Tasdiqlashingizni kutayotgan so'rovlar</h3></div>
+        <div id="wl-pending-approvals-list" style="display:flex; flex-direction:column; gap:0;"></div>
+      </div>
+
+      <div class="wl-dash-grid" id="wl-dash-grid"></div>
+
+      <div style="text-align:center; margin-top:24px;">
+        <a href="business/login.html" class="muted" style="font-size:11.5px; text-decoration:none;" data-i18n="owner_login_link"></a>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-irr-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 data-i18n="irr_add"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label data-i18n="irr_field_skill"></label><input id="wl-irr-skill"></div>
+      <div class="grid cols-2">
+        <div class="field"><label data-i18n="irr_field_current"></label><input type="number" min="1" max="10" id="wl-irr-current" value="5"></div>
+        <div class="field"><label data-i18n="irr_field_target"></label><input type="number" min="1" max="10" id="wl-irr-target" value="8"></div>
+      </div>
+      <div class="field"><label data-i18n="irr_field_deadline"></label><input type="date" id="wl-irr-deadline"></div>
+      <div class="field"><label data-i18n="irr_field_method"></label><textarea id="wl-irr-method" data-i18n-ph="irr_field_method_ph"></textarea></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-irr-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-qr-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="wl-qr-title" data-i18n="quick_req_title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body" id="wl-qr-body"></div>
+    <div class="modal-foot" id="wl-qr-foot">
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-company-modal">
+  <div class="modal">
+    <div class="modal-head"><h3>Kompaniya haqida</h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body" id="wl-company-modal-body"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-events-modal">
+  <div class="modal">
+    <div class="modal-head"><h3>Barcha tadbirlar</h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="search" style="margin-bottom:14px;"><input id="wl-events-modal-search" placeholder="Xodim yoki tadbir nomi bo'yicha qidirish..." style="border:none; background:transparent; outline:none; width:100%; font-size:13px; color:var(--text);"></div>
+      <div id="wl-events-modal-list"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-todaystatus-modal">
+  <div class="modal">
+    <div class="modal-head"><h3>Bugun kim qayerda — to'liq ro'yxat</h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="search" style="margin-bottom:14px;"><input id="wl-todaystatus-modal-search" placeholder="Xodim ismi bo'yicha qidirish..." style="border:none; background:transparent; outline:none; width:100%; font-size:13px; color:var(--text);"></div>
+      <div id="wl-todaystatus-modal-list"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-my-calendar-modal">
+  <div class="modal" style="max-width:820px;">
+    <div class="modal-head"><h3 data-i18n="hrcal_my_calendar_title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div style="display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+        <div class="field" style="margin:0;"><label data-i18n="hrcal_from"></label><input type="date" id="wl-mycal-from"></div>
+        <div class="field" style="margin:0;"><label data-i18n="hrcal_to"></label><input type="date" id="wl-mycal-to"></div>
+        <button class="btn primary" id="wl-mycal-apply" data-i18n="hrcal_apply"></button>
+      </div>
+      <div class="wl-hrcal-legend" id="wl-mycal-legend"></div>
+      <div class="wl-hrcal-wrap">
+        <table class="wl-hrcal-table" id="wl-mycal-table"></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-hrcal-picker-modal">
+  <div class="modal" style="max-width:360px;">
+    <div class="modal-head"><h3 id="wl-hrcal-picker-title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="wl-hrcal-picker" id="wl-hrcal-picker-list"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="wl-task-modal">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-head"><h3 data-i18n="task_detail_title"></h3><button class="modal-close">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label data-i18n="task_field_title"></label><input id="wl-task-title"></div>
+      <div class="field"><label data-i18n="task_field_description"></label><textarea id="wl-task-description" rows="3"></textarea></div>
+      <div class="grid cols-2">
+        <div class="field"><label data-i18n="task_field_assignee"></label><select id="wl-task-assignee"></select></div>
+        <div class="field"><label data-i18n="task_field_priority"></label>
+          <select id="wl-task-priority">
+            <option value="low" data-i18n="priority_low"></option>
+            <option value="medium" data-i18n="priority_medium"></option>
+            <option value="high" data-i18n="priority_high"></option>
+            <option value="urgent" data-i18n="priority_urgent"></option>
+          </select>
+        </div>
+      </div>
+      <div class="grid cols-2">
+        <div class="field"><label data-i18n="task_field_due_date"></label><input type="date" id="wl-task-due"></div>
+        <div class="field"><label data-i18n="task_field_column"></label><select id="wl-task-column"></select></div>
+      </div>
+      <div class="grid cols-2">
+        <div class="field"><label data-i18n="task_field_direction"></label>
+          <select id="wl-task-direction">
+            <option value="frontend" data-i18n="direction_frontend"></option>
+            <option value="backend" data-i18n="direction_backend"></option>
+            <option value="design" data-i18n="direction_design"></option>
+            <option value="qa" data-i18n="direction_qa"></option>
+            <option value="devops" data-i18n="direction_devops"></option>
+            <option value="other" data-i18n="direction_other"></option>
+          </select>
+        </div>
+        <div class="field"><label data-i18n="task_field_parent"></label><select id="wl-task-parent"></select></div>
+      </div>
+      <div id="wl-task-subtasks-wrap" style="display:none; margin-top:10px;">
+        <div class="label" style="margin-bottom:6px;" data-i18n="task_subtasks_title"></div>
+        <div id="wl-task-subtasks" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+      </div>
+      <div class="divider" style="margin:16px 0;"></div>
+      <div class="label" style="margin-bottom:8px;" data-i18n="task_comments_title"></div>
+      <div id="wl-task-comments"></div>
+      <div class="news-composer" style="margin-top:10px;">
+        <input id="wl-task-comment-input" data-i18n-ph="task_comment_ph">
+        <button type="button" class="btn primary sm" onclick="wlPostTaskComment()" data-i18n="send"></button>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="wl-task-delete" data-i18n="action_delete"></button>
+      <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+      <button class="btn primary" id="wl-task-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script>
+wlRenderShell('home', 'dash_title');
+wlInitModals();
+
+const me = wlEmployee(WL_ME_ID);
+document.getElementById('wl-me-avatar').innerHTML = wlAvatar(me, 64);
+document.getElementById('wl-me-name').textContent = me.name;
+document.getElementById('wl-me-role').textContent = wlRoleOf(me);
+document.getElementById('wl-me-tenure').textContent = `${me.tenure} — ${wlT('since')} · ${me.dept}`;
+wlAnimateCount(wlCoinsOf(me.id), 700, v => document.getElementById('wl-me-coins').textContent = v + ' ' + WL_COIN_LABEL);
+wlRenderOrgChain('wl-org-chain', me.id);
+wlInitTabs();
+
+const wlIsDemoMe = WL_ME_ID === 'u-aziz';
+
+// current position tab — real per-employee data (role, dept, current project, team via shared manager)
+document.getElementById('wl-pos-role').textContent = wlRoleOf(me);
+document.getElementById('wl-pos-dept-project').textContent = `${me.dept} jamoasi${me.projects && me.projects[0] ? ' · ' + me.projects[0] : ''}`;
+const wlMgr = me.manager ? wlEmployee(me.manager) : null;
+const wlTeammates = me.manager ? WL_EMPLOYEES.filter(e => e.manager === me.manager && e.id !== me.id) : [];
+document.getElementById('wl-pos-team-name').textContent = wlMgr ? `${wlMgr.name} jamoasi` : 'Rahbariyat';
+document.getElementById('wl-pos-team-count').textContent = wlTeammates.length ? `${wlTeammates.length} hamkasb bilan birga` : 'Hozircha jamoadosh yo\'q';
+
+// about me — editable, stored locally (mockup has no backend)
+document.getElementById('wl-about-text').value = wlBioOf(me);
+document.getElementById('wl-about-save').onclick = () => {
+  localStorage.setItem('wl_bio', document.getElementById('wl-about-text').value);
+  wlToast("O'zingiz haqingizdagi ma'lumot saqlandi.");
+};
+
+// Tasdiqlashni kutayotgan so'rovlar — joriy foydalanuvchi qaysidir so'rov
+// turining sozlangan bosqichida tasdiqlovchi (rol/lavozim orqali) bo'lsa,
+// shu yerda ko'rinadi. Har kim uchun ishlaydi (HR Manager, Team Lead va h.k.
+// — kimning navbatida bo'lsa o'shanga), shuning uchun bosh sahifada, hech
+// qanday nav-ruxsatga bog'liq emas.
+function wlRenderPendingApprovals() {
+  const pending = wlRequestsPendingFor(WL_ME_ID);
+  const box = document.getElementById('wl-pending-approvals');
+  if (!pending.length) { box.style.display = 'none'; return; }
+  box.style.display = '';
+  document.getElementById('wl-pending-approvals-list').innerHTML = pending.map((req, i) => {
+    const le = WL_LIFE_EVENTS_CATALOG.find(x => x.id === req.catalogId);
+    const requester = wlEmployee(req.requesterId);
+    return `
+    <div style="display:flex; align-items:center; gap:12px; padding:12px 0; ${i > 0 ? 'border-top:1px solid var(--border);' : ''}">
+      ${wlAvatar(requester, 32)}
+      <div style="flex:1; min-width:0;">
+        <div style="font-size:12.5px; font-weight:700;">${requester.name} — ${le ? le.name : req.catalogId}</div>
+        <div class="muted" style="font-size:11px;">${req.formSummary || ''}</div>
+      </div>
+      <button class="btn sm" onclick="wlActOnRequest('${req.id}', 'reject'); wlRenderPendingApprovals(); wlToast('Rad etildi.');">Rad etish</button>
+      <button class="btn sm primary" onclick="wlActOnRequest('${req.id}', 'approve'); wlRenderPendingApprovals(); wlToast('Tasdiqlandi.');">Tasdiqlash</button>
+    </div>`;
+  }).join('');
+}
+wlRenderPendingApprovals();
+
+/* "Menga biriktirilgan vazifalar" kartasidagi vazifaga bosilganda —
+   task-board.html'dagi vazifa-detal modalining bir xil funksionalligi
+   (2026-08-12), bu yerga ko'chirilgan, chunki bosh sahifada bitta
+   `wlBoardProject` tushunchasi yo'q — har vazifaning o'z loyihasi
+   `wlTaskProject(task.projectId)` orqali alohida aniqlanadi. */
+let wlOpenTaskId = null;
+function wlOpenTaskModal(taskId) {
+  const task = WL_TASKS.find(t => t.id === taskId);
+  if (!task) return;
+  const project = wlTaskProject(task.projectId);
+  wlOpenTaskId = taskId;
+  document.getElementById('wl-task-title').value = task.title;
+  document.getElementById('wl-task-description').value = task.description || '';
+  document.getElementById('wl-task-assignee').innerHTML =
+    `<option value="">${wlT('task_unassigned')}</option>` +
+    WL_EMPLOYEES.map(e => `<option value="${e.id}">${e.name} — ${wlRoleOf(e)}</option>`).join('');
+  document.getElementById('wl-task-assignee').value = task.assigneeId || '';
+  document.getElementById('wl-task-priority').value = task.priority;
+  document.getElementById('wl-task-due').value = task.dueDate || '';
+  document.getElementById('wl-task-column').innerHTML = project ? project.columns.map(c => `<option value="${c.id}">${c.name}</option>`).join('') : '';
+  document.getElementById('wl-task-column').value = task.columnId;
+  document.getElementById('wl-task-direction').value = task.direction || 'other';
+  document.getElementById('wl-task-parent').innerHTML =
+    `<option value="">${wlT('task_no_parent')}</option>` +
+    (project ? wlTasksForProject(project.id) : [])
+      .filter(t => t.id !== taskId && !wlIsDescendantOf(t.id, taskId))
+      .map(t => `<option value="${t.id}">${t.title}</option>`).join('');
+  document.getElementById('wl-task-parent').value = task.parentTaskId || '';
+  const subs = wlSubtasksOf(taskId);
+  document.getElementById('wl-task-subtasks-wrap').style.display = subs.length ? '' : 'none';
+  document.getElementById('wl-task-subtasks').innerHTML = subs.map(s => `<span class="chip slate" style="cursor:pointer;" onclick="wlOpenTaskModal('${s.id}')">${s.title}</span>`).join('');
+  wlRenderTaskComments(task);
+  document.getElementById('wl-task-comment-input').value = '';
+  wlOpenModal('wl-task-modal');
+}
+function wlRenderTaskComments(task) {
+  const el = document.getElementById('wl-task-comments');
+  if (!task.comments.length) {
+    el.innerHTML = `<p class="muted" style="font-size:12px;">${wlT('task_no_comments')}</p>`;
+    return;
+  }
+  el.innerHTML = task.comments.map(c => {
+    const author = wlEmployee(c.authorId) || wlEmployee(WL_ME_ID);
+    return `
+    <div class="news-comment">
+      ${wlAvatar(author, 28)}
+      <div class="news-comment-body">
+        <div class="news-comment-head"><b>${author.name}</b><span class="muted">${c.createdAt}</span></div>
+        <p>${c.text}</p>
+      </div>
+    </div>`;
+  }).join('');
+}
+function wlPostTaskComment() {
+  const input = document.getElementById('wl-task-comment-input');
+  if (!input.value.trim()) return;
+  wlAddTaskComment(wlOpenTaskId, input.value);
+  input.value = '';
+  wlRenderTaskComments(WL_TASKS.find(t => t.id === wlOpenTaskId));
+}
+document.getElementById('wl-task-save').onclick = (e) => {
+  const task = WL_TASKS.find(t => t.id === wlOpenTaskId);
+  if (!task) return;
+  const title = document.getElementById('wl-task-title').value.trim();
+  if (!title) { wlToast("Sarlavhani kiriting."); return; }
+  wlBtnLoading(e.currentTarget, () => {
+    task.title = title;
+    task.description = document.getElementById('wl-task-description').value.trim();
+    task.assigneeId = document.getElementById('wl-task-assignee').value || null;
+    task.priority = document.getElementById('wl-task-priority').value;
+    task.dueDate = document.getElementById('wl-task-due').value || null;
+    task.direction = document.getElementById('wl-task-direction').value;
+    task.parentTaskId = document.getElementById('wl-task-parent').value || null;
+    const newColumnId = document.getElementById('wl-task-column').value;
+    if (newColumnId && newColumnId !== task.columnId) {
+      const count = WL_TASKS.filter(t => t.projectId === task.projectId && t.columnId === newColumnId).length;
+      wlMoveTask(task.id, newColumnId, count);
+    } else {
+      wlSaveTasks();
+    }
+    wlCloseModal('wl-task-modal');
+    wlRenderDashboardGrid(document.getElementById('wl-dash-grid'));
+    wlToast(wlT('task_saved_toast'));
+  });
+};
+document.getElementById('wl-task-delete').onclick = () => {
+  WL_TASKS.forEach(t => { if (t.parentTaskId === wlOpenTaskId) t.parentTaskId = null; });
+  WL_TASKS = WL_TASKS.filter(t => t.id !== wlOpenTaskId);
+  wlSaveTasks();
+  wlCloseModal('wl-task-modal');
+  wlRenderDashboardGrid(document.getElementById('wl-dash-grid'));
+  wlToast(wlT('task_deleted_toast'));
+};
+
+// dashboard cards — layout (which cards, order, width, height) is Owner-configurable
+// (business/dashboard-layout.html); this renders whatever WL_DASHBOARD_CARDS says right now.
+wlRenderDashboardGrid(document.getElementById('wl-dash-grid'));
+wlInitTeamChat(); // only actually used if the 'my-team' card rendered (viewer has a team)
+const wlQrOpenBtn = document.getElementById('wl-quick-req-open');
+if (wlQrOpenBtn) wlQrOpenBtn.onclick = () => { wlQrShowTypes(); wlOpenModal('wl-qr-modal'); };
+
+// "Mening kalendarim" — Attendance kardidagi kalendar tugmasi; huddi
+// hr-calendar.html'dagi to'liq jadval, faqat hodimlar ro'yxatida joriy
+// foydalanuvchining o'zi bo'ladi (shared renderer — app.js).
+function wlMyCalRender() {
+  const from = document.getElementById('wl-mycal-from').value;
+  const to = document.getElementById('wl-mycal-to').value;
+  if (!from || !to || from > to) { wlToast("To'g'ri sana oralig'ini tanlang."); return; }
+  const days = wlHrCalDaysBetween(from, to);
+  document.getElementById('wl-mycal-table').innerHTML = wlHrCalTableHtml([me], days, true);
+}
+const wlMyCalOpenBtn = document.getElementById('wl-my-calendar-open');
+if (wlMyCalOpenBtn) wlMyCalOpenBtn.onclick = () => {
+  document.getElementById('wl-mycal-legend').innerHTML = wlHrCalLegendHtml();
+  wlHrCalOnPick = wlMyCalRender;
+  const to = new Date();
+  const from = new Date(); from.setDate(to.getDate() - 13);
+  document.getElementById('wl-mycal-to').value = wlDateStr(to);
+  document.getElementById('wl-mycal-from').value = wlDateStr(from);
+  document.getElementById('wl-mycal-apply').onclick = wlMyCalRender;
+  wlMyCalRender();
+  wlOpenModal('wl-my-calendar-modal');
+};
+
+// quick request — same catalog/form as life-events.html, reachable straight from the dashboard
+function wlQrShowTypes() {
+  document.getElementById('wl-qr-title').textContent = wlT('quick_req_title');
+  document.getElementById('wl-qr-body').innerHTML = `
+    <div class="wl-qr-type-grid">
+      ${WL_LIFE_EVENTS_CATALOG.map(le => `
+        <div class="wl-qr-type-card" onclick="wlQrShowForm('${le.id}')">
+          <div class="badge-ico avatar ${le.pal}" style="width:44px; height:44px;">${wlIcon(le.icon)}</div>
+          <div class="name">${le.name}</div>
+        </div>
+      `).join('')}
+    </div>`;
+  document.getElementById('wl-qr-foot').innerHTML = `<button class="btn" data-modal-cancel data-i18n="cancel"></button>`;
+  wlApplyI18n();
+  wlInitModals();
+}
+function wlQrShowForm(id) {
+  const le = WL_LIFE_EVENTS_CATALOG.find(x => x.id === id);
+  document.getElementById('wl-qr-title').textContent = le.name + ' — ariza';
+  document.getElementById('wl-qr-body').innerHTML = `
+    <button type="button" class="wl-qr-back" onclick="wlQrShowTypes()">${wlIcon('chevron', 'wl-qr-back-ico')} <span data-i18n="quick_req_back"></span></button>
+    ${wlLeRequestBody(le)}
+  `;
+  document.getElementById('wl-qr-foot').innerHTML = `
+    <button class="btn" data-modal-cancel data-i18n="cancel"></button>
+    <button class="btn primary" id="wl-qr-send" data-i18n="send"></button>
+  `;
+  document.getElementById('wl-qr-send').onclick = (e) => {
+    wlBtnLoading(e.currentTarget, () => {
+      const formSummary = wlLeCollectFormSummary(le);
+      wlSubmitRequest(le.id, formSummary);
+      wlCloseModal('wl-qr-modal');
+      wlToast("So'rovingiz yuborildi. Ko'rib chiqilgach xabar beriladi.");
+      wlRenderPendingApprovals();
+    });
+  };
+  wlApplyI18n();
+  wlInitModals();
+}
+
+// career timeline — only authored as a rich example for the default demo user;
+// other switched-to identities show an honest empty state instead of Aziz's history
+document.getElementById('wl-career-timeline').innerHTML = wlIsDemoMe ? [
+  { t: 'Backend dasturchi', d: '2025-01 — hozirgi kunga qadar', icon: 'badge' },
+  { t: 'Junior Backend dasturchi', d: '2024-04 — 2024-12', icon: 'onboard' },
+  { t: 'Amaliyotchi', d: '2023-11 — 2024-04', icon: 'more' },
+].map(x => `
+  <div class="tl-item">
+    <div class="tl-dot">${wlIcon(x.icon)}</div>
+    <div class="tl-body"><div class="tl-title">${x.t}</div><div class="tl-meta">${x.d}</div></div>
+  </div>
+`).join('') : `<p class="muted" style="font-size:12.5px;">Karyera tarixi hali to'ldirilmagan.</p>`;
+
+// skills — same limitation as career: only the default demo user has authored data
+document.getElementById('wl-skills-bars').innerHTML = wlIsDemoMe ? [
+  ['.NET / C#', 88], ['PostgreSQL', 76], ['RabbitMQ', 64], ['System Design', 58], ['Rus tili', 82],
+].map(([n, v]) => `
+  <div class="bar-row">
+    <span class="lbl" style="width:120px;">${n}</span>
+    <div class="bar-track"><div class="bar-fill" style="width:${v}%"></div></div>
+    <span class="val">${v}%</span>
+  </div>
+`).join('') : `<p class="muted" style="font-size:12.5px;">Ko'nikmalar hali to'ldirilmagan.</p>`;
+
+// IRR — Individual Rivojlanish Rejasi, only authored for the demo user (same
+// wlIsDemoMe gate as career/skills above — honest empty state otherwise)
+const IRR_STATUS_CHIP = { planned: 'slate', in_progress: 'blue', done: 'green' };
+function renderIrr() {
+  const goals = wlIrrOf(me.id);
+  document.getElementById('wl-irr-list').innerHTML = goals.map(g => `
+    <div class="card" style="margin:0;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px;">
+        <div style="font-size:13.5px; font-weight:700;">${g.skill}</div>
+        <span class="chip ${IRR_STATUS_CHIP[g.status]}">${wlT('irr_status_' + g.status)}</span>
+      </div>
+      <div class="bar-row" style="margin-bottom:6px;">
+        <span class="lbl" style="width:70px; font-size:11px;">${g.currentLevel}/10 → ${g.targetLevel}/10</span>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, Math.round(g.currentLevel / g.targetLevel * 100))}%"></div></div>
+      </div>
+      <p class="text-2" style="font-size:12px; margin-bottom:4px;">${g.method}</p>
+      <div class="muted" style="font-size:11px;">${wlT('irr_deadline_label')}: ${wlFmtDateUz(g.deadline)}</div>
+      ${g.status !== 'done' ? `<button class="btn sm" style="margin-top:8px;" onclick="wlAdvanceIrr('${g.id}')" data-i18n="${g.status === 'planned' ? 'irr_mark_in_progress' : 'irr_mark_done'}"></button>` : ''}
+    </div>
+  `).join('') || `<p class="muted" style="font-size:12.5px;" data-i18n="irr_empty"></p>`;
+  wlApplyI18n(document.getElementById('wl-irr-list'));
+}
+if (wlIsDemoMe) {
+  renderIrr();
+} else {
+  document.getElementById('wl-irr-list').innerHTML = `<p class="muted" style="font-size:12.5px;">Bu hodim uchun rivojlanish rejasi hali to'ldirilmagan.</p>`;
+  document.getElementById('wl-irr-add').style.display = 'none';
+}
+
+function wlAdvanceIrr(goalId) {
+  const goal = wlIrrOf(me.id).find(g => g.id === goalId);
+  if (!goal) return;
+  wlSetIrrStatus(me.id, goalId, goal.status === 'planned' ? 'in_progress' : 'done');
+  renderIrr();
+}
+
+document.getElementById('wl-irr-add').onclick = () => {
+  document.getElementById('wl-irr-skill').value = '';
+  document.getElementById('wl-irr-current').value = 5;
+  document.getElementById('wl-irr-target').value = 8;
+  document.getElementById('wl-irr-deadline').value = '';
+  document.getElementById('wl-irr-method').value = '';
+  wlOpenModal('wl-irr-modal');
+};
+document.getElementById('wl-irr-save').onclick = (e) => {
+  const skill = document.getElementById('wl-irr-skill').value.trim();
+  const deadline = document.getElementById('wl-irr-deadline').value;
+  const method = document.getElementById('wl-irr-method').value.trim();
+  if (!skill || !deadline || !method) { wlToast("Barcha maydonlarni to'ldiring."); return; }
+  wlBtnLoading(e.currentTarget, () => {
+    wlAddIrrGoal(me.id, {
+      skill,
+      currentLevel: Number(document.getElementById('wl-irr-current').value) || 1,
+      targetLevel: Number(document.getElementById('wl-irr-target').value) || 10,
+      deadline, method,
+    });
+    renderIrr();
+    wlCloseModal('wl-irr-modal');
+    wlToast("Maqsad qo'shildi.");
+  });
+};
+
+// portfolio — derived from this employee's real WL_EMPLOYEES.projects list
+document.getElementById('wl-portfolio-timeline').innerHTML = (me.projects || []).map(p => `
+  <div class="tl-item">
+    <div class="tl-dot">${wlIcon('vacancy')}</div>
+    <div class="tl-body"><div class="tl-title">${p}</div><div class="tl-meta">Joriy loyiha</div></div>
+  </div>
+`).join('') || `<p class="muted" style="font-size:12.5px;">Hali loyiha biriktirilmagan.</p>`;
+
+// badges
+document.getElementById('wl-badges-shelf').innerHTML = wlBadgesOf(me.id).map(b => `
+  <div class="badge-tile" onclick="location.href='badges.html'">
+    ${wlBadgeVisual(b)}
+    <div class="bname">${wlBadgeName(b)}</div>
+    <div class="bcount">${b.holders.length} <span data-i18n="in_people"></span></div>
+  </div>
+`).join('') || `<p class="muted" style="font-size:12.5px;">Hali badge yo'q</p>`;
+wlStaggerIn(document.getElementById('wl-badges-shelf'), '.badge-tile');
+
+// certs — katalogdan (WL_CERTIFICATES.holders, profil-wizard'ining
+// "Sertifikatlar" bosqichida belgilanadi) VA xodimning shaxsiy,
+// katalogda yo'q qo'shimchalari (emp.customCertificates, xuddi shu
+// bosqichda erkin matn sifatida qo'shiladi) — ikkalasi ham shu yerda,
+// profilni tahrirlagach DARHOL yangilanadi (bitta umumiy manba).
+document.getElementById('wl-certs-shelf').innerHTML = wlCertsOf(me.id).map(c => `
+  <div style="display:flex; align-items:center; gap:10px;">
+    ${wlCertVisual(c, { size: 36, radius: 10 })}
+    <div style="flex:1;">
+      <div style="font-size:12.5px; font-weight:700;">${c.name}</div>
+      <div class="muted" style="font-size:11px;">${c.issuer}</div>
+    </div>
+    <span class="chip slate">${c.tier}</span>
+  </div>
+`).join('') + (me.customCertificates || []).map(name => `
+  <div style="display:flex; align-items:center; gap:10px;">
+    <div style="width:36px; height:36px; border-radius:10px; flex-shrink:0; display:grid; place-items:center; background:var(--slate-50); color:var(--text-2);">${wlIcon('cert')}</div>
+    <div style="flex:1;">
+      <div style="font-size:12.5px; font-weight:700;">${name}</div>
+    </div>
+  </div>
+`).join('') || `<p class="muted" style="font-size:12.5px;" data-i18n="dash_my_certs_empty"></p>`;
+
+// salary — same limitation (only authored for the default demo user)
+if (wlIsDemoMe) {
+  document.getElementById('wl-salary-lines').innerHTML = `
+    <div class="salary-line"><span class="text-2">Asosiy oylik</span><span class="amt">${wlFmtMoney(WL_SALARY.base)}</span></div>
+    <div class="salary-line"><span class="text-2">Loyiha bonusi</span><span class="amt pos">${wlFmtMoney(WL_SALARY.bonus)}</span></div>
+    <div class="salary-line"><span class="text-2">Ortiqcha ish (overtime)</span><span class="amt pos">${wlFmtMoney(WL_SALARY.overtime)}</span></div>
+    <div class="salary-line"><span class="text-2">Soliq ushlanmasi</span><span class="amt neg">${wlFmtMoney(WL_SALARY.tax)}</span></div>
+    <div class="salary-line"><span class="text-2">Kechikish ushlanmasi</span><span class="amt neg">${wlFmtMoney(WL_SALARY.lateness)}</span></div>
+  `;
+  document.getElementById('wl-salary-total').textContent = wlFmtMoney(WL_SALARY.total).replace('+ ', '');
+} else {
+  document.getElementById('wl-salary-lines').innerHTML = `<p class="muted" style="font-size:12.5px;">Bu hodim uchun ma'lumot yo'q.</p>`;
+  document.getElementById('wl-salary-total').textContent = '—';
+}
+
+// RM
+const rm = wlEmployee(me.rm);
+document.getElementById('wl-rm-avatar').innerHTML = wlAvatar(rm, 32);
+document.getElementById('wl-rm-name').textContent = rm.name;
+
+// daily reminder banner — rotates by day-of-year among active 'all' reminders, dismissible per day
+(function () {
+  const dayKey = 'wl_reminder_dismissed_' + wlToday();
+  if (localStorage.getItem(dayKey)) return;
+  const active = WL_REMINDERS.filter(r => r.audience === 'all' && r.active);
+  if (!active.length) return;
+  const dayOfYear = Math.floor((new Date() - new Date(new Date().getFullYear(), 0, 0)) / 86400000);
+  const r = active[dayOfYear % active.length];
+  document.getElementById('wl-reminder-ico').innerHTML = wlIcon('bell');
+  document.getElementById('wl-reminder-text').textContent = r.text;
+  document.getElementById('wl-reminder-banner').style.display = 'flex';
+  document.getElementById('wl-reminder-close').onclick = () => {
+    document.getElementById('wl-reminder-banner').style.display = 'none';
+    localStorage.setItem(dayKey, '1');
+  };
+})();
+
+wlApplyI18n();
+</script>
+</body>
+</html>
