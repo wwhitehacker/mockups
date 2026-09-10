@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ABS Gateway — Sozlamalar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<main class="main">
+  <div class="tabs">
+    <button class="tab active" data-tab="mode" onclick="switchTab('mode')">Gateway holati</button>
+    <button class="tab" data-tab="adapter" onclick="switchTab('adapter')">Adapter</button>
+    <button class="tab" data-tab="integration" onclick="switchTab('integration')">Integratsiya parametrlari</button>
+    <button class="tab" data-tab="drift" onclick="switchTab('drift')">Drift chegaralari</button>
+    <button class="tab" data-tab="retention" onclick="switchTab('retention')">Saqlash muddatlari</button>
+  </div>
+
+  <!-- MODE TAB -->
+  <div id="tab-mode" class="tab-content">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Umumiy holat</h3>
+          <div class="card-sub">Quyidagi rejimlardan birini tanlang. O'zgarish bir necha soniyada barcha cashbox instance'larga tarqaladi.</div>
+        </div>
+        <div class="muted" style="font-size: 11.5px; text-align: right;">
+          Oxirgi o'zgarish: <strong>22.05.2026 09:14</strong><br>
+          Foydalanuvchi: Bobur Toshmatov
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="mode-grid" id="modeGrid"></div>
+        <div style="margin-top: 18px; display:flex; justify-content: flex-end; gap: 8px;">
+          <button class="btn btn-secondary" onclick="resetModeChoice()">Bekor qilish</button>
+          <button class="btn btn-primary" onclick="saveMode()">Holatni o'zgartirish</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="spacer-sm"></div>
+
+    <div class="banner warn">
+      <div id="modeBannerIcon"></div>
+      <div>
+        <div class="banner-title">Diqqat: "Maintenance" rejimi</div>
+        <div class="banner-text">
+          Maintenance rejimida barcha cashbox so'rovlari <strong>503 Gateway Disabled</strong> javobi bilan rad qilinadi.
+          Foydalanuvchilar yangi tranzaksiya yarata olmaydilar. Faqat schema migration yoki adapter almashtirish vaqtida ishlatiladi.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADAPTER TAB -->
+  <div id="tab-adapter" class="tab-content hidden">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Core Banking adapter</h3>
+          <div class="card-sub">Gateway ushbu adapter orqali haqiqiy ABS bilan gaplashadi (<code class="mono">ICoreBankingTransactionPort</code>, <code class="mono">ICoreBankingAccountPort</code>)</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="grid-2">
+          <div style="border: 1.5px solid var(--primary); background: var(--primary-50); border-radius: 12px; padding: 16px;">
+            <div style="display:flex; justify-content:space-between; align-items: flex-start;">
+              <div>
+                <div style="font-weight: 600; color: var(--primary-700)">FIDO</div>
+                <div class="muted" style="font-size: 12px;">XbCashbox.Integration.Fido orqali IABS</div>
+              </div>
+              <span class="pill pill-blue"><span class="dot"></span>FAOL</span>
+            </div>
+            <dl class="kv" style="margin-top: 14px;">
+              <dt>Endpoint</dt><dd class="mono">http://localhost:5000</dd>
+              <dt>Versiya</dt><dd>1.0.0</dd>
+              <dt>Auth</dt><dd>Service account JWT</dd>
+              <dt>Healthcheck</dt><dd style="color: var(--green); font-weight: 500">✓ 200 ms · OK</dd>
+            </dl>
+          </div>
+
+          <div style="border: 1.5px dashed var(--border-strong); border-radius: 12px; padding: 16px; opacity: 0.7;">
+            <div style="display:flex; justify-content:space-between; align-items: flex-start;">
+              <div>
+                <div style="font-weight: 600">Boshqa bank ABS</div>
+                <div class="muted" style="font-size: 12px;">Kelajakda — yangi adapter loyihasi orqali</div>
+              </div>
+              <span class="pill pill-slate">REGISTERED EMAS</span>
+            </div>
+            <div style="margin-top: 14px; font-size: 12.5px; line-height: 1.6; color: var(--text-2)">
+              Yangi adapter qo'shish:<br>
+              1. <code class="mono">CashManagement.ABS.Gateway.Adapters.&lt;BankName&gt;</code> loyihasini yarating<br>
+              2. <code class="mono">ICoreBankingTransactionPort</code> va <code class="mono">ICoreBankingAccountPort</code> ni implement qiling<br>
+              3. <code class="mono">AddCoreBankingAdapter()</code> bo'yicha registratsiya
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INTEGRATION TAB -->
+  <div id="tab-integration" class="tab-content hidden">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Outbox dispatcher</h3>
+          <div class="card-sub">Cashbox tomondagi outbox jadvalidan Gateway'ga HTTP yuborish parametrlari</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="grid-3">
+          <div class="form-row">
+            <label>Interval</label>
+            <div style="display:flex; gap: 6px; align-items: center;">
+              <input class="input tnum" type="number" id="s_outboxIntervalSec" style="width: 100px;">
+              <span class="muted" style="font-size: 12.5px;">soniya</span>
+            </div>
+          </div>
+          <div class="form-row">
+            <label>Batch size</label>
+            <input class="input tnum" type="number" id="s_outboxBatchSize" style="width: 100px;">
+          </div>
+          <div class="form-row">
+            <label>HTTP timeout</label>
+            <div style="display:flex; gap: 6px; align-items: center;">
+              <input class="input tnum" type="number" id="s_httpTimeoutSec" style="width: 100px;">
+              <span class="muted" style="font-size: 12.5px;">soniya</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spacer-sm"></div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Status poller</h3>
+          <div class="card-sub">Cashbox Gateway'dan status sinxronizatsiyasini olishi</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="grid-3">
+          <div class="form-row">
+            <label>Polling interval</label>
+            <div style="display:flex; gap: 6px; align-items: center;">
+              <input class="input tnum" type="number" id="s_pollIntervalSec" style="width: 100px;">
+              <span class="muted" style="font-size: 12.5px;">soniya</span>
+            </div>
+            <div class="input-help">Tezroq UX — 15s, kamroq yuk — 120s</div>
+          </div>
+          <div class="form-row">
+            <label>Max retry attempts</label>
+            <input class="input tnum" type="number" id="s_maxRetryAttempts" style="width: 100px;">
+            <div class="input-help">Blacklist xatolari uchun</div>
+          </div>
+          <div class="form-row">
+            <label>Balance cache TTL</label>
+            <div style="display:flex; gap: 6px; align-items: center;">
+              <input class="input tnum" type="number" id="s_balanceCacheTtlSec" style="width: 100px;">
+              <span class="muted" style="font-size: 12.5px;">soniya</span>
+            </div>
+            <div class="input-help">GetBalance javobi keshlangan vaqt</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spacer-sm"></div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">ABS rate limit</h3>
+          <div class="card-sub">Gateway'dan ABS'ga bir vaqtda yuboriladigan POST'lar soni</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="grid-3">
+          <div class="form-row">
+            <label>Global concurrent limit</label>
+            <input class="input tnum" type="number" id="s_rateLimit" style="width: 100px;">
+            <div class="input-help">SemaphoreSlim chegarasi</div>
+          </div>
+          <div class="form-row">
+            <label>Vaqt zonasi (default)</label>
+            <select class="input" id="s_timezone" style="max-width: 220px;">
+              <option>Asia/Tashkent</option>
+              <option>UTC</option>
+            </select>
+            <div class="input-help">Cron oynalarni hisoblash uchun</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top: 18px; display:flex; justify-content: flex-end; gap: 8px;">
+      <button class="btn btn-secondary" onclick="loadSettings()">Bekor qilish</button>
+      <button class="btn btn-primary" onclick="saveIntegration()">Saqlash</button>
+    </div>
+  </div>
+
+  <!-- DRIFT TAB -->
+  <div id="tab-drift" class="tab-content hidden">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Drift severity chegaralari</h3>
+          <div class="card-sub">Oyna yopilganda <code class="mono">|drift| &gt; threshold</code> bo'lsa, tegishli severity'da event yoziladi</div>
+        </div>
+      </div>
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Valyuta</th>
+            <th style="text-align:right">INFO chegarasi</th>
+            <th style="text-align:right">WARN chegarasi</th>
+            <th style="text-align:right">CRITICAL chegarasi</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="driftBody"></tbody>
+      </table>
+      <div class="card-body" style="border-top: 1px solid var(--border);">
+        <button class="btn btn-secondary" onclick="addCurrency()">${GW.ICONS && ''}+ Yangi valyuta qo'shish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RETENTION TAB -->
+  <div id="tab-retention" class="tab-content hidden">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Saqlash muddatlari (retention)</h3>
+          <div class="card-sub">Yozuvlar arxivga ko'chiriladigan vaqt oralig'i</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="grid-3">
+          <div class="form-row">
+            <label>abs_request (delivered)</label>
+            <div style="display:flex; gap: 6px; align-items: center;">
+              <input class="input tnum" type="number" id="s_retentionDelivered" style="width: 100px;">
+              <span class="muted" style="font-size: 12.5px;">kun</span>
+            </div>
+            <div class="input-help">Muvaffaqiyatli yetkazilgan yozuvlar arxivga ko'chiriladi</div>
+          </div>
+          <div class="form-row">
+            <label>abs_request (failed)</label>
+            <div style="display:flex; gap: 6px; align-items: center;">
+              <input class="input tnum" type="number" id="s_retentionFailed" style="width: 100px;">
+              <span class="muted" style="font-size: 12.5px;">kun</span>
+            </div>
+            <div class="input-help">Permanent fail yozuvlar audit uchun saqlanadi</div>
+          </div>
+          <div class="form-row">
+            <label>abs_flush_log</label>
+            <div style="display:flex; gap: 6px; align-items: center;">
+              <input class="input tnum" type="number" id="s_retentionFlushLog" style="width: 100px;">
+              <span class="muted" style="font-size: 12.5px;">kun</span>
+            </div>
+            <div class="input-help">Debug ma'lumotlari — ko'pi bilan 30 kun</div>
+          </div>
+        </div>
+        <div style="margin-top: 18px; display:flex; justify-content: flex-end; gap: 8px;">
+          <button class="btn btn-secondary" onclick="loadSettings()">Bekor qilish</button>
+          <button class="btn btn-primary" onclick="saveRetention()">Saqlash</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="spacer-sm"></div>
+
+    <div class="banner info">
+      <div id="retInfoIcon"></div>
+      <div>
+        <div class="banner-title">Diqqat: bu sozlamalar mockup'da real arxivlash bajarmaydi</div>
+        <div class="banner-text">
+          Implementatsiyada — yangi Hangfire RecurringJob ushbu chegaralardan eski yozuvlarni <code class="mono">abs_request_archive</code> jadvaliga ko'chiradi.
+          Mockup'da faqat sozlama qiymatlari saqlanadi.
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="app.js"></script>
+<script>
+GW.renderShell({
+  sub: 'Gateway holati, adapter tanlash va integratsiya parametrlari',
+});
+
+document.getElementById('modeBannerIcon').innerHTML = GW.ICONS.warn;
+document.getElementById('retInfoIcon').innerHTML = GW.ICONS.info;
+
+let chosenMode = GW.Store.get('mode');
+
+function renderModeCards() {
+  const modes = [
+    { key: 'enabled',      title: 'Yoqilgan (Normal)',          desc: 'Hamma so\'rovlar Gateway orqali ABS\'ga yetkaziladi. Mos kelgan offline qoidalar bo\'yicha tranzaksiyalar oyna ichida queue qilinadi va oyna tugagach flush bo\'ladi. <strong>Asosiy ishchi rejim.</strong>' },
+    { key: 'offline-only', title: 'Faqat offline rejim',        desc: 'Hamma so\'rovlar Gateway DB\'ga queue qilinadi, real vaqtda ABS\'ga yuborilmaydi. Vaqtinchalik IABS ishlamayotgan vaqtda barcha trafikni saqlab qolish uchun. Oxirgi yopilgan oynalar avtomatik flush qilinmaydi — administrator qo\'lda boshlaydi.' },
+    { key: 'maintenance',  title: 'Maintenance — o\'chirilgan', desc: 'Gateway barcha so\'rovlarni <strong>503 Gateway Disabled</strong> javobi bilan rad qiladi. Cashbox tomonda "ABS bilan aloqa o\'chirilgan" xato chiqadi va operatsiya bekor qilinadi. Faqat schema migration yoki adapter o\'zgarishi paytida ishlatiladi.' },
+  ];
+
+  document.getElementById('modeGrid').innerHTML = modes.map(m => `
+    <div class="mode-card ${chosenMode === m.key ? 'selected ' + m.key : ''}" onclick="selectMode('${m.key}')">
+      <div class="mode-head">
+        <span class="mode-radio"></span>
+        <span class="mode-title">${m.title}</span>
+      </div>
+      <div class="mode-desc">${m.desc}</div>
+    </div>
+  `).join('');
+}
+
+function selectMode(key) {
+  chosenMode = key;
+  renderModeCards();
+}
+
+function resetModeChoice() {
+  chosenMode = GW.Store.get('mode');
+  renderModeCards();
+}
+
+function saveMode() {
+  const prev = GW.Store.get('mode');
+  if (prev === chosenMode) { GW.toast('Holat o\'zgarmadi'); return; }
+  GW.Store.set('mode', chosenMode);
+  GW.toast(`Gateway holati: ${chosenMode.toUpperCase()}`);
+  // Reload to update topbar status indicator
+  setTimeout(() => window.location.reload(), 400);
+}
+
+function loadSettings() {
+  const s = GW.Store.get('settings');
+  ['outboxIntervalSec','outboxBatchSize','httpTimeoutSec','pollIntervalSec','maxRetryAttempts','rateLimit','balanceCacheTtlSec','timezone','retentionDelivered','retentionFailed','retentionFlushLog']
+    .forEach(k => {
+      const el = document.getElementById('s_' + k);
+      if (el) el.value = s[k];
+    });
+  renderDriftTable();
+}
+
+function renderDriftTable() {
+  const t = GW.Store.get('settings').driftThresholds;
+  document.getElementById('driftBody').innerHTML = t.map((r, idx) => `
+    <tr>
+      <td><strong>${r.ccy}</strong></td>
+      <td style="text-align:right"><input class="input tnum" type="number" value="${r.info}" style="width: 140px; text-align: right;" onchange="updateDrift(${idx}, 'info', this.value)"></td>
+      <td style="text-align:right"><input class="input tnum" type="number" value="${r.warn}" style="width: 140px; text-align: right;" onchange="updateDrift(${idx}, 'warn', this.value)"></td>
+      <td style="text-align:right"><input class="input tnum" type="number" value="${r.critical}" style="width: 140px; text-align: right;" onchange="updateDrift(${idx}, 'critical', this.value)"></td>
+      <td class="table-actions"><button class="danger" onclick="removeCurrency(${idx})">O'chirish</button></td>
+    </tr>
+  `).join('');
+}
+
+function updateDrift(idx, key, val) {
+  const s = GW.Store.get('settings');
+  s.driftThresholds[idx][key] = parseInt(val, 10);
+  GW.Store.save();
+}
+
+function addCurrency() {
+  const ccy = prompt('Valyuta kodi (masalan RUB):');
+  if (!ccy) return;
+  const s = GW.Store.get('settings');
+  s.driftThresholds.push({ ccy: ccy.toUpperCase(), info: 100, warn: 10000, critical: 100000 });
+  GW.Store.save();
+  renderDriftTable();
+  GW.toast(`${ccy.toUpperCase()} qo'shildi`);
+}
+
+function removeCurrency(idx) {
+  const s = GW.Store.get('settings');
+  if (!confirm(`${s.driftThresholds[idx].ccy} o'chirilsinmi?`)) return;
+  s.driftThresholds.splice(idx, 1);
+  GW.Store.save();
+  renderDriftTable();
+}
+
+function saveIntegration() {
+  const s = GW.Store.get('settings');
+  ['outboxIntervalSec','outboxBatchSize','httpTimeoutSec','pollIntervalSec','maxRetryAttempts','rateLimit','balanceCacheTtlSec'].forEach(k => {
+    s[k] = parseInt(document.getElementById('s_' + k).value, 10);
+  });
+  s.timezone = document.getElementById('s_timezone').value;
+  GW.Store.save();
+  GW.toast('Integratsiya parametrlari saqlandi');
+}
+
+function saveRetention() {
+  const s = GW.Store.get('settings');
+  ['retentionDelivered','retentionFailed','retentionFlushLog'].forEach(k => {
+    s[k] = parseInt(document.getElementById('s_' + k).value, 10);
+  });
+  GW.Store.save();
+  GW.toast('Retention sozlamalari saqlandi');
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('hidden', c.id !== `tab-${name}`));
+}
+
+renderModeCards();
+loadSettings();
+</script>
+
+</body>
+</html>

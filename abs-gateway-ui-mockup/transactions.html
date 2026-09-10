@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ABS Gateway — Tranzaksiyalar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<main class="main">
+  <!-- Filters card -->
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h3 class="card-title">Filtrlar</h3>
+        <div class="card-sub">Id (Guid), TableId, DocumentId, hisob raqami (LIKE), Doc № va boshqalar bo'yicha qidirish</div>
+      </div>
+      <div style="display:flex; gap: 8px;">
+        <button class="btn btn-ghost btn-sm" onclick="clearFilters()">Tozalash</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="grid-4" style="grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px;">
+        <div class="form-row">
+          <label>Id / Gateway Id (Guid)</label>
+          <input class="input mono" id="fId" placeholder="masalan 5e213a7c..." />
+        </div>
+        <div class="form-row">
+          <label>Doc №</label>
+          <input class="input mono" id="fDoc" placeholder="ICO-1458, AP-236..." />
+        </div>
+        <div class="form-row">
+          <label>TableId</label>
+          <select class="input" id="fTable">
+            <option value="">Barchasi</option>
+            <option value="3020">3020 · IncomeCashOrder</option>
+            <option value="3021">3021 · OutgoingCashOrder</option>
+            <option value="3030">3030 · OfflinePayment</option>
+            <option value="3041">3041 · AutoPayment</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>DocumentId</label>
+          <input class="input mono tnum" id="fDocId" placeholder="masalan 458912" />
+        </div>
+      </div>
+      <div class="grid-4" style="grid-template-columns: repeat(4, 1fr); gap: 12px;">
+        <div class="form-row">
+          <label>Hisob raqami (LIKE)</label>
+          <input class="input mono" id="fAcc" placeholder="9360%, %1125001..." />
+        </div>
+        <div class="form-row">
+          <label>Holati</label>
+          <select class="input" id="fStatus">
+            <option value="">Barchasi</option>
+            <option value="DELIVERED">DELIVERED</option>
+            <option value="DELAYED_DELIVERY">DELAYED_DELIVERY</option>
+            <option value="GATEWAY_DELIVERED">GATEWAY_DELIVERED</option>
+            <option value="BEING_SENT">BEING_SENT</option>
+            <option value="ERROR_RESPONSE">ERROR_RESPONSE</option>
+            <option value="ACCOUNT_BLOCKED">ACCOUNT_BLOCKED</option>
+            <option value="HELD_AFTER_PRIOR_FAIL">HELD_AFTER_PRIOR_FAIL</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>Rejim</label>
+          <select class="input" id="fMode">
+            <option value="">Barchasi</option>
+            <option value="SYNC">SYNC</option>
+            <option value="QUEUED">QUEUED</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>Sana (dan – gacha)</label>
+          <div style="display:flex; gap:6px;">
+            <input class="input" type="date" id="fFrom" value="2026-05-22" />
+            <input class="input" type="date" id="fTo" value="2026-05-23" />
+          </div>
+        </div>
+      </div>
+      <div style="margin-top: 14px; display:flex; justify-content: space-between; align-items: center;">
+        <div id="filterStat" class="muted" style="font-size: 12.5px;"></div>
+        <button class="btn btn-primary" onclick="applyFilters()">Qidirish</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="spacer-sm"></div>
+
+  <!-- Table -->
+  <div class="card" style="padding: 0; overflow: hidden;">
+    <table class="tbl" id="txTable">
+      <thead>
+        <tr>
+          <th>Doc №</th>
+          <th>Vaqt</th>
+          <th>Table / DocumentId</th>
+          <th>Debit / Credit</th>
+          <th style="text-align:right">Summa</th>
+          <th>Rejim</th>
+          <th>Holati</th>
+          <th>IABS</th>
+          <th>Id (qisqa)</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="txBody"></tbody>
+    </table>
+    <div class="pag">
+      <div id="pageSummary"></div>
+      <div class="pages">
+        <button class="pgbtn" disabled>← Oldingi</button>
+        <button class="pgbtn cur">1</button>
+        <button class="pgbtn">2</button>
+        <button class="pgbtn">3</button>
+        <button class="pgbtn">…</button>
+        <button class="pgbtn">285</button>
+        <button class="pgbtn">Keyingi →</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="app.js"></script>
+<script>
+GW.renderShell({
+  sub: 'Gateway orqali o\'tgan barcha so\'rovlar — SYNC va QUEUED rejimlar birlashtirilgan',
+  actions: `
+    <button class="btn btn-secondary" onclick="GW.toast('CSV eksport simulyatsiya qilindi (mockup)')">${GW.ICONS.download}CSV eksport</button>
+    <button class="btn btn-secondary" onclick="renderRows(); GW.toast('Yangilandi')">${GW.ICONS.refresh}Yangilash</button>
+  `
+});
+
+// Pre-fill from query string if user navigated here from global search
+const urlQ = new URLSearchParams(window.location.search).get('q');
+if (urlQ) {
+  // Auto-route to the most likely field
+  if (/^[0-9a-f]{8}/i.test(urlQ)) document.getElementById('fId').value = urlQ;
+  else if (/^\d+$/.test(urlQ)) document.getElementById('fDocId').value = urlQ;
+  else document.getElementById('fDoc').value = urlQ;
+}
+
+const allTxs = GW.Store.get('transactions');
+let visible = [...allTxs];
+
+function rowClass(t) {
+  if (t.status === 'ERROR_RESPONSE' || t.status === 'ACCOUNT_BLOCKED') return 'row-danger';
+  if (t.status === 'HELD_AFTER_PRIOR_FAIL') return 'row-warn';
+  return '';
+}
+
+function renderRows() {
+  const html = visible.map(t => `
+    <tr class="${rowClass(t)}" style="cursor:pointer" onclick="openDetail('${t.id}')">
+      <td class="mono">${t.docNumber}</td>
+      <td class="muted tnum" style="white-space:nowrap">${GW.fmtDateTime(t.receivedAt)}</td>
+      <td>
+        <div style="font-size: 12.5px;">${t.tableName}</div>
+        <div class="mono muted" style="font-size: 11px;">${t.tableId} · #${t.documentId}</div>
+      </td>
+      <td>
+        <div class="acct" style="color: var(--text)">${GW.fmtAccount(t.debit)}</div>
+        <div class="acct muted" style="font-size: 11px;">${GW.fmtAccount(t.credit)}</div>
+      </td>
+      <td style="text-align:right" class="tnum"><span style="font-weight: 500">${GW.fmtAmount(t.amount)}</span> <span class="muted" style="font-size:11px">${t.currency}</span></td>
+      <td>${GW.modePill(t.mode)}</td>
+      <td>${GW.statusPill(t.status)}</td>
+      <td class="mono">${t.iabsCode == null ? '<span class="muted">—</span>' : (t.iabsCode === 0 ? '<span style="color:var(--green)">0</span>' : `<span style="color:var(--rose); font-weight:600">${t.iabsCode}</span>`)}</td>
+      <td class="mono muted">${GW.fmtShortId(t.id)}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation(); openDetail('${t.id}')">Tafsil</button></td>
+    </tr>
+  `).join('');
+  document.getElementById('txBody').innerHTML = html || `<tr><td colspan="10" class="empty">Filtrlarga mos yozuv topilmadi</td></tr>`;
+  document.getElementById('pageSummary').innerHTML = `Jami <strong>${allTxs.length}</strong> yozuvdan <strong>${visible.length}</strong> ko'rsatilmoqda`;
+}
+
+function applyFilters() {
+  const fId    = document.getElementById('fId').value.trim().toLowerCase();
+  const fDoc   = document.getElementById('fDoc').value.trim().toLowerCase();
+  const fTable = document.getElementById('fTable').value;
+  const fDocId = document.getElementById('fDocId').value.trim();
+  const fAcc   = document.getElementById('fAcc').value.trim();
+  const fStat  = document.getElementById('fStatus').value;
+  const fMode  = document.getElementById('fMode').value;
+  const fFrom  = document.getElementById('fFrom').value;
+  const fTo    = document.getElementById('fTo').value;
+
+  const accRegex = fAcc ? new RegExp('^' + fAcc.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*') + '$') : null;
+
+  visible = allTxs.filter(t => {
+    if (fId && !(t.id.toLowerCase().includes(fId) || t.gatewayId.toLowerCase().includes(fId))) return false;
+    if (fDoc && !t.docNumber.toLowerCase().includes(fDoc)) return false;
+    if (fTable && String(t.tableId) !== fTable) return false;
+    if (fDocId && String(t.documentId) !== fDocId) return false;
+    if (accRegex && !accRegex.test(t.debit) && !accRegex.test(t.credit)) return false;
+    if (fStat && t.status !== fStat) return false;
+    if (fMode && t.mode !== fMode) return false;
+    if (fFrom && t.docDate < fFrom) return false;
+    if (fTo && t.docDate > fTo) return false;
+    return true;
+  });
+
+  document.getElementById('filterStat').innerHTML = visible.length === allTxs.length
+    ? `Hech qanday filtr qo'llanilmadi`
+    : `<strong>${visible.length}</strong> / ${allTxs.length} yozuv mos keladi`;
+
+  renderRows();
+}
+
+function clearFilters() {
+  ['fId','fDoc','fDocId','fAcc'].forEach(id => document.getElementById(id).value = '');
+  ['fTable','fStatus','fMode'].forEach(id => document.getElementById(id).value = '');
+  visible = [...allTxs];
+  document.getElementById('filterStat').innerHTML = '';
+  renderRows();
+  GW.toast('Filtrlar tozalandi');
+}
+
+function openDetail(id) {
+  const t = allTxs.find(x => x.id === id);
+  if (!t) return;
+  const isFailed = t.status === 'ERROR_RESPONSE' || t.status === 'ACCOUNT_BLOCKED';
+
+  const body = GW.buildTxDetailBody(t);
+
+  const footer = isFailed ? `
+    <button class="btn btn-secondary" onclick="GW.closeSlideover()">Yopish</button>
+    <button class="btn btn-secondary" onclick="retry('${t.id}')">Qayta urinish</button>
+    <button class="btn btn-danger"    onclick="dismiss('${t.id}')">E'tibordan o'chirish</button>
+  ` : `<button class="btn btn-secondary" onclick="GW.closeSlideover()">Yopish</button>`;
+
+  GW.slideoverOpen({
+    title: `Tranzaksiya · ${t.docNumber}`,
+    sub: `${t.tableName} #${t.documentId} · ${GW.fmtDateTime(t.receivedAt)}`,
+    body, footer,
+  });
+}
+
+function retry(id) {
+  const txs = GW.Store.get('transactions');
+  const t = txs.find(x => x.id === id);
+  if (!t) return;
+  t.status = 'BEING_SENT';
+  t.iabsCode = null;
+  t.iabsCodeMsg = null;
+  GW.Store.save();
+  GW.closeSlideover();
+  applyFilters();
+  GW.toast(`${t.docNumber} qayta navbatga qo'shildi`);
+}
+
+function dismiss(id) {
+  if (!confirm('Bu yozuvni "permanent fail" deb belgilash va dashboard hisobidan chiqarib yuborilsinmi?')) return;
+  const txs = GW.Store.get('transactions').filter(x => x.id !== id);
+  GW.Store.set('transactions', txs);
+  GW.closeSlideover();
+  visible = visible.filter(x => x.id !== id);
+  renderRows();
+  GW.toast('Yozuv ro\'yxatdan olib tashlandi', 'success');
+}
+
+renderRows();
+</script>
+
+</body>
+</html>

@@ -402,3 +402,89 @@ Foydalanuvchi haqiqiy logotip rasmini yubordi (qalqon + pastida oltin/tilla rang
 Tekshirildi: `node --check`, HTML teglar balansi. **Diqqat**: brauzer render sinovi bu sessiyada ishlamagani uchun aniq piksel darajasidagi joylashuvni (masalan "i" belgisining balandligi/matn bilan tekisligi) vizual tasdiqlab bo'lmadi — agar nomutanosiblik ko'rinsa (masalan i belgisi juda katta/kichik yoki tekislanmagan bo'lsa), aniq qanday ko'rinayotganini ayting, o'lchamlarni tuzataman.
 
 ## Holat: Yakunlandi (v3.8, brauzer sinovisiz — vizual joylashuv tasdiqlanmagan)
+
+## v3.9 — Faqat "Hisobga to'ldirish" tranzaksiya turi + Qurilma sozlamalari kengaytirildi (bankomat namunasi asosida)
+
+Foydalanuvchi so'rovi: (1) tranzaksiyalarda "Kartaga to'ldirish" turi kerak emas, faqat "Hisobga to'ldirish" qolsin; (2) "Qurilma sozlamalari" hujjati kengaytirilsin — unikal raqam, manzil, latitude/longitude endi shu tasdiqlanadigan hujjat orqali boshqarilsin (hozirgi kabi to'g'ridan-to'g'ri tahrirlanadigan emas); foydalanuvchi bankomatlar uchun qilingan sozlama hujjatining kolonkalari skrinshotini yuborib, ulardan ADM uchun ham foydali bo'lganlarini olishni so'radi.
+
+- [x] **Tranzaksiya turi**: `TX_TYPES` massividan `"card"` (Kartaga to'ldirish) butunlay olib tashlandi — endi faqat `"account"` (Hisobga to'ldirish) mavjud. `maskClient()` soddalashtirildi (karta-BIN mantig'i olib tashlandi), tranzaksiya generatsiyasi (boshlang'ich 42 ta + real-vaqtli oqim) endi faqat shu bitta turni ishlatadi, filtr-select'dan "Kartaga to'ldirish" opsiyasi va ishlatilmay qolgan i18n yozuvi olib tashlandi
+- [x] **Qurilma sozlamalari hujjati kengaytirildi** — endi faqat filial/mas'ul shaxsni emas, quyidagilarni ham versiyalab boshqaradi: **unikal raqam, manzil, latitude/longitude, viloyat/hudud, hujjat sanasi, mas'ul shaxs pasport seriya-raqami, qo'shimcha kasseta mavjudligi, joylashuvni tekshirish (yoqilgan/o'chirilgan) va uning radiusi (metr)**. Bular endi ADM'ning "Qurilmalar" sahifasidagi tahrirlash oynasida to'g'ridan-to'g'ri o'zgartirilmaydi (avval `code`/`address`/`lat`/`lng` shunday edi) — faqat **yangi sozlama hujjati** orqali, tasdiqlangandan keyin kuchga kiradi
+  - Yangi ADM qo'shishda bu maydonlar bir martalik "boshlang'ich sozlama" sifatida kiritiladi va **avtomatik tasdiqlangan** hujjat yaratiladi (avvalgi filial/person bilan bir xil naqsh)
+  - Qurilmalar sahifasida ADM **tahrirlash**da endi faqat nomi va holati (Faol/Aloqa yo'q/Xatolik) qoladi — qolgan barcha joylashuv/identifikatsiya maydonlari yashirilib, "Sozlamalar tarixini ko'rish" tugmasiga yo'naltiriladi (matn yangilandi, endi barcha ko'chirilgan maydonlarni sanab o'tadi)
+  - **"Yangi sozlama"** modali (Qurilma sozlamalari sahifasida) xuddi shu to'liq maydon to'plamini oladi; ADM tanlanganda forma **avtomatik o'sha ADM'ning joriy qiymatlari bilan to'ldiriladi** (oldin filial/person ham to'ldirilmas edi) — foydalanuvchi faqat o'zgartirmoqchi bo'lgan maydon(lar)ni tahrirlaydi
+  - **Tasdiqlash** (`approveSetting`) endi barcha yangi maydonlarni ham ADM yozuviga ko'chiradi (avval faqat filial/person edi)
+  - Jadvaldagi "Unikal raqam" ustuni endi hujjatning o'z qiymatidan (`s.code`) olinadi (ADM'ning joriy kodidan emas) — draft hujjat hali tasdiqlanmagan holatda ham o'zining taklif qilingan qiymatini ko'rsatadi
+  - Har bir qatorga yangi **"Ko'rish"** (ko'z ikonkasi) tugmasi qo'shildi — barcha yangi maydonlar (hujjat sanasi, pasport, viloyat, manzil, koordinata, kasseta, joylashuv tekshiruvi va radiusi) bilan to'liq **"Sozlama hujjati"** detail-modalini ochadi (mavjud kv-grid uslubida, tx/tech/sverka detail modallariga o'xshash)
+- [x] **Skrinshotdagi maydonlardan ataylab olib tashlanganlari** (foydalanuvchining o'zi "bankomatga juda spesifik" deb belgilagan yo'nalishga mos): to'lov turi, "Balans" tizimi integratsiyasi, sozlangan qurilmalar soni, "Sinov/sinov" kabi bank-ichki bayroqlar, geo-xarakteristika klassifikatori, bankomat funksionalligi (naqd kirim/chiqim turi), eskirgan talablarni o'chirish, agent/tashqi yaratish bayroqlari — bular ADM biznes-mantig'iga mos kelmaydi. Shuningdek **xizmat zonasi** va **sug'urta valyutasi/summasi** maydonlari ham hozircha qo'shilmadi (ko'lamni nazoratda ushlash uchun) — agar kerak bo'lsa, keyingi versiyada qo'shish mumkin
+- [x] Standalone Node testi bilan tekshirildi: `approveSetting()` barcha yangi maydonlarni to'g'ri ADM'ga ko'chirishi, oldingi tasdiqlangan hujjatning avtomatik bekor qilinishi tasdiqlandi
+
+Tekshirildi: `node --check` (script sintaksisi toza), HTML teglar balansi (`div/section/table/thead/tbody/tr/td/th/button/select/label/span` — barchasi mos), barcha 268 ta element ID noyobligi, barcha `getElementById` chaqiruvlarining mos ID'ga ega ekanligi, va yuqoridagi standalone tasdiqlash-oqimi simulyatsiyasi.
+
+## Holat: Yakunlandi (v3.9, brauzer sinovisiz)
+
+## v3.10 — "Loyiha" statusi butunlay olib tashlandi
+
+Foydalanuvchi so'rovi: "Loyiha" degan status nomi hech qayerda qolmasin, uning o'rniga "Yaratilgan" ishlatilsin.
+
+- [x] `settingStatusPill()` va `groupStatusPill()` — `draft` holati endi "Loyiha" emas, **"Yaratilgan"** pill sifatida ko'rsatiladi (Qurilma sozlamalari va Maxsus guruhlar jadvallarida)
+- [x] "Yangi sozlama yaratish" modalining subtitle matni va unga mos i18n yozuvi yangilandi ("Loyiha" holatida → "Yaratilgan" holatida)
+- [x] i18n lug'atidagi endi ishlatilmay qolgan `"Loyiha":"Черновик"` yozuvi olib tashlandi
+- [x] Ikkita toast xabari ("Yangi sozlama yaratildi (Loyiha holatida)", "Guruh yaratildi (Loyiha holatida, tasdiqlash kerak)") "Loyiha" so'zisiz qayta yozildi
+
+Tekshirildi: butun faylda "Loyiha" so'zining boshqa qoldiq nusxasi yo'qligi (qidiruv bo'yicha), `node --check`.
+
+## Holat: Yakunlandi (v3.10, brauzer sinovisiz)
+
+## v3.11 — Sozlama hujjatini tahrirlash, Komissiya foizi maydoni, GetList ustunlari va filial filtri
+
+Foydalanuvchi so'rovi: (1) Qurilma sozlamalari hujjatini tahrirlash imkoniyati yo'q edi; (2) tranzaksiyalar uchun komissiya foizi belgilash imkoniyati yo'q edi — shu uchun qo'shimcha kolonka kerak; (3) GetList jadvalida "Yaratilgan"/"Tasdiqlangan" sana ustunlari kerak emas, ular o'rniga manzil va komissiya foizi chiqsin; (4) shu list uchun filial bo'yicha filtr ham kerak.
+
+- [x] **Tahrirlash imkoniyati**: har bir **Yaratilgan** (draft) holatidagi sozlama qatoriga yangi qalam-ikonkali "Tahrirlash" tugmasi qo'shildi. Bosilganda "Yangi sozlama" modali o'sha hujjatning mavjud qiymatlari bilan to'ldirilib ochiladi (`openSettingEditModal` → `fillSettingFormFromSetting`), ADM tanlovi tahrirlashda o'zgartirib bo'lmaydigan qilib qulflanadi (hujjat identifikatsiyasi buzilmasligi uchun). Saqlanganda **yangi yozuv yaratilmaydi** — mavjud hujjat joyida yangilanadi (`setting-save` endi yashirin `sm-id` orqali yaratish/tahrirlashni ajratadi). Faqat Tasdiqlangan/Bekor qilingan hujjatlar tahrirlanmaydi (tarixiy yozuv sifatida saqlanib qoladi)
+- [x] **Komissiya foizi (%)** — yangi maydon, xuddi boshqa joylashuv-sozlamalari kabi versiyalanadi: ADM qo'shish formasida, "Yangi sozlama" modalida va tahrirlashda mavjud, tasdiqlanganda ADM yozuviga ko'chadi (`approveSetting`), "Sozlama hujjati" detail-modalida ham ko'rinadi
+- [x] **GetList ustunlari o'zgartirildi**: `Yaratilgan`/`Tasdiqlangan` (sana) ustunlari olib tashlandi, o'rniga **Manzil** va **Komissiya foizi** ustunlari qo'shildi (sana ma'lumotlari hali ham "Ko'rish" orqali detail-modalda mavjud, faqat asosiy jadvalda endi ko'rsatilmaydi)
+- [x] **Filial filtri** qo'shildi (Qidiruv yonida, select) — `renderSettingsFilters()` orqali `BRANCHES` bilan to'ldiriladi, joriy tanlov `renderAll()` qayta chaqirilganda (masalan tasdiqlash/bekor qilishdan keyin) yo'qolib qolmasligi uchun qiymat saqlab qolinadi
+- [x] Standalone Node testi bilan tekshirildi: draft yaratish → tahrirlash (manzil va komissiya foizini o'zgartirish, yangi yozuv yaratilmasligi, holat o'zgarmasligi) → tasdiqlash (tahrirlangan qiymatlar, jumladan komissiya foizi, ADM yozuviga to'g'ri ko'chishi) — barcha bosqichlar to'g'ri ishladi
+
+Tekshirildi: `node --check`, HTML teglar balansi, barcha 272 ta element ID noyobligi, barcha `getElementById` chaqiruvlarining mos ID'ga ega ekanligi, yangi i18n kalitlarida dublikat yo'qligi, va yuqoridagi standalone tahrirlash+tasdiqlash oqimi simulyatsiyasi.
+
+## Holat: Yakunlandi (v3.11, brauzer sinovisiz)
+
+## v3.12 — Ha/Yo'q va Yoqilgan/O'chirilgan maydonlari uchun sirg'anuvchi toggle-switch
+
+Foydalanuvchi so'rovi: "Qo'shimcha kasseta mavjud" va "Joylashuvni tekshirish" uchun ishlatilgan `<select>` (2 variantli dropdown) o'rniga, sichqoncha bilan surib yoqib-o'chiriladigan checkbox (iOS uslubidagi toggle-switch) animatsiyasi bo'lsin.
+
+- [x] Yangi `.toggle-switch` CSS komponenti qo'shildi — yashirin checkbox + sirg'anuvchi doira-tugma, yoqilganda `var(--brand)` rangga va o'ngga aylanadi (`transition`), `prefers-reduced-motion` hurmat qilinadi
+- [x] 4 ta joy o'zgartirildi (ADM qo'shish va Yangi sozlama modallaridagi "Qo'shimcha kasseta mavjud" va "Joylashuvni tekshirish" maydonlari): `<select>` → toggle-switch + joriy holatni ko'rsatuvchi matn yorlig'i (masalan "Ha"/"Yo'q", "Yoqilgan"/"O'chirilgan"), matn checkbox holati o'zgarganda avtomatik yangilanadi
+- [x] JS: yangi `setToggle(id, checked)`/`getToggle(id)` yordamchi funksiyalari — checkbox holatini o'qish/yozish va label matnini sinxronlashtirish uchun; barcha oldingi `.value==="1"`/`.value = "1"/"0"` o'qish-yozishlar shularga almashtirildi (`openDeviceModal`, `device-save`, `prefillSettingFormFromAdm`, `fillSettingFormFromSetting`, `setting-save`)
+- [x] `updateMaxDistVisibility()` endi `loccheck.checked` orqali tekshiradi (avvalgi `.value==="1"` o'rniga)
+
+Tekshirildi: `node --check`, HTML teglar balansi, barcha 276 ta element ID noyobligi va `getElementById` mosligi, va `setToggle`/`getToggle` mantig'ini soxta DOM orqali tekshiruvchi standalone test (checkbox holati va label matni to'g'ri sinxronlanishi tasdiqlandi).
+
+## Holat: Yakunlandi (v3.12, brauzer sinovisiz)
+
+## v3.13 — Tasdiqlangan sozlamani qayta bekor qilib, tahrirlab, qayta tasdiqlash imkoniyati
+
+Foydalanuvchi so'rovi: "Tasdiqlangan"ni qayta rad qilib o'zgartirish imkoniyati bo'lsin — hozircha faqat "Yaratilgan" (draft) hujjatlar uchun Tasdiqlash/Bekor qilish/Tahrirlash amallari bor edi, tasdiqlangandan keyin hujjat "qulflanib" qolar edi.
+
+- [x] **"Bekor qilish"** tugmasi endi **Tasdiqlangan** qatorlarda ham ko'rinadi (avval faqat Yaratilgan uchun edi). Bosilganda, agar hujjat hozir kuchda (tasdiqlangan) bo'lsa, tasdiqlash so'rovi (`confirm`) chiqadi — chunki bu amal ADM uchun hozir amalda bo'lgan sozlamani bekor qiladi
+- [x] **"Tahrirlash"** tugmasi endi **Bekor qilingan** qatorlarda ham ko'rinadi (avval faqat Yaratilgan uchun edi) — shu orqali foydalanuvchi bekor qilingan (yoki qayta rad etilgan) hujjatni ochib, qiymatlarini tuzatishi mumkin
+- [x] Tahrirlab saqlash endi hujjat holatini **har doim "Yaratilgan"ga qaytaradi** (avvalgi holat Tasdiqlangan yoki Bekor qilingan bo'lishidan qat'iy nazar) — mantiq: har qanday qiymat o'zgarishi qayta tasdiqlashni talab qiladi. Shu orqali to'liq tsikl yopiladi: **Tasdiqlangan → Bekor qilish → Tahrirlash → (Yaratilgan) → Tasdiqlash → Tasdiqlangan** (yangi qiymatlar bilan)
+- [x] ADM yozuvidagi qiymatlar bekor qilish payti **avtomatik orqaga qaytarilmaydi** (oldingi tasdiqlangan qiymatlar ADM'da saqlanib qoladi, chunki ular allaqachon ko'chirilgan) — ular faqat **yangi hujjat qayta tasdiqlanganda** yangilanadi. Bu ataylab oddiy tutilgan: tarixiy "oldingi holatga qaytarish" (rollback snapshot) funksiyasi so'ralmagan va qo'shilmadi
+- [x] Standalone Node testi bilan to'liq tsikl tekshirildi: tasdiqlangan → bekor qilish → tahrirlash (draft holatiga qaytishi, `approvedAt` tozalanishi) → qayta tasdiqlash → ADM'ning yangilangan qiymatlarni olishi — barchasi to'g'ri ishladi
+
+Tekshirildi: `node --check`, HTML teglar balansi, 276 ta ID noyobligi, va yuqoridagi standalone bekor-qilish/tahrirlash/qayta-tasdiqlash tsikli simulyatsiyasi.
+
+## Holat: Yakunlandi (v3.13, brauzer sinovisiz)
+
+## v3.14 — Maxsus guruhlarga ham tahrirlash/rad etish tsikli va "Amal qilishi" ustuni
+
+Foydalanuvchi so'rovi: Qurilma sozlamalarida qilingan "tasdiqlanganni rad etib o'zgartirish" imkoniyati Maxsus guruhlar uchun ham bo'lsin (mavjud guruhlarni ham tahrirlash mumkin bo'lsin); yana bitta ustun — "Amal qilishi" — doimiy guruh doim yashil, muddati o'tgan vaqtinchalik guruh qizil, hali amal qilayotgan vaqtinchalik guruh esa necha soatdan keyin tugashini o'sha (uchinchi) rangda ko'rsatsin.
+
+- [x] **Tahrirlash tsikli** — Qurilma sozlamalaridagi bilan bir xil naqsh: "Tahrirlash" tugmasi endi **Yaratilgan** va **Bekor qilingan** guruhlarda ko'rinadi (guruh nomi, a'zolar, turi, transportni to'liq o'zgartirish mumkin — mavjud a'zolar checkbox'da oldindan belgilangan holda ochiladi); "Bekor qilish" tugmasi endi **Tasdiqlangan** guruhlarda ham ko'rinadi (hozir kuchda bo'lgani uchun `confirm` so'rovi bilan). Tahrirlab saqlash guruh holatini har doim **"Yaratilgan"**ga qaytaradi (qayta tasdiqlash talab qilinadi) — to'liq tsikl: Tasdiqlangan → Bekor qilish → Tahrirlash → Tasdiqlash → yangi tarkib bilan Tasdiqlangan
+- [x] Vaqtinchalik guruh tahrirlanib qayta saqlanganda uning sanasi **joriy kunga** (`TODAY_STR`) yangilanadi — "qayta faollashtirish" mantig'iga mos (aks holda eski sana bilan darhol "muddati o'tgan" bo'lib qolardi)
+- [x] **"Amal qilishi"** ustuni qo'shildi (`groupValidityPill()`, Holat ustunidan keyin): Yaratilgan/Bekor qilingan guruhlar uchun "—"; Tasdiqlangan + Doimiy → yashil "Doimiy"; Tasdiqlangan + Vaqtinchalik va sanasi o'tgan → qizil "Muddati o'tgan"; Tasdiqlangan + Vaqtinchalik va hali joriy kun ichida → sariq pill ichida "N soatdan keyin tugaydi" (soat qolmasa daqiqada), joriy kun oxirigacha (23:59:59) qolgan vaqt virtual soat (`VIRTUAL_NOW_MS`) asosida hisoblanadi
+- [x] Standalone Node testi bilan tekshirildi: uchala "Amal qilishi" holati (Doimiy/yashil, Muddati o'tgan/qizil, hali faol/sariq + soat-daqiqa chegara holati) va to'liq tahrirlash-rad etish-qayta tasdiqlash tsikli (a'zolar ro'yxati va turi to'g'ri yangilangani, holat draftga qaytib qayta tasdiqlanganda approved bo'lgani)
+
+Tekshirildi: `node --check`, HTML teglar balansi, 278 ta ID noyobligi, barcha `getElementById` mosligi, va yuqoridagi ikkita standalone test.
+
+## Holat: Yakunlandi (v3.14, brauzer sinovisiz)

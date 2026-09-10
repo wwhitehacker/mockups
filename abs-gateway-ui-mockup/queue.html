@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ABS Gateway — Offline navbat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<main class="main">
+  <div class="banner info" style="margin-bottom: 22px;">
+    <div id="infoIcon"></div>
+    <div>
+      <div class="banner-title">Offline navbat — bu hot/working ro'yxat</div>
+      <div class="banner-text">
+        Bu sahifa <code class="mono">sys_present_abs_outbox</code> jadvalidan o'qiydi — faqat <strong>hozir navbatda</strong> turgan yoki
+        <strong>permanent fail</strong> holatida operator e'tiborini kutayotgan yozuvlar. Muvaffaqiyatli yuborilgan yozuvlar bu yerdan o'chiriladi
+        (audit uchun <a href="transactions.html">Tranzaksiyalar</a> sahifasiga o'tib ko'ring — to'liq arxiv u yerda).
+      </div>
+    </div>
+  </div>
+
+  <div id="kpiRow"></div>
+  <div class="spacer"></div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="pending" onclick="switchTab('pending')">Navbatda kutmoqda (Pending)</button>
+    <button class="tab" data-tab="held" onclick="switchTab('held')">Operator review kutmoqda (PermanentFail)</button>
+  </div>
+
+  <!-- TAB: PENDING -->
+  <div id="tab-pending" class="tab-content">
+    <div class="card" style="padding: 0; overflow: hidden;">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Navbatda kutyotgan tranzaksiyalar</h3>
+          <div class="card-sub" id="pendingSub"></div>
+        </div>
+        <div style="display:flex; gap: 8px;">
+          <select class="input" id="filterTable" onchange="renderPending()" style="max-width: 220px;">
+            <option value="">Barcha TableId'lar</option>
+            <option value="3020">3020 · IncomeCashOrder</option>
+            <option value="3021">3021 · OutgoingCashOrder</option>
+            <option value="3030">3030 · OfflinePayment</option>
+            <option value="3041">3041 · AutoPayment</option>
+          </select>
+        </div>
+      </div>
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Doc №</th>
+            <th>Vaqt</th>
+            <th>TableId</th>
+            <th>Hisob</th>
+            <th style="text-align:right">Summa</th>
+            <th style="text-align:right">Snapshot saldo</th>
+            <th style="text-align:right">Projected balans</th>
+            <th>Schedule</th>
+            <th>Next attempt</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="pendingBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB: HELD -->
+  <div id="tab-held" class="tab-content hidden">
+    <div class="card" style="padding: 0; overflow: hidden;">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Permanent fail — operator e'tibori kerak</h3>
+          <div class="card-sub" id="heldSub"></div>
+        </div>
+        <div style="display:flex; gap: 8px;">
+          <button class="btn btn-secondary" onclick="bulkRetry()">Tanlanganlarni qayta urinish</button>
+          <button class="btn btn-danger" onclick="bulkDismiss()">Tanlanganlarni dismiss</button>
+        </div>
+      </div>
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th style="width: 40px"><input type="checkbox" id="selAll" onclick="toggleAll(this.checked)"></th>
+            <th>Doc №</th>
+            <th>TableId</th>
+            <th>Hisob</th>
+            <th style="text-align:right">Summa</th>
+            <th>IABS kodi · sabab</th>
+            <th>Urinishlar</th>
+            <th>Oxirgi xato</th>
+            <th>Harakat</th>
+          </tr>
+        </thead>
+        <tbody id="heldBody"></tbody>
+      </table>
+    </div>
+
+    <div class="spacer-sm"></div>
+
+    <div class="banner danger">
+      <div id="bannerIcon"></div>
+      <div>
+        <div class="banner-title">Permanent fail nima qiladi?</div>
+        <div class="banner-text">
+          Whitelist xatolar (kod 25 SENDER_ACCOUNT_NOT_CASHIER, 45 ACCOUNT_BLOCKED_ARREST, 15 RECEIVER_ACCOUNT_NOT_FOUND va h.k.) bu yerga tushadi.
+          IABS bu xatolarni "biz aniq biladigan xatolar" deb belgilaydi — retry bekorga. Operator:
+          <strong>Qayta urinish</strong> — IABS muammosi tuzatildi deb hisoblab navbatga qaytaradi.
+          <strong>Dismiss</strong> — Present'dan o'chadi, faqat <a href="transactions.html">Tarix</a>'da qoladi (audit uchun).
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="app.js"></script>
+<script>
+GW.renderShell({
+  sub: 'sys_present_abs_outbox jadvalidan o\'qish — hozir navbatda + permanent fail kutyotgan yozuvlar',
+  actions: `<button class="btn btn-secondary" onclick="renderAll(); GW.toast('Yangilandi')">${GW.ICONS.refresh}Yangilash</button>`
+});
+document.getElementById('infoIcon').innerHTML = GW.ICONS.info;
+document.getElementById('bannerIcon').innerHTML = GW.ICONS.warn;
+
+// Mock data — bizning shared data store'dagi transactions ichidan
+// "QUEUED" mode + GATEWAY_DELIVERED yoki HELD_AFTER_PRIOR_FAIL — bu Present'da turibti
+const allTxs = GW.Store.get('transactions');
+
+function getPresentPending() {
+  return allTxs.filter(t => t.mode === 'QUEUED' && t.status === 'GATEWAY_DELIVERED');
+}
+
+function getPresentHeld() {
+  return allTxs.filter(t =>
+    t.status === 'HELD_AFTER_PRIOR_FAIL' ||
+    (t.mode === 'QUEUED' && t.status === 'ACCOUNT_BLOCKED')
+  );
+}
+
+function renderKPIs() {
+  const pending = getPresentPending().length;
+  const held = getPresentHeld().length;
+  const sumPending = getPresentPending().reduce((s, t) => s + t.amount, 0);
+  const oldestPending = getPresentPending().sort((a, b) => new Date(a.receivedAt) - new Date(b.receivedAt))[0];
+
+  document.getElementById('kpiRow').innerHTML = `
+    <div class="grid-4">
+      <div class="kpi warn">
+        <div class="kpi-label">Pending (navbatda)</div>
+        <div class="kpi-value tnum">${pending}</div>
+        <div class="kpi-trend"><span>Hozir Present jadvalida</span></div>
+      </div>
+      <div class="kpi danger">
+        <div class="kpi-label">PermanentFail (held)</div>
+        <div class="kpi-value tnum">${held}</div>
+        <div class="kpi-trend"><span>Operator review kutmoqda</span></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Jami summa (navbatda)</div>
+        <div class="kpi-value tnum">${GW.fmtAmount(sumPending, 0)}</div>
+        <div class="kpi-trend"><span>UZS</span></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Eng eski Pending</div>
+        <div class="kpi-value tnum" style="font-size: 18px;">${oldestPending ? GW.fmtDateTime(oldestPending.receivedAt) : '—'}</div>
+        <div class="kpi-trend"><span>oyna yopilishini kutmoqda</span></div>
+      </div>
+    </div>
+  `;
+}
+
+function renderPending() {
+  const filter = document.getElementById('filterTable').value;
+  let list = getPresentPending();
+  if (filter) list = list.filter(t => String(t.tableId) === filter);
+
+  document.getElementById('pendingSub').textContent =
+    `${list.length} ta yozuv ${filter ? '(filtrlangan)' : 'navbatda'} · oyna yopilishi bilan flush bo'ladi`;
+
+  // Snapshot ma'lumotlari — activeSnapshots'dan account bo'yicha topiladi
+  const snapshots = GW.Store.get('activeSnapshots');
+  document.getElementById('pendingBody').innerHTML = list.map(t => {
+    const rule = t.ruleId ? GW.Store.get('rules').find(r => r.id === t.ruleId) : null;
+    const snap = snapshots.find(s => s.account === t.credit);
+    const projected = snap ? (snap.saldoOpen + snap.queuedSum) : null;
+    const isNegative = projected != null && projected < 0;
+
+    return `
+      <tr style="cursor:pointer" onclick="openDetail('${t.id}')">
+        <td class="mono">${t.docNumber}</td>
+        <td class="muted tnum" style="white-space:nowrap">${GW.fmtDateTime(t.receivedAt)}</td>
+        <td>
+          <div style="font-size: 12.5px;">${t.tableName}</div>
+          <div class="mono muted" style="font-size: 11px;">${t.tableId} · #${t.documentId}</div>
+        </td>
+        <td class="acct" style="font-size: 11.5px;">${GW.fmtAccount(t.credit)}</td>
+        <td style="text-align:right" class="tnum"><strong>${GW.fmtAmount(t.amount)}</strong></td>
+        <td style="text-align:right" class="tnum muted">${snap ? GW.fmtAmount(snap.saldoOpen, 0) : '<span class="muted">—</span>'}</td>
+        <td style="text-align:right" class="tnum">${projected != null
+            ? `<strong style="color: ${isNegative ? 'var(--rose)' : 'var(--text)'}">${isNegative ? '−' : ''}${GW.fmtAmount(Math.abs(projected), 0)}</strong>`
+            : '<span class="muted">snapshot yo\'q</span>'}</td>
+        <td><span class="pill pill-amber"><span class="dot"></span>${rule ? rule.code : '—'}</span></td>
+        <td class="muted" style="font-size: 12px;">~oyna yopilgach</td>
+        <td><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation(); openDetail('${t.id}')">Tafsil</button></td>
+      </tr>
+    `;
+  }).join('') || `<tr><td colspan="10" class="empty">Hozir navbatda yozuv yo'q</td></tr>`;
+}
+
+function openDetail(id) {
+  const t = allTxs.find(x => x.id === id);
+  if (!t) return;
+  const isPending = t.status === 'GATEWAY_DELIVERED';
+  const isHeld = t.status === 'HELD_AFTER_PRIOR_FAIL' || t.status === 'ACCOUNT_BLOCKED';
+
+  // Snapshot ma'lumotlari (Sprint 1b'da real bo'ladi)
+  const snapshots = GW.Store.get('activeSnapshots');
+  const snap = snapshots.find(s => s.account === t.credit);
+  const projected = snap ? (snap.saldoOpen + snap.queuedSum) : null;
+  const isProjectedNegative = projected != null && projected < 0;
+
+  const snapshotBlock = snap ? `
+    <div class="label" style="margin: 18px 0 8px;">Balans snapshot (Sprint 1b)</div>
+    <dl class="kv">
+      <dt>Snapshot saldo (oyna ochilganda)</dt>
+      <dd class="tnum"><strong>${GW.fmtAmount(snap.saldoOpen)}</strong> UZS · ${GW.fmtDateTime(snap.capturedAt)}</dd>
+      <dt>Navbatdagi yig'indi</dt>
+      <dd class="tnum" style="color: var(--amber)">${snap.queuedSum < 0 ? '−' : ''}${GW.fmtAmount(Math.abs(snap.queuedSum))} (${snap.queuedCount} ta)</dd>
+      <dt>Projected balans</dt>
+      <dd class="tnum"><strong style="color: ${isProjectedNegative ? 'var(--rose)' : 'var(--text)'}">${isProjectedNegative ? '−' : ''}${GW.fmtAmount(Math.abs(projected))}</strong> UZS ${isProjectedNegative ? '· <span style="color:var(--rose)">⚠ MANFIY</span>' : ''}</dd>
+      <dt>Avtorizatsiya holati</dt>
+      <dd>${isProjectedNegative
+        ? '<span class="pill pill-rose"><span class="dot"></span>Yetarli mablag\' yo\'q</span>'
+        : '<span class="pill pill-green"><span class="dot"></span>OK</span>'}</dd>
+    </dl>
+  ` : `
+    <div class="label" style="margin: 18px 0 8px;">Balans snapshot</div>
+    <div class="muted" style="font-size: 13px;">Snapshot olinmagan — bu hisob uchun hozircha offline kuzatuvi yo'q.</div>
+  `;
+
+  // Custom body: shared builder + snapshot block
+  const body = GW.buildTxDetailBody(t) + snapshotBlock;
+
+  let footer = `<button class="btn btn-secondary" onclick="GW.closeSlideover()">Yopish</button>`;
+  if (isHeld) {
+    footer = `
+      <button class="btn btn-secondary" onclick="GW.closeSlideover()">Yopish</button>
+      <button class="btn btn-secondary" onclick="retryOne('${t.id}'); GW.closeSlideover()">Qayta urinish</button>
+      <button class="btn btn-danger"    onclick="dismissOne('${t.id}'); GW.closeSlideover()">Dismiss</button>
+    `;
+  } else if (isPending) {
+    footer = `
+      <button class="btn btn-secondary" onclick="GW.closeSlideover()">Yopish</button>
+      <button class="btn btn-secondary" onclick="GW.toast('Force flush — oynaviy schedule chetlab o\\'tib darhol yuborish (mockup)')">Darhol flush qilish</button>
+    `;
+  }
+
+  GW.slideoverOpen({
+    title: `Tranzaksiya · ${t.docNumber}`,
+    sub: `${t.tableName} #${t.documentId} · ${GW.fmtDateTime(t.receivedAt)} · Present jadvalida`,
+    body,
+    footer,
+  });
+}
+
+function renderHeld() {
+  const list = getPresentHeld();
+  document.getElementById('heldSub').textContent = `${list.length} ta yozuv operator e'tiborini kutmoqda`;
+
+  document.getElementById('heldBody').innerHTML = list.map(t => `
+    <tr class="row-danger" style="cursor:pointer" onclick="openDetail('${t.id}')">
+      <td onclick="event.stopPropagation()"><input type="checkbox" class="sel" data-id="${t.id}"></td>
+      <td class="mono">${t.docNumber}</td>
+      <td>
+        <div style="font-size: 12.5px;">${t.tableName}</div>
+        <div class="mono muted" style="font-size: 11px;">${t.tableId} · #${t.documentId}</div>
+      </td>
+      <td class="acct" style="font-size: 11.5px;">${GW.fmtAccount(t.credit)}</td>
+      <td style="text-align:right" class="tnum">${GW.fmtAmount(t.amount)}</td>
+      <td>${t.iabsCode != null
+        ? `<strong style="color: var(--rose)">${t.iabsCode}</strong> · ${t.iabsCodeMsg}`
+        : '<span class="muted">— (held by prior failure)</span>'}</td>
+      <td class="tnum">1 / 12</td>
+      <td class="muted" style="font-size: 11.5px;">${t.iabsCodeMsg || 'HELD_AFTER_PRIOR_FAIL'}</td>
+      <td class="table-actions" onclick="event.stopPropagation()">
+        <button onclick="retryOne('${t.id}')">Qayta urinish</button>
+        <span class="sep">·</span>
+        <button class="danger" onclick="dismissOne('${t.id}')">Dismiss</button>
+      </td>
+    </tr>
+  `).join('') || `<tr><td colspan="9" class="empty">PermanentFail holatida yozuv yo'q</td></tr>`;
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('hidden', c.id !== `tab-${name}`));
+}
+
+function toggleAll(checked) {
+  document.querySelectorAll('.sel').forEach(c => c.checked = checked);
+}
+
+function selectedIds() {
+  return [...document.querySelectorAll('.sel:checked')].map(c => c.dataset.id);
+}
+
+function retryOne(id) {
+  const txs = GW.Store.get('transactions');
+  const t = txs.find(x => x.id === id);
+  if (!t) return;
+  // Mockup: Present.status=4 → 1 (qayta urinishga jo'natamiz)
+  t.status = 'GATEWAY_DELIVERED';
+  t.iabsCode = null;
+  t.iabsCodeMsg = null;
+  GW.Store.save();
+  renderAll();
+  GW.toast(`${t.docNumber} qayta navbatga qaytarildi`);
+}
+
+function dismissOne(id) {
+  if (!confirm('Bu yozuv Present\'dan o\'chirilsinmi? Audit uchun Tarix\'da qoladi.')) return;
+  // Mockup: real implementation Present row'ni o'chiradi, Permanent'da final_status=3 saqlanadi
+  const txs = GW.Store.get('transactions').filter(x => x.id !== id);
+  GW.Store.set('transactions', txs);
+  renderAll();
+  GW.toast('Yozuv Present\'dan o\'chirildi (Tarix\'da saqlanadi)');
+}
+
+function bulkRetry() {
+  const ids = selectedIds();
+  if (!ids.length) { GW.toast('Hech narsa tanlanmagan', 'error'); return; }
+  ids.forEach(id => retryOne(id));
+}
+
+function bulkDismiss() {
+  const ids = selectedIds();
+  if (!ids.length) { GW.toast('Hech narsa tanlanmagan', 'error'); return; }
+  if (!confirm(`${ids.length} ta yozuv Present'dan o'chirilsinmi?`)) return;
+  let txs = GW.Store.get('transactions').filter(x => !ids.includes(x.id));
+  GW.Store.set('transactions', txs);
+  renderAll();
+  GW.toast(`${ids.length} ta yozuv o'chirildi`);
+}
+
+function renderAll() {
+  renderKPIs();
+  renderPending();
+  renderHeld();
+}
+
+renderAll();
+</script>
+
+</body>
+</html>

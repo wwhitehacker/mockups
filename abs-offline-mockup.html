@@ -1,0 +1,1551 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Offline Hisobot — Live (IAbsOfflineReportService + IAbsOfflineScheduleService)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#eef1f8; --surface:#fff; --surface-2:#f7f9fc; --surface-3:#eef1f7;
+    --border:#dde2ec; --border-2:#c8cfdb;
+    --text:#0c1526; --text-2:#374151; --text-3:#6b7585; --muted:#9aa3b0;
+    --primary:#4f46e5; --primary-h:#4338ca;
+    --primary-50:#eef2ff; --primary-100:#e0e7ff; --primary-200:#c7d2fe;
+    --green:#15803d; --green-50:#f0fdf4; --green-100:#dcfce7;
+    --amber:#b45309; --amber-50:#fffbeb; --amber-100:#fef3c7;
+    --rose:#e11d48; --rose-50:#fff1f2; --rose-100:#ffe4e6;
+    --slate:#475569; --slate-50:#f1f5f9;
+    --shadow-xs:0 1px 2px rgba(12,21,38,0.05);
+    --shadow:0 1px 4px rgba(12,21,38,0.07),0 2px 8px rgba(12,21,38,0.04);
+    --shadow-md:0 4px 14px rgba(12,21,38,0.09),0 1px 4px rgba(12,21,38,0.05);
+    --shadow-lg:0 16px 40px rgba(12,21,38,0.13),0 4px 12px rgba(12,21,38,0.06);
+    --radius:10px; --radius-sm:7px; --radius-xs:4px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;padding:24px 28px;line-height:1.5}
+  .mono{font-family:'JetBrains Mono',monospace;font-size:12px}
+
+  /* PAGE HEADER */
+  .page-header{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+  .page-icon{width:42px;height:42px;border-radius:11px;background:linear-gradient(135deg,#4f46e5,#7c3aed);display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 8px rgba(79,70,229,0.35)}
+  h1{font-size:20px;font-weight:700;color:var(--text);letter-spacing:-0.3px}
+  .subtitle{color:var(--text-3);font-size:12.5px;margin-top:2px}
+  .subtitle code{font-family:'JetBrains Mono',monospace;background:var(--surface-3);padding:1px 5px;border-radius:3px;font-size:11.5px;border:1px solid var(--border)}
+
+  /* API BANNER */
+  .api-banner{background:linear-gradient(135deg,#f5f7ff,#eef2ff);border:1px solid var(--primary-100);border-radius:var(--radius);padding:11px 16px;margin-bottom:20px;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 1px 4px rgba(79,70,229,0.07)}
+  .api-banner code{font-family:'JetBrains Mono',monospace;background:#fff;padding:2px 7px;border-radius:4px;font-size:12px;border:1px solid var(--primary-100);color:var(--primary)}
+  .api-banner input{flex:1;min-width:280px;padding:6px 10px;font-family:'JetBrains Mono',monospace;font-size:12px;border:1px solid var(--primary-100);border-radius:var(--radius-sm);background:#fff;transition:border-color .15s}
+  .api-banner input:focus{outline:none;border-color:var(--primary-200);box-shadow:0 0 0 3px var(--primary-50)}
+
+  /* TABS — pill segment */
+  .tabs{display:flex;gap:2px;padding:4px;background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:22px;align-items:center;box-shadow:var(--shadow-xs)}
+  .tab{display:inline-flex;align-items:center;gap:6px;padding:7px 15px;border:none;background:transparent;border-radius:8px;font:inherit;font-size:13px;font-weight:500;color:var(--text-3);cursor:pointer;transition:all .15s ease;white-space:nowrap}
+  .tab:hover{background:var(--surface-2);color:var(--text-2)}
+  .tab.active{background:var(--primary-50);color:var(--primary);font-weight:600;box-shadow:var(--shadow-xs)}
+  .tab svg{flex-shrink:0;opacity:.65;transition:opacity .15s}
+  .tab.active svg{opacity:1}
+  .tab-sep{width:1px;background:var(--border);margin:4px 4px;align-self:stretch;flex-shrink:0}
+  .tab-content{display:none}
+  .tab-content.active{display:block}
+
+  /* TOOLBAR */
+  .toolbar{display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+  .input,.select{padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font:inherit;font-size:13px;background:var(--surface);color:var(--text);transition:border-color .15s,box-shadow .15s}
+  .input:focus,.select:focus{outline:none;border-color:var(--primary-200);box-shadow:0 0 0 3px var(--primary-50)}
+  .input{flex:1;min-width:200px}
+
+  /* CARD */
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+
+  /* TABLE */
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;padding:10px 14px;background:var(--surface-2);font-weight:600;color:var(--text-3);font-size:11px;text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border);white-space:nowrap}
+  td{padding:11px 14px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  tr.clickable{cursor:pointer}
+  tr.clickable:hover td{background:var(--primary-50)}
+  tr.selected td{background:var(--primary-50)}
+
+  /* BADGES */
+  .badge{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:600;line-height:1.4;white-space:nowrap}
+  .badge.green{background:var(--green-100);color:var(--green)}
+  .badge.amber{background:var(--amber-100);color:var(--amber)}
+  .badge.rose{background:var(--rose-100);color:var(--rose)}
+  .badge.slate{background:var(--slate-50);color:var(--slate)}
+  .badge.primary{background:var(--primary-100);color:var(--primary)}
+
+  /* PILL CHIP */
+  .pill-chip{display:inline-flex;align-items:center;gap:4px;background:var(--surface-2);border:1px solid var(--border);border-radius:99px;padding:2px 8px;font-family:'JetBrains Mono',monospace;font-size:11px;margin:1px 2px}
+  .pill-chip button{background:none;border:none;cursor:pointer;color:var(--text-3);padding:0;font-size:14px;line-height:1}
+
+  /* BUTTONS */
+  .btn{display:inline-flex;align-items:center;gap:5px;padding:7px 14px;border:1px solid var(--border-2);background:var(--surface);border-radius:var(--radius-sm);font:inherit;font-size:13px;font-weight:500;cursor:pointer;color:var(--text-2);transition:all .15s ease;white-space:nowrap;box-shadow:var(--shadow-xs)}
+  .btn:hover{background:var(--surface-2);color:var(--text);border-color:var(--border-2)}
+  .btn.primary{background:var(--primary);color:#fff;border-color:var(--primary);box-shadow:0 1px 4px rgba(79,70,229,0.28)}
+  .btn.primary:hover{background:var(--primary-h);border-color:var(--primary-h);box-shadow:0 2px 8px rgba(79,70,229,0.35)}
+  .btn.danger{background:var(--rose);color:#fff;border-color:var(--rose);box-shadow:0 1px 3px rgba(225,29,72,0.22)}
+  .btn.danger:hover{background:#c01a3e;border-color:#c01a3e}
+  .btn.sm{padding:4px 10px;font-size:12px}
+  .btn:disabled{opacity:.45;cursor:not-allowed;pointer-events:none}
+
+  /* KPI CARDS */
+  .kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+  .kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow-xs)}
+  .kpi-label{color:var(--text-3);font-size:11px;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:6px;font-weight:500}
+  .kpi-value{font-size:24px;font-weight:700;color:var(--text);letter-spacing:-0.5px}
+  .kpi-value.green{color:var(--green)}
+  .kpi-value.amber{color:var(--amber)}
+  .kpi-value.rose{color:var(--rose)}
+
+  /* SLIDEOVER */
+  .slideover-overlay{position:fixed;inset:0;background:rgba(10,16,32,0.5);backdrop-filter:blur(3px);display:none;z-index:50}
+  .slideover-overlay.open{display:block}
+  .slideover{position:fixed;top:0;right:0;width:640px;max-width:96vw;height:100vh;background:#fff;box-shadow:var(--shadow-lg);display:none;flex-direction:column;z-index:51}
+  .slideover.open{display:flex}
+  .slideover-head{padding:17px 22px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;background:var(--surface-2)}
+  .slideover-title{font-size:15px;font-weight:700;color:var(--text)}
+  .slideover-sub{color:var(--text-3);font-size:12px;margin-top:3px}
+  .slideover-close{width:30px;height:30px;display:flex;align-items:center;justify-content:center;background:none;border:none;border-radius:6px;font-size:18px;color:var(--text-3);cursor:pointer;transition:all .15s}
+  .slideover-close:hover{background:var(--surface-3);color:var(--text)}
+  .slideover-body{padding:20px 22px;overflow-y:auto;flex:1}
+  .slideover-actions{padding:13px 22px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end;background:var(--surface-2)}
+
+  /* FIELDS */
+  .field{margin-bottom:14px}
+  .field-label{color:var(--text-3);font-size:11px;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;font-weight:500}
+  .field-value{font-size:13.5px;color:var(--text);font-weight:500}
+  .field-value.mono{font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--surface-2);padding:5px 8px;border-radius:4px;display:inline-block;word-break:break-all;border:1px solid var(--border)}
+
+  /* FORM */
+  .form-row{margin-bottom:16px}
+  .form-row label{display:block;color:var(--text-3);font-size:11px;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:5px;font-weight:600}
+  .form-row .input-help{color:var(--text-3);font-size:11.5px;margin-top:5px;line-height:1.5}
+  .form-row input.input,.form-row select.select,.form-row textarea{width:100%}
+  .form-row textarea{min-height:64px;resize:vertical;padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font:inherit;background:var(--surface)}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+  /* CHIPS */
+  .chips-input{display:flex;flex-wrap:wrap;gap:6px;padding:8px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2);min-height:44px;align-items:center}
+  .chip-add-row{display:flex;gap:6px;margin-top:6px}
+  .chip-add-row .input{flex:1;font-family:'JetBrains Mono',monospace}
+
+  /* PAYLOAD */
+  .payload{background:#0f172a;color:#94a3b8;padding:14px;border-radius:8px;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.65;overflow-x:auto;white-space:pre-wrap;max-height:400px;overflow-y:auto;word-break:break-all}
+
+  /* DIVIDER */
+  .section-divider{margin:18px 0;border-top:1px solid var(--border);padding-top:14px}
+  .section-title{font-size:11px;font-weight:700;color:var(--text-3);margin-bottom:10px;text-transform:uppercase;letter-spacing:0.7px}
+
+  .empty{padding:56px 20px;text-align:center;color:var(--text-3);font-size:13px}
+
+  /* MODAL */
+  .modal-overlay{position:fixed;inset:0;background:rgba(10,16,32,0.5);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:60}
+  .modal-overlay.open{display:flex}
+  .modal{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow-lg);width:480px;padding:24px}
+  .modal-title{font-size:15px;font-weight:700;margin-bottom:6px;color:var(--text)}
+  .modal-sub{color:var(--text-3);font-size:13px;margin-bottom:14px;line-height:1.5}
+  textarea{width:100%;min-height:80px;padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font:inherit;resize:vertical}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+
+  /* NESTED TABLE */
+  .nested-table{margin-top:8px;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+  .nested-table table{font-size:12px}
+  .nested-table th{padding:6px 10px;font-size:10px}
+  .nested-table td{padding:7px 10px}
+
+  /* TOAST */
+  .toast{position:fixed;bottom:24px;right:24px;background:var(--text);color:#fff;padding:12px 18px;border-radius:var(--radius);box-shadow:var(--shadow-lg);font-size:13px;max-width:420px;z-index:200;animation:slideup .2s ease-out}
+  .toast.error{background:var(--rose)}
+  .toast.success{background:var(--green)}
+  @keyframes slideup{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+  /* CRON BOX */
+  .cron-tr-box{padding:10px 13px;background:var(--primary-50);border:1px solid var(--primary-100);border-radius:var(--radius-sm);font-size:12.5px;color:var(--primary);margin-top:7px}
+  .cron-tr-box.error{background:var(--rose-50);border-color:var(--rose-100);color:var(--rose)}
+  .cron-tr-box .next{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-3);margin-top:5px;line-height:1.7}
+
+  /* PAGINATION */
+  .pagination{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-top:1px solid var(--border);background:var(--surface-2);font-size:12px;color:var(--text-3)}
+  .pagination .pages{display:flex;gap:6px}
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <div class="page-icon">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+    </svg>
+  </div>
+  <div>
+    <h1>Offline Hisobot</h1>
+    <p class="subtitle">Backend bilan to'g'ridan-to'g'ri ulanish</p>
+  </div>
+</div>
+
+<div class="api-banner">
+  <label style="font-weight:600">API URL:</label>
+  <input id="apiBaseInput" type="text" placeholder="https://xbdev-api.apptest.uz" style="max-width:300px" />
+  <button class="btn primary sm" onclick="saveApiBase()">Saqlash</button>
+  <span style="color:var(--text-3)">·</span>
+  <label style="font-weight:600">JWT:</label>
+  <input id="jwtToken" type="password" placeholder="Bearer token (localStorage'da saqlanadi)" />
+  <button class="btn primary sm" onclick="saveToken()">Saqlash</button>
+  <button class="btn sm" onclick="clearToken()">Tozalash</button>
+</div>
+
+<div id="activeScheduleBanner" class="cron-tr-box" style="display:none;margin-bottom:16px">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+    <span>⚠ Hozir ochiq offline oyna(lar) bor — shu vaqt oralig'ida quyidagi hisoblar uchun tranzaksiyalar IABS'ga to'g'ridan-to'g'ri emas, navbatga (offline) yuboriladi. Tafsilot uchun ustiga hover qiling:</span>
+    <button class="btn sm" style="margin-left:auto;flex-shrink:0" onclick="loadActiveSchedules()">↻ Yangilash</button>
+  </div>
+  <div id="activeScheduleChips" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" data-tab="queue" onclick="switchTab('queue')">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    Navbat
+  </button>
+  <button class="tab" data-tab="balance" onclick="switchTab('balance')">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    Saldo
+  </button>
+  <button class="tab" data-tab="outbox" onclick="switchTab('outbox')">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+    Arxiv
+  </button>
+  <button class="tab" data-tab="testsaldo" onclick="switchTab('testsaldo')">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12h8M12 8v8"/></svg>
+    Test Saldo
+  </button>
+  <button class="tab" data-tab="job" onclick="switchTab('job')">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+    Job
+  </button>
+  <span class="tab-sep" style="margin-left:auto"></span>
+  <button class="tab" data-tab="patterns" onclick="switchTab('patterns')">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41 11 3.83 3.83 11 13.41 20.59a2 2 0 0 0 2.83 0l4.35-4.35a2 2 0 0 0 0-2.83Z"/><circle cx="8" cy="8" r="1.5"/></svg>
+    Pattern-lar
+  </button>
+  <button class="tab" data-tab="schedule" onclick="switchTab('schedule')">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    Sozlamalar
+  </button>
+</div>
+
+<!-- ============== TAB 1: PERMANENT OUTBOX ============== -->
+<div id="tab-outbox" class="tab-content">
+  <div class="toolbar">
+    <input id="outboxSearch" class="input" placeholder="Qidiruv: kod, sxema..." />
+    <select id="outboxStatus" class="select">
+      <option value="">Barcha holatlar</option>
+      <option value="2">Yetkazilgan</option>
+      <option value="3">PermanentFail</option>
+    </select>
+    <input id="outboxTableId" class="input" type="number" placeholder="TableId" style="max-width:120px" />
+    <input id="outboxScheduleId" class="input" type="number" placeholder="ScheduleId" style="max-width:120px" />
+    <button class="btn primary" onclick="loadOutboxList()">Yangilash</button>
+  </div>
+
+  <div class="card">
+    <table>
+      <thead><tr>
+        <th>ID</th><th>TableName</th><th>Schedule</th><th>FinalStatus</th><th>FinalIabsCode</th><th>Urinish</th><th>FinalSentAt</th><th>Yaratilgan</th>
+      </tr></thead>
+      <tbody id="outboxBody"><tr><td colspan="8" class="empty">Yuklash uchun «Yangilash» tugmasini bosing</td></tr></tbody>
+    </table>
+    <div class="pagination" id="outboxPager"></div>
+  </div>
+</div>
+
+<!-- ============== TAB 2: PRESENT (HOT QUEUE) ============== -->
+<div id="tab-queue" class="tab-content active">
+  <div class="toolbar">
+    <input id="presentSearch" class="input" placeholder="Qidiruv: kod..." />
+    <select id="presentStatus" class="select">
+      <option value="">Hammasi</option>
+      <option value="1">Pending</option>
+      <option value="3">PendingVerification</option>
+      <option value="4">PermanentFail</option>
+    </select>
+    <input id="presentTableId" class="input" type="number" placeholder="TableId" style="max-width:120px" />
+    <input id="presentAccount" class="input" placeholder="AccountCode" style="max-width:200px" />
+    <button class="btn primary" onclick="loadPresentList()">Yangilash</button>
+  </div>
+
+  <div class="card">
+    <table>
+      <thead><tr>
+        <th>ID</th><th>TableName</th><th>Schedule</th><th>Status</th><th>Urinish</th><th>NextAttemptAt</th><th>Hisoblar</th><th>Oxirgi xato</th><th>Yaratilgan</th>
+      </tr></thead>
+      <tbody id="presentBody"><tr><td colspan="9" class="empty">Yuklash uchun «Yangilash» tugmasini bosing</td></tr></tbody>
+    </table>
+    <div class="pagination" id="presentPager"></div>
+  </div>
+</div>
+
+<!-- ============== TAB 3: BALANCE ============== -->
+<div id="tab-balance" class="tab-content">
+  <div class="toolbar">
+    <input id="balanceSearch" class="input" placeholder="Qidiruv..." />
+    <input id="balanceAccount" class="input" placeholder="AccountCode" style="max-width:200px" />
+    <select id="balanceLifecycle" class="select">
+      <option value="">Barcha holatlar</option>
+      <option value="OPEN">Faol (FinalAt=null)</option>
+      <option value="CLOSED">Yopilgan</option>
+    </select>
+    <input id="balanceFromDate" class="input" type="date" style="max-width:160px" />
+    <input id="balanceToDate" class="input" type="date" style="max-width:160px" />
+    <button class="btn primary" onclick="loadBalanceList()">Yangilash</button>
+  </div>
+
+  <div class="card">
+    <table>
+      <thead><tr>
+        <th>WindowCode</th><th>Hisob</th><th>Valyuta</th><th>Schedule</th><th>SaldoAtOpen</th><th>SaldoAtClose</th><th>FinalSaldo</th><th>Drift</th><th>OpenedAt</th>
+      </tr></thead>
+      <tbody id="balanceBody"><tr><td colspan="9" class="empty">Yuklash uchun «Yangilash» tugmasini bosing</td></tr></tbody>
+    </table>
+    <div class="pagination" id="balancePager"></div>
+  </div>
+</div>
+
+<!-- ============== TAB: ACCOUNT PATTERNS (Admin CRUD) ============== -->
+<div id="tab-patterns" class="tab-content">
+  <div class="toolbar">
+    <input id="patternSearch" class="input" placeholder="Qidiruv: nomi, pattern, tavsif..." />
+    <button class="btn primary" onclick="loadPatternList()">Yangilash</button>
+    <button class="btn primary" onclick="openPatternEditor()">+ Yangi pattern</button>
+  </div>
+
+  <div class="card">
+    <table>
+      <thead><tr>
+        <th>Nomi</th><th>Pattern</th><th>Tavsif</th><th>Ishlatilgan (schedule soni)</th><th>Holat</th><th>Yaratilgan</th><th></th>
+      </tr></thead>
+      <tbody id="patternBody"><tr><td colspan="7" class="empty">Yuklash uchun «Yangilash» tugmasini bosing</td></tr></tbody>
+    </table>
+    <div class="pagination" id="patternPager"></div>
+  </div>
+</div>
+
+<!-- ============== TAB 4: SCHEDULE (Admin CRUD) ============== -->
+<div id="tab-schedule" class="tab-content">
+  <div class="toolbar">
+    <input id="scheduleSearch" class="input" placeholder="Qidiruv: kod, tavsif, pattern..." />
+    <button class="btn primary" onclick="loadScheduleList()">Yangilash</button>
+    <button class="btn primary" onclick="openScheduleEditor()">+ Yangi qoida</button>
+  </div>
+
+  <div class="card">
+    <table>
+      <thead><tr>
+        <th>Kod</th><th>Tavsif</th><th>Cron</th><th>Davomiyligi</th><th>Pattern(lar)</th><th>Holat</th><th>Yaratilgan</th><th></th>
+      </tr></thead>
+      <tbody id="scheduleBody"><tr><td colspan="8" class="empty">Yuklash uchun «Yangilash» tugmasini bosing</td></tr></tbody>
+    </table>
+    <div class="pagination" id="schedulePager"></div>
+  </div>
+</div>
+
+<!-- ============== TAB 5: TEST SALDO ============== -->
+<div id="tab-testsaldo" class="tab-content">
+  <div class="toolbar">
+    <button class="btn primary" onclick="openAddSaldoModal()">+ Yangi hisob qo'shish</button>
+    <input id="tsAccountCode" class="input" placeholder="Hisob raqam (qisman kiritsa ham bo'ladi)..." style="max-width:320px;margin-left:auto" />
+    <button class="btn primary" onclick="loadTestSaldo()">Qidirish</button>
+  </div>
+  <div class="card">
+    <table>
+      <thead><tr>
+        <th>Id</th><th>Hisob raqam</th><th>Saldo</th><th>SyncAt</th><th>Amal</th>
+      </tr></thead>
+      <tbody id="testSaldoBody"><tr><td colspan="5" class="empty">Hisob raqam kiriting va «Qidirish» tugmasini bosing</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ============== TAB: JOB CONTROL + ATTEMPT HISTORY ============== -->
+<div id="tab-job" class="tab-content">
+  <div class="toolbar">
+    <span class="kpi-label">AbsOutboxHandler holati:</span>
+    <span id="jobStatusBadge">—</span>
+    <button class="btn primary" onclick="loadJobStatus()">Yangilash</button>
+    <button class="btn" id="jobEnableBtn" onclick="enableJob()" style="display:none">▶ Yoqish</button>
+    <button class="btn danger" id="jobDisableBtn" onclick="disableJob()" style="display:none">⏸ O'chirish</button>
+  </div>
+
+  <div class="section-divider"><div class="section-title">Urinish tarixi (Attempt History)</div></div>
+
+  <div class="toolbar">
+    <input id="histPresentId" class="input" type="number" placeholder="PresentId" style="max-width:140px" />
+    <input id="histOutboxId" class="input" placeholder="AbsOutboxId (uuid)" style="max-width:260px" />
+    <select id="histActionType" class="select">
+      <option value="">Barcha amallar</option>
+      <option value="SentToIabs">SentToIabs</option>
+      <option value="Dismiss">Dismiss</option>
+      <option value="CheckVerification">CheckVerification</option>
+    </select>
+    <select id="histIsSuccess" class="select">
+      <option value="">Hammasi</option>
+      <option value="true">Muvaffaqiyatli</option>
+      <option value="false">Xato</option>
+    </select>
+    <input id="histPerformedBy" class="input" placeholder="Kim bajardi" style="max-width:200px" />
+    <button class="btn primary" onclick="loadAttemptHistory()">Qidirish</button>
+  </div>
+
+  <div class="card">
+    <table>
+      <thead><tr>
+        <th>Id</th><th>AbsOutboxId</th><th>PresentId</th><th>Amal</th><th>Natija</th><th>RespCode</th><th>Xabar</th><th>Kim</th><th>Qachon</th>
+      </tr></thead>
+      <tbody id="histBody"><tr><td colspan="9" class="empty">Yuklash uchun «Qidirish» tugmasini bosing</td></tr></tbody>
+    </table>
+    <div class="pagination" id="histPager"></div>
+  </div>
+</div>
+
+<!-- ============== SLIDEOVER (universal) ============== -->
+<div class="slideover-overlay" id="overlay" onclick="closeSlideover()"></div>
+<div class="slideover" id="slideover">
+  <div class="slideover-head">
+    <div>
+      <div class="slideover-title" id="soTitle">Yozuv tafsiloti</div>
+      <div class="slideover-sub mono" id="soSub">id: ...</div>
+    </div>
+    <button class="slideover-close" onclick="closeSlideover()">×</button>
+  </div>
+  <div class="slideover-body" id="soBody"></div>
+  <div class="slideover-actions" id="soActions"></div>
+</div>
+
+<!-- ============== DISMISS MODAL ============== -->
+<div class="modal-overlay" id="dismissModal">
+  <div class="modal">
+    <div class="modal-title">Yozuvni dismiss qilish</div>
+    <div class="modal-sub">Present qator va balance_table qatorlari hard delete bo'ladi. AbsOutbox.FinalError'da audit saqlanadi.</div>
+    <div class="field-label">Sabab (audit uchun majburiy):</div>
+    <textarea id="dismissNote" placeholder="Masalan: tx IABS'ga boshqa kanal orqali yetkazildi"></textarea>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeDismissModal()">Bekor qilish</button>
+      <button class="btn danger" onclick="confirmDismiss()">Dismiss qilish</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============== ADD SALDO MODAL ============== -->
+<div class="modal-overlay" id="addSaldoModal" onclick="if(event.target===this)closeAddSaldoModal()">
+  <div class="modal">
+    <div class="modal-title">Yangi hisob raqam saldosi</div>
+    <div class="modal-sub">Mavjud bo'lmagan hisob uchun <code>acc_fakesettlementaccountsaldo</code> jadvaliga yozuv yaratiladi. Hisob raqam <code>info_settlementaccount</code> da mavjud bo'lishi shart.</div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div>
+        <div class="field-label" style="margin-bottom:4px">Hisob raqam (to'liq kod)</div>
+        <input id="addSaldoCode" class="input" style="width:100%" placeholder="20206000200000000001" />
+      </div>
+      <div>
+        <div class="field-label" style="margin-bottom:4px">Boshlang'ich saldo (so'm)</div>
+        <input id="addSaldoAmount" class="input" type="number" step="0.01" style="width:100%" placeholder="0.00" value="0" />
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeAddSaldoModal()">Bekor qilish</button>
+      <button class="btn primary" onclick="confirmAddSaldo()">Qo'shish</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============== PATTERN PICKER MODAL ============== -->
+<div class="modal-overlay" id="patternPickerModal" onclick="if(event.target===this)closePatternPickerModal()">
+  <div class="modal" style="width:560px">
+    <div class="modal-title">Pattern tanlash</div>
+    <div class="modal-sub">Mavjud pattern'lardan bir nechtasini belgilang.</div>
+    <input id="ppSearch" class="input" placeholder="Qidiruv: nomi, pattern..." style="margin-bottom:10px;width:100%" oninput="loadPatternPickerList()" />
+    <div id="ppList" style="max-height:320px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:8px"></div>
+    <div class="modal-actions">
+      <button class="btn primary" onclick="closePatternPickerModal()">Tayyor</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================ API CLIENT ============================
+const DEFAULT_API_BASE = 'https://xbdev-api.apptest.uz';
+
+function getApiBase() {
+  return localStorage.getItem('xb_api_base') || DEFAULT_API_BASE;
+}
+function saveApiBase() {
+  const v = document.getElementById('apiBaseInput').value.trim();
+  if (!v) { toast('URL bo\'sh', 'error'); return; }
+  localStorage.setItem('xb_api_base', v);
+  toast('API URL saqlandi', 'success');
+}
+
+const State = {
+  outbox: { page: 1, pageSize: 25 },
+  present: { page: 1, pageSize: 25 },
+  balance: { page: 1, pageSize: 25 },
+  schedule: { page: 1, pageSize: 25 },
+  pattern: { page: 1, pageSize: 25 },
+  history: { page: 1, pageSize: 25 },
+  currentDismissId: null,
+  currentSendId: null,
+  scheduleEditor: { id: null, selectedPatterns: [], cronDebounce: null },
+  patternEditor: { id: null, values: [] }
+};
+
+function getToken() { return localStorage.getItem('xb_jwt') || ''; }
+
+// localStorage dan yuklash (sahifa ochilganda)
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('apiBaseInput').value = getApiBase();
+  document.getElementById('jwtToken').value     = getToken();
+  loadActiveSchedules();
+});
+
+function saveToken() {
+  const v = document.getElementById('jwtToken').value.trim();
+  if (!v) { toast('Token bo\'sh', 'error'); return; }
+  localStorage.setItem('xb_jwt', v);
+  toast('Token saqlandi', 'success');
+}
+function clearToken() {
+  localStorage.removeItem('xb_jwt');
+  document.getElementById('jwtToken').value = '';
+  toast('Token tozalandi', 'success');
+}
+
+async function api(method, path, body) {
+  const opts = {
+    method,
+    headers: { 'Content-Type': 'application/json' }
+  };
+  const token = getToken();
+  if (token) opts.headers['Authorization'] = `Bearer ${token}`;
+  if (body !== undefined && body !== null) opts.body = JSON.stringify(body);
+
+  let resp;
+  try {
+    resp = await fetch(getApiBase() + path, opts);
+  } catch (e) {
+    throw new Error('Tarmoq xatosi: ' + e.message + ' (CORS bo\'lishi mumkin)');
+  }
+  const text = await resp.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+
+  if (!resp.ok) {
+    let msg = `HTTP ${resp.status}`;
+    if (data && data.errors) {
+      const errs = Object.entries(data.errors)
+        .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`)
+        .join(' | ');
+      msg += ' — ' + errs;
+    } else if (data && data.title) {
+      msg += ' — ' + data.title;
+    } else if (typeof data === 'string' && data) {
+      msg += ' — ' + data;
+    }
+    throw new Error(msg);
+  }
+  return data;
+}
+
+// ============================ UTILS ============================
+function toast(msg, kind = 'info') {
+  const t = document.createElement('div');
+  t.className = 'toast ' + (kind === 'error' ? 'error' : kind === 'success' ? 'success' : '');
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
+
+const pad = n => String(n).padStart(2, '0');
+
+// "13.06.2026 17:10:00" (DateTimeConverter) yoki ISO — ikkalasini ham parse qiladi
+function parseApiDate(s) {
+  if (!s) return null;
+  let d = new Date(s);
+  if (!isNaN(d.getTime())) return d;
+  const m = s.match(/^(\d{2})\.(\d{2})\.(\d{4})\s+(\d{2}):(\d{2})(?::(\d{2}))?/);
+  if (m) return new Date(+m[3], +m[2]-1, +m[1], +m[4], +m[5], +(m[6]||0));
+  return null;
+}
+
+function fmtDate(s) {
+  if (!s) return '—';
+  const d = parseApiDate(s);
+  if (!d) return String(s);
+  return `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function fmtTime(s) {
+  const d = parseApiDate(s);
+  if (!d) return '?';
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function fmtAmount(n) {
+  if (n === null || n === undefined) return '—';
+  return Number(n).toLocaleString('ru-RU', { maximumFractionDigits: 2 });
+}
+
+function truncate(s, n) {
+  if (!s) return '';
+  return s.length > n ? s.slice(0, n) + '…' : s;
+}
+
+function finalStatusBadge(v) {
+  if (v == null) return '<span class="badge amber">Kutmoqda</span>';
+  if (v === 2)  return '<span class="badge green">Yetkazilgan</span>';
+  if (v === 3)  return '<span class="badge rose">PermanentFail</span>';
+  return `<span class="badge slate">?${v}</span>`;
+}
+function presentStatusBadge(v) {
+  if (v === 1) return '<span class="badge amber">Pending</span>';
+  if (v === 3) return '<span class="badge" style="background:#fef3c7;color:#92400e">PendingVerification</span>';
+  if (v === 4) return '<span class="badge rose">PermanentFail</span>';
+  return `<span class="badge slate">?${v}</span>`;
+}
+function stateBadge(stateId, stateName) {
+  // StateIdConst.ACTIVE = 1
+  if (stateId === 1) return `<span class="badge green">${stateName || 'Faol'}</span>`;
+  return `<span class="badge slate">${stateName || 'Faolsiz'}</span>`;
+}
+function driftBadge(d) {
+  if (d === null || d === undefined) return '<span class="badge slate">—</span>';
+  const a = Math.abs(Number(d));
+  const sign = Number(d) > 0 ? '+' : (Number(d) < 0 ? '−' : '');
+  const txt = sign + fmtAmount(a);
+  if (a < 0.01) return `<span class="badge green">${txt}</span>`;
+  if (a < 100)  return `<span class="badge green">${txt}</span>`;
+  if (a < 10_000_000) return `<span class="badge amber">${txt}</span>`;
+  return `<span class="badge rose">${txt}</span>`;
+}
+
+// ============================ TEST SALDO ============================
+async function loadTestSaldo() {
+  const code = document.getElementById('tsAccountCode').value.trim();
+  const tbody = document.getElementById('testSaldoBody');
+  tbody.innerHTML = '<tr><td colspan="5" class="empty">Yuklanmoqda...</td></tr>';
+  try {
+    const rows = await api('GET', `/fakesettlementaccountsaldo/getlist?accountCode=${encodeURIComponent(code)}`);
+    if (!rows || rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" class="empty">Hisob raqam topilmadi</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows.map((r, i) => `
+      <tr>
+        <td class="mono">${r.id || '—'}</td>
+        <td class="mono">${r.accountCode}</td>
+        <td><input type="number" id="ts-saldo-${i}" value="${r.saldo}" step="0.01" style="width:160px;padding:4px 8px;border:1px solid var(--border);border-radius:var(--radius-xs);font-family:inherit;font-size:13px" /></td>
+        <td>${fmtDate(r.syncAt)}</td>
+        <td><button class="btn primary" style="padding:4px 12px;font-size:12px" onclick="saveTestSaldo(${i}, '${r.accountCode.replace(/'/g, "\\'")}')">Saqlash</button></td>
+      </tr>`).join('');
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="5" class="empty" style="color:var(--rose)">${e.message}</td></tr>`;
+  }
+}
+
+async function saveTestSaldo(i, accountCode) {
+  const input = document.getElementById('ts-saldo-' + i);
+  const saldo = parseFloat(input.value);
+  if (isNaN(saldo)) { toast('Noto\'g\'ri qiymat', 'error'); return; }
+  try {
+    await api('POST', '/fakesettlementaccountsaldo/setsaldo', { accountCode, saldo });
+    toast('Saldo saqlandi', 'success');
+    input.style.borderColor = 'var(--green)';
+    setTimeout(() => input.style.borderColor = '', 2000);
+  } catch (e) {
+    toast('Xatolik: ' + e.message, 'error');
+  }
+}
+
+function openAddSaldoModal() {
+  document.getElementById('addSaldoCode').value = '';
+  document.getElementById('addSaldoAmount').value = '0';
+  document.getElementById('addSaldoModal').classList.add('open');
+  setTimeout(() => document.getElementById('addSaldoCode').focus(), 50);
+}
+
+function closeAddSaldoModal() {
+  document.getElementById('addSaldoModal').classList.remove('open');
+}
+
+async function confirmAddSaldo() {
+  const accountCode = document.getElementById('addSaldoCode').value.trim();
+  const saldo = parseFloat(document.getElementById('addSaldoAmount').value);
+  if (!accountCode) { toast('Hisob raqam kiriting', 'error'); return; }
+  if (isNaN(saldo))  { toast('Noto\'g\'ri saldo', 'error'); return; }
+  try {
+    await api('POST', '/fakesettlementaccountsaldo/setsaldo', { accountCode, saldo });
+    toast(`${accountCode} uchun saldo qo'shildi`, 'success');
+    closeAddSaldoModal();
+    document.getElementById('tsAccountCode').value = accountCode;
+    await loadTestSaldo();
+  } catch (e) {
+    toast('Xatolik: ' + e.message, 'error');
+  }
+}
+
+// ============================ ACTIVE SCHEDULE BANNER ============================
+async function loadActiveSchedules() {
+  try {
+    const list = await api('GET', '/AbsOfflineSchedule/GetActiveNow');
+    const banner = document.getElementById('activeScheduleBanner');
+    if (!list || list.length === 0) { banner.style.display = 'none'; return; }
+    banner.style.display = '';
+    document.getElementById('activeScheduleChips').innerHTML = list.map(s => {
+      const patterns = (s.patternNames && s.patternNames.length) ? s.patternNames.join(', ') : 'Pattern topilmadi';
+      const tooltip = [
+        `Pattern-lar: ${patterns}`,
+        s.description ? `Izoh: ${s.description}` : null
+      ].filter(Boolean).join('\n');
+      return `<span class="pill-chip" style="cursor:help;padding:5px 10px" title="${tooltip.replace(/"/g, '&quot;')}">`
+        + `<b>${s.code}</b> ${fmtTime(s.windowStart)}–${fmtTime(s.windowEnd)}</span>`;
+    }).join('');
+  } catch (e) { /* banner jim turadi, bosh sahifa funksionalligini buzmasin */ }
+}
+
+// ============================ JOB CONTROL ============================
+function jobStatusBadgeHtml(isEnabled) {
+  return isEnabled ? '<span class="badge green">Yoqilgan</span>' : '<span class="badge rose">O\'chirilgan</span>';
+}
+
+async function loadJobStatus() {
+  try {
+    const isEnabled = await api('GET', '/AbsOutboxJob/GetStatus');
+    document.getElementById('jobStatusBadge').innerHTML = jobStatusBadgeHtml(isEnabled);
+    document.getElementById('jobEnableBtn').style.display = isEnabled ? 'none' : '';
+    document.getElementById('jobDisableBtn').style.display = isEnabled ? '' : 'none';
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function enableJob() {
+  if (!confirm('AbsOutboxHandler job\'ini yoqishni xohlaysizmi?')) return;
+  try { await api('POST', '/AbsOutboxJob/Enable'); toast('Job yoqildi', 'success'); loadJobStatus(); }
+  catch (e) { toast(e.message, 'error'); }
+}
+
+async function disableJob() {
+  if (!confirm('AbsOutboxHandler job\'ini o\'chirishni xohlaysizmi?')) return;
+  try { await api('POST', '/AbsOutboxJob/Disable'); toast('Job o\'chirildi', 'success'); loadJobStatus(); }
+  catch (e) { toast(e.message, 'error'); }
+}
+
+function actionTypeBadge(t) {
+  if (t === 'SentToIabs') return '<span class="badge primary">SentToIabs</span>';
+  if (t === 'Dismiss') return '<span class="badge slate">Dismiss</span>';
+  if (t === 'CheckVerification') return '<span class="badge amber">CheckVerification</span>';
+  return `<span class="badge slate">${t || '—'}</span>`;
+}
+function successBadge(v) { return v ? '<span class="badge green">OK</span>' : '<span class="badge rose">Xato</span>'; }
+
+async function loadAttemptHistory() {
+  const filter = {
+    pageNum: State.history.page,
+    pageSize: State.history.pageSize,
+    presentId: document.getElementById('histPresentId').value ? Number(document.getElementById('histPresentId').value) : null,
+    absOutboxId: document.getElementById('histOutboxId').value.trim() || null,
+    actionType: document.getElementById('histActionType').value || null,
+    isSuccess: document.getElementById('histIsSuccess').value === '' ? null : (document.getElementById('histIsSuccess').value === 'true'),
+    performedByUserName: document.getElementById('histPerformedBy').value.trim() || null,
+  };
+  try { renderAttemptHistory(await api('POST', '/AbsOutboxJob/GetAttemptHistoryList', filter)); }
+  catch (e) { toast(e.message, 'error'); }
+}
+function changeHistoryPage(p) { State.history.page = p; loadAttemptHistory(); }
+
+function renderAttemptHistory(res) {
+  const rows = res?.rows || res?.result || [];
+  const total = res?.totalRows ?? res?.totalCount ?? rows.length;
+  const tbody = document.getElementById('histBody');
+  tbody.innerHTML = rows.length === 0
+    ? '<tr><td colspan="9" class="empty">Yozuv topilmadi</td></tr>'
+    : rows.map(r => `
+      <tr>
+        <td class="mono">${r.id}</td>
+        <td class="mono">${(r.absOutboxId||'').slice(0,12)}</td>
+        <td class="mono">${r.presentId ?? '<span style="color:var(--text-3)">o\'chirilgan</span>'}</td>
+        <td>${actionTypeBadge(r.actionType)}</td>
+        <td>${successBadge(r.isSuccess)}</td>
+        <td class="mono">${r.responseCode ?? '—'}</td>
+        <td style="font-size:12px">${(r.message||'').slice(0,60)}</td>
+        <td>${r.performedByUserName ?? '—'}</td>
+        <td>${fmtDate(r.performedAt)}</td>
+      </tr>`).join('');
+  buildPager(total, State.history, 'histPager', 'changeHistoryPage');
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelector(`.tab[data-tab="${name}"]`).classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+function buildPager(total, state, pagerId, onChange) {
+  const pages = Math.max(1, Math.ceil(total / state.pageSize));
+  const cur = Math.min(state.page, pages);
+  const el = document.getElementById(pagerId);
+  el.innerHTML = `
+    <div>Jami: <strong>${total ?? 0}</strong></div>
+    <div class="pages">
+      <button class="btn sm" ${cur <= 1 ? 'disabled' : ''} onclick="${onChange}(${cur-1})">‹ Oldingi</button>
+      <span style="padding:6px 10px">${cur} / ${pages}</span>
+      <button class="btn sm" ${cur >= pages ? 'disabled' : ''} onclick="${onChange}(${cur+1})">Keyingi ›</button>
+    </div>
+  `;
+}
+
+// ============================ TAB 1: OUTBOX ============================
+async function loadOutboxList() {
+  const filter = {
+    pageNum: State.outbox.page,
+    pageSize: State.outbox.pageSize,
+    search: document.getElementById('outboxSearch').value.trim() || null,
+    finalStatus: document.getElementById('outboxStatus').value ? Number(document.getElementById('outboxStatus').value) : null,
+    tableId: document.getElementById('outboxTableId').value ? Number(document.getElementById('outboxTableId').value) : null,
+    scheduleId: document.getElementById('outboxScheduleId').value ? Number(document.getElementById('outboxScheduleId').value) : null,
+  };
+  try {
+    const res = await api('POST', '/AbsOfflineReport/GetOutboxList', filter);
+    renderOutboxList(res);
+  } catch (e) { toast(e.message, 'error'); }
+}
+function changeOutboxPage(p) { State.outbox.page = p; loadOutboxList(); }
+
+function renderOutboxList(res) {
+  const rows = res?.rows || res?.result || [];
+  const total = res?.totalRows ?? res?.totalCount ?? rows.length;
+  const tbody = document.getElementById('outboxBody');
+  if (rows.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" class="empty">Yozuv topilmadi</td></tr>';
+  } else {
+    tbody.innerHTML = rows.map(r => `
+      <tr class="clickable" onclick="openOutboxDetail('${r.id}')">
+        <td class="mono">${truncate(r.id, 12)}</td>
+        <td>${r.tableName ?? r.tableId}</td>
+        <td>${r.scheduleCode ?? r.scheduleId ?? ''}</td>
+        <td>${finalStatusBadge(r.finalStatus)}</td>
+        <td class="mono">${r.finalIabsCode ?? '—'}</td>
+        <td>${r.totalAttempts ?? 0}</td>
+        <td>${fmtDate(r.finalSentAt)}</td>
+        <td>${fmtDate(r.dateOfCreated)}</td>
+      </tr>
+    `).join('');
+  }
+  buildPager(total, State.outbox, 'outboxPager', 'changeOutboxPage');
+}
+
+async function openOutboxDetail(id) {
+  try {
+    const dto = await api('GET', '/AbsOfflineReport/GetOutbox/' + encodeURIComponent(id));
+    document.getElementById('soTitle').textContent = 'AbsOutbox · ' + (dto.tableName || dto.tableId);
+    document.getElementById('soSub').textContent = 'id: ' + dto.id;
+    document.getElementById('soBody').innerHTML = `
+      <div class="field"><div class="field-label">IabsTransactionRequestId</div><div class="field-value mono">${dto.iabsTransactionRequestId}</div></div>
+      <div class="field"><div class="field-label">TableId · TableName</div><div class="field-value">${dto.tableId} · ${dto.tableName ?? ''}</div></div>
+      <div class="field"><div class="field-label">Schedule</div><div class="field-value">${dto.scheduleCode ?? ''} (id=${dto.scheduleId})</div></div>
+      <div class="field"><div class="field-label">FinalStatus · FinalSentAt</div><div class="field-value">${finalStatusBadge(dto.finalStatus)} · ${fmtDate(dto.finalSentAt)}</div></div>
+      <div class="field"><div class="field-label">FinalIabsCode</div><div class="field-value">${dto.finalIabsCode ?? '—'}</div></div>
+      <div class="field"><div class="field-label">FinalError</div><div class="field-value" style="color:var(--rose)">${dto.finalError ?? '—'}</div></div>
+      <div class="field"><div class="field-label">TotalAttempts</div><div class="field-value">${dto.totalAttempts ?? 0}</div></div>
+      <div class="field"><div class="field-label">DateOfCreated</div><div class="field-value">${fmtDate(dto.dateOfCreated)}</div></div>
+      <div class="section-divider"><div class="section-title">Payload (jsonb)</div>
+        <div class="payload">${formatPayload(dto.payload)}</div>
+      </div>
+    `;
+    document.getElementById('soActions').innerHTML = '<button class="btn" onclick="closeSlideover()">Yopish</button>';
+    showSlideover();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+function formatPayload(p) {
+  if (!p) return '—';
+  try {
+    const obj = typeof p === 'string' ? JSON.parse(p) : p;
+    return JSON.stringify(obj, null, 2);
+  } catch { return String(p); }
+}
+
+// ============================ TAB 2: PRESENT ============================
+async function loadPresentList() {
+  const filter = {
+    pageNum: State.present.page,
+    pageSize: State.present.pageSize,
+    search: document.getElementById('presentSearch').value.trim() || null,
+    status: document.getElementById('presentStatus').value ? Number(document.getElementById('presentStatus').value) : null,
+    tableId: document.getElementById('presentTableId').value ? Number(document.getElementById('presentTableId').value) : null,
+    accountCode: document.getElementById('presentAccount').value.trim() || null,
+  };
+  try {
+    const res = await api('POST', '/AbsOfflineReport/GetPresentList', filter);
+    renderPresentList(res);
+  } catch (e) { toast(e.message, 'error'); }
+}
+function changePresentPage(p) { State.present.page = p; loadPresentList(); }
+
+function renderPresentList(res) {
+  const rows = res?.rows || res?.result || [];
+  const total = res?.totalRows ?? res?.totalCount ?? rows.length;
+  const tbody = document.getElementById('presentBody');
+  if (rows.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="9" class="empty">Yozuv topilmadi</td></tr>';
+  } else {
+    tbody.innerHTML = rows.map(r => `
+      <tr class="clickable" onclick="openPresentDetail(${r.id})">
+        <td class="mono">${r.id}</td>
+        <td>${r.tableName ?? r.tableId}</td>
+        <td>${r.scheduleCode ?? r.scheduleId ?? ''}</td>
+        <td>${presentStatusBadge(r.status)}</td>
+        <td>${r.attemptCount ?? 0}</td>
+        <td>${fmtDate(r.nextAttemptAt)}</td>
+        <td class="mono">${truncate(r.accountCodes || '', 30)}</td>
+        <td style="color:var(--rose);font-size:12px">${truncate(r.lastErrorShort || '', 50)}</td>
+        <td>${fmtDate(r.dateOfCreated)}</td>
+      </tr>
+    `).join('');
+  }
+  buildPager(total, State.present, 'presentPager', 'changePresentPage');
+}
+
+async function openPresentDetail(id) {
+  try {
+    const dto = await api('GET', '/AbsOfflineReport/GetPresent/' + id);
+    document.getElementById('soTitle').textContent = 'PresentAbsOutbox · ' + (dto.tableName || dto.tableId);
+    document.getElementById('soSub').textContent = 'id: ' + dto.id;
+
+    const accounts = Array.isArray(dto.accountCodes)
+      ? dto.accountCodes.join('<br>')
+      : (dto.accountCodes || '—');
+
+    document.getElementById('soBody').innerHTML = `
+      <div class="field"><div class="field-label">OutboxId</div><div class="field-value mono">${dto.outboxId}</div></div>
+      <div class="field"><div class="field-label">IabsTransactionRequestId</div><div class="field-value mono">${dto.iabsTransactionRequestId}</div></div>
+      <div class="field"><div class="field-label">TableId · ScheduleCode</div><div class="field-value">${dto.tableId} · ${dto.scheduleCode ?? ''}</div></div>
+      <div class="field"><div class="field-label">Tegishli hisoblar</div><div class="field-value mono">${accounts}</div></div>
+      <div class="field"><div class="field-label">Status</div><div class="field-value">${presentStatusBadge(dto.status)}</div></div>
+      <div class="field"><div class="field-label">AttemptCount · NextAttemptAt</div><div class="field-value">${dto.attemptCount ?? 0} · ${fmtDate(dto.nextAttemptAt)}</div></div>
+      <div class="field"><div class="field-label">LastIabsCode · LastAttemptAt</div><div class="field-value">${dto.lastIabsCode ?? '—'} · ${fmtDate(dto.lastAttemptAt)}</div></div>
+      <div class="field"><div class="field-label">LastError</div><div class="field-value" style="color:var(--rose);white-space:pre-wrap">${dto.lastError ?? '—'}</div></div>
+      <div class="field"><div class="field-label">CanSendAbs · CanDismiss · CanCheck</div>
+        <div class="field-value">
+          ${dto.canSendAbs ? '<span class="badge green">SendAbs ✓</span>' : '<span class="badge slate">SendAbs ✗</span>'}
+          ${dto.canDismiss ? '<span class="badge green">Dismiss ✓</span>' : '<span class="badge slate">Dismiss ✗</span>'}
+          ${dto.canCheck ? '<span class="badge primary">Check ✓</span>' : '<span class="badge slate">Check ✗</span>'}
+        </div>
+      </div>
+      <div class="section-divider"><div class="section-title">Payload (jsonb)</div>
+        <div class="payload">${formatPayload(dto.payload)}</div>
+      </div>
+    `;
+
+    const actions = ['<button class="btn" onclick="closeSlideover()">Yopish</button>'];
+    if (dto.canSendAbs) actions.unshift(`<button class="btn primary" onclick="confirmSendToAbs(${dto.id})">📤 ABS'ga yuborish</button>`);
+    if (dto.canDismiss) actions.unshift(`<button class="btn danger" onclick="openDismissModal(${dto.id})">🗑 Dismiss</button>`);
+    if (dto.canCheck) actions.unshift(`<button class="btn" onclick="confirmCheckFromAbs(${dto.id})" title="ABS dan haqiqiy statusni tekshirish"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> ABS dan tekshirish</button>`);
+    document.getElementById('soActions').innerHTML = actions.join('');
+    showSlideover();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+function openDismissModal(id) {
+  State.currentDismissId = id;
+  document.getElementById('dismissModal').classList.add('open');
+}
+function closeDismissModal() {
+  State.currentDismissId = null;
+  document.getElementById('dismissModal').classList.remove('open');
+  document.getElementById('dismissNote').value = '';
+}
+async function confirmDismiss() {
+  const note = document.getElementById('dismissNote').value.trim();
+  if (!note) { toast('Sabab kiritish majburiy', 'error'); return; }
+  const id = State.currentDismissId;
+  if (!id) return;
+  try {
+    await api('POST', '/AbsOfflineReport/DismissPresent/' + id, { note });
+    toast('Yozuv dismiss qilindi', 'success');
+    closeDismissModal();
+    closeSlideover();
+    loadPresentList();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function confirmSendToAbs(id) {
+  if (!confirm('Bu yozuvni hozir IABS\'ga qaytadan yuborishni xohlaysizmi?')) return;
+  try {
+    await api('POST', '/AbsOfflineReport/SendPresentToAbs/' + id);
+    toast('SendToAbs chaqirildi (natija handler oqimida)', 'success');
+    closeSlideover();
+    loadPresentList();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function confirmCheckFromAbs(id) {
+  try {
+    await api('POST', '/AbsOfflineReport/CheckPresentStatusFromAbs/' + id);
+    toast('CheckPresentStatusFromAbs chaqirildi', 'success');
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+// ============================ TAB 3: BALANCE ============================
+async function loadBalanceList() {
+  const filter = {
+    pageNum: State.balance.page,
+    pageSize: State.balance.pageSize,
+    search: document.getElementById('balanceSearch').value.trim() || null,
+    accountCode: document.getElementById('balanceAccount').value.trim() || null,
+    lifecycleStatus: document.getElementById('balanceLifecycle').value || null,
+    fromDate: document.getElementById('balanceFromDate').value || null,
+    toDate: document.getElementById('balanceToDate').value || null,
+  };
+  try {
+    const res = await api('POST', '/AbsOfflineReport/GetBalanceList', filter);
+    renderBalanceList(res);
+  } catch (e) { toast(e.message, 'error'); }
+}
+function changeBalancePage(p) { State.balance.page = p; loadBalanceList(); }
+
+function renderBalanceList(res) {
+  const rows = res?.rows || res?.result || [];
+  const total = res?.totalRows ?? res?.totalCount ?? rows.length;
+  const tbody = document.getElementById('balanceBody');
+  if (rows.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="9" class="empty">Yozuv topilmadi</td></tr>';
+  } else {
+    tbody.innerHTML = rows.map(r => `
+      <tr class="clickable" onclick="openBalanceDetail('${r.id}')">
+        <td class="mono">${truncate(r.windowCode || '', 28)}</td>
+        <td class="mono">${truncate(r.accountCode || '', 22)}</td>
+        <td>${r.currencyCode ?? '—'}</td>
+        <td>${r.scheduleCode ?? r.scheduleId}</td>
+        <td>${fmtAmount(r.saldoAtOpen)}</td>
+        <td>${fmtAmount(r.saldoAtClose)}</td>
+        <td>${fmtAmount(r.finalSaldo)}</td>
+        <td>${driftBadge(r.driftAmount)}</td>
+        <td>${fmtDate(r.openedAt)}</td>
+      </tr>
+    `).join('');
+  }
+  buildPager(total, State.balance, 'balancePager', 'changeBalancePage');
+}
+
+async function openBalanceDetail(id) {
+  try {
+    const dto = await api('GET', '/AbsOfflineReport/GetBalance/' + encodeURIComponent(id));
+    document.getElementById('soTitle').textContent = 'Balance snapshot';
+    document.getElementById('soSub').textContent = `${dto.windowCode || ''} · ${dto.accountCode || ''}`;
+
+    const tables = dto.tables || [];
+    const signedSum = tables.reduce((s, t) => s + (t.isDebit ? -Number(t.amount) : Number(t.amount)), 0);
+
+    document.getElementById('soBody').innerHTML = `
+      <div class="field"><div class="field-label">WindowCode</div><div class="field-value mono">${dto.windowCode || '—'}</div></div>
+      <div class="field"><div class="field-label">Hisob · Filial</div><div class="field-value mono">${dto.accountCode} · ${dto.codeFilial}</div></div>
+      <div class="field"><div class="field-label">CurrencyCode</div><div class="field-value">${dto.currencyCode || '—'}</div></div>
+      <div class="field"><div class="field-label">Schedule</div><div class="field-value">${dto.scheduleCode || ''} (id=${dto.scheduleId})</div></div>
+
+      <div class="section-divider"><div class="section-title">Lifecycle</div>
+        <div class="field"><div class="field-label">SaldoAtOpen · OpenedAt</div><div class="field-value">${fmtAmount(dto.saldoAtOpen)} · ${fmtDate(dto.openedAt)}</div></div>
+        ${dto.openCaptureError ? `<div class="field"><div class="field-label">OpenCaptureError</div><div class="field-value" style="color:var(--rose)">${dto.openCaptureError}</div></div>` : ''}
+        <div class="field"><div class="field-label">SaldoAtClose · ClosedAt</div><div class="field-value">${fmtAmount(dto.saldoAtClose)} · ${fmtDate(dto.closedAt)}</div></div>
+        <div class="field"><div class="field-label">FinalSaldo · FinalAt</div><div class="field-value">${fmtAmount(dto.finalSaldo)} · ${fmtDate(dto.finalAt)}</div></div>
+        <div class="field"><div class="field-label">DriftAmount</div><div class="field-value">${driftBadge(dto.driftAmount)}</div></div>
+      </div>
+
+      <div class="section-divider"><div class="section-title">Operatsiyalar log (Tables: ${tables.length}) — Σ signed: ${fmtAmount(signedSum)}</div>
+        <div class="nested-table"><table>
+          <thead><tr><th>Vaqt</th><th>IabsTxRequestId</th><th>Amount</th><th>Signed</th></tr></thead>
+          <tbody>${tables.map(t => `
+            <tr>
+              <td>${fmtDate(t.dateOfCreated)}</td>
+              <td class="mono">${truncate(t.iabsTransactionRequestId || '', 18)}</td>
+              <td>${fmtAmount(t.amount)}</td>
+              <td style="color:${t.isDebit ? 'var(--rose)' : 'var(--green)'}">${t.isDebit ? '−' : '+'}${fmtAmount(t.amount)}</td>
+            </tr>`).join('') || '<tr><td colspan="4" class="empty">Operatsiya yo\'q</td></tr>'}
+          </tbody>
+        </table></div>
+      </div>
+    `;
+    document.getElementById('soActions').innerHTML = '<button class="btn" onclick="closeSlideover()">Yopish</button>';
+    showSlideover();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+// ============================ TAB 4: SCHEDULE (Admin CRUD) ============================
+async function loadScheduleList() {
+  const filter = {
+    pageNum: State.schedule.page,
+    pageSize: State.schedule.pageSize,
+    search: document.getElementById('scheduleSearch').value.trim() || null,
+  };
+  try {
+    const res = await api('POST', '/AbsOfflineSchedule/GetList', filter);
+    renderScheduleList(res);
+  } catch (e) { toast(e.message, 'error'); }
+}
+function changeSchedulePage(p) { State.schedule.page = p; loadScheduleList(); }
+
+function renderScheduleList(res) {
+  const rows = res?.rows || res?.result || [];
+  const total = res?.totalRows ?? res?.totalCount ?? rows.length;
+  const tbody = document.getElementById('scheduleBody');
+  if (rows.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" class="empty">Qoida topilmadi</td></tr>';
+  } else {
+    tbody.innerHTML = rows.map(r => `
+      <tr>
+        <td><strong>${r.code}</strong></td>
+        <td>${truncate(r.description || '', 40)}</td>
+        <td class="mono">${r.cron}</td>
+        <td>${r.durationHours} с</td>
+        <td>${
+          Array.isArray(r.patterns) && r.patterns.length
+            ? r.patterns.map(p => `<span class="pill-chip">${p}</span>`).join('')
+            : '<span style="color:var(--rose);font-size:12px">— pattern tanlanmagan (xato holat)</span>'
+        }</td>
+        <td>${stateBadge(r.stateId, r.stateName)}</td>
+        <td>${fmtDate(r.dateOfCreated)}</td>
+        <td>
+          <button class="btn sm" onclick="openScheduleEditor(${r.id})">Tahrir</button>
+          <button class="btn sm" onclick="loadScheduleHistory(${r.id}, '${(r.code||'').replace(/'/g, "\\'")}')">Tarix</button>
+          <button class="btn sm danger" onclick="deleteSchedule(${r.id}, '${(r.code||'').replace(/'/g, "\\'")}')">O'chirish</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+  buildPager(total, State.schedule, 'schedulePager', 'changeSchedulePage');
+}
+
+async function loadScheduleHistory(id, code) {
+  try {
+    const res = await api('POST', '/TableChangeHistory/GetChangesList', {
+      tableId: 329,
+      rowId: String(id),
+      page: 1,
+      pageSize: 30
+    });
+    const groups = res?.result ?? res?.data ?? (Array.isArray(res) ? res : []);
+
+    document.getElementById('soTitle').textContent = 'O\'zgarishlar tarixi';
+    document.getElementById('soSub').textContent = `schedule: ${code} · id: ${id}`;
+    document.getElementById('soBody').innerHTML = groups.length === 0
+      ? '<div style="color:var(--text-3);padding:16px">O\'zgarishlar topilmadi</div>'
+      : groups.map(g => `
+          <div class="section-divider">
+            <div class="section-title" style="display:flex;justify-content:space-between">
+              <span>${fmtDate(g.dateat)}</span>
+              <span style="color:var(--text-2);font-weight:400">${g.userInfo ?? '—'}</span>
+            </div>
+            ${g.message ? `<div style="font-size:12px;color:var(--text-2);margin-bottom:6px">${g.message}</div>` : ''}
+            ${g.changes && g.changes.length ? `
+              <table class="tbl" style="font-size:12px">
+                <thead><tr><th>Maydon</th><th>Eski qiymat</th><th>Yangi qiymat</th></tr></thead>
+                <tbody>
+                  ${g.changes.map(c => `
+                    <tr>
+                      <td class="mono">${c.propName ?? ''}</td>
+                      <td style="color:var(--rose)">${c.oldValue ?? '—'}</td>
+                      <td style="color:var(--green)">${c.newValue ?? '—'}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>` : ''}
+          </div>
+        `).join('');
+    document.getElementById('soActions').innerHTML = '<button class="btn" onclick="closeSlideover()">Yopish</button>';
+    showSlideover();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function openScheduleEditor(id) {
+  try {
+    let dto;
+    if (id) {
+      dto = await api('GET', '/AbsOfflineSchedule/Get/' + id);
+    } else {
+      dto = await api('GET', '/AbsOfflineSchedule/Get');
+    }
+    State.scheduleEditor.id = id || null;
+    State.scheduleEditor.selectedPatterns = (dto.patterns || []).map(p => ({
+      id: p.accountPatternId,
+      name: p.accountPatternName,
+      pattern: p.accountPatternPattern
+    }));
+
+    document.getElementById('soTitle').textContent = id ? `Tahrir · ${dto.code || ''}` : 'Yangi qoida';
+    document.getElementById('soSub').textContent = id ? `id: ${id}` : 'Yangi schedule';
+
+    document.getElementById('soBody').innerHTML = `
+      <div class="form-row">
+        <label>Kod (unique)</label>
+        <input id="ed_code" class="input mono" value="${dto.code || ''}" placeholder="NIGHT_BATCH" />
+        <div class="input-help">Operator ko'radigan kalit. Latin + underscore.</div>
+      </div>
+      <div class="form-row">
+        <label>Tavsif</label>
+        <textarea id="ed_desc" placeholder="Tunlik batch oynasi...">${dto.description || ''}</textarea>
+      </div>
+      <div class="form-grid">
+        <div class="form-row">
+          <label>Cron</label>
+          <input id="ed_cron" class="input mono" value="${dto.cron || '0 22 * * *'}" placeholder="0 22 * * *" />
+          <div id="ed_cronTr" class="cron-tr-box">Tahlil qilinmoqda...</div>
+        </div>
+        <div class="form-row">
+          <label>Davomiyligi (soat)</label>
+          <input id="ed_dur" class="input" type="number" min="1" max="168" value="${dto.durationHours || 1}" />
+          <div class="input-help">Oyna qancha vaqt davom etadi.</div>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>Holati</label>
+        <select id="ed_state" class="select">
+          <option value="1" ${(dto.stateId ?? 1) === 1 ? 'selected' : ''}>Faol (Active)</option>
+          <option value="2" ${dto.stateId === 2 ? 'selected' : ''}>Faolsiz (Passive)</option>
+        </select>
+      </div>
+
+      <div class="section-divider"><div class="section-title">Pattern(lar) — majburiy, kamida 1 ta tanlang</div>
+        <div id="ed_patternChips" class="chips-input"></div>
+        <button class="btn" style="margin-top:8px" onclick="openPatternPickerModal()">+ Pattern tanlash</button>
+        <div class="input-help">Pattern'larni alohida yaratish/tahrirlash uchun "Pattern-lar" tabiga qarang. Kamida 1 ta tanlanishi shart — aks holda saqlanmaydi.</div>
+      </div>
+      ${id && dto.nextWindows && dto.nextWindows.length ? `
+      <div class="section-divider"><div class="section-title">Keyingi oynalar (taxminiy)</div>
+        <div style="display:flex;flex-direction:column;gap:4px;margin-top:6px">
+          ${dto.nextWindows.map(w => `<div class="mono" style="font-size:12px;color:var(--text-2)">${fmtWindow(w)}</div>`).join('')}
+        </div>
+      </div>` : ''}
+    `;
+    document.getElementById('soActions').innerHTML = `
+      <button class="btn" onclick="closeSlideover()">Bekor qilish</button>
+      <button class="btn primary" onclick="saveSchedule()">${id ? 'Saqlash' : 'Yaratish'}</button>
+    `;
+    renderSelectedPatternChips();
+    showSlideover();
+
+    // Cron + duration debounce
+    const triggerCronDebounce = () => {
+      if (State.scheduleEditor.cronDebounce) clearTimeout(State.scheduleEditor.cronDebounce);
+      State.scheduleEditor.cronDebounce = setTimeout(describeCronUI, 400);
+    };
+    document.getElementById('ed_cron').addEventListener('input', triggerCronDebounce);
+    document.getElementById('ed_dur').addEventListener('input', triggerCronDebounce);
+    describeCronUI();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+function renderSelectedPatternChips() {
+  const host = document.getElementById('ed_patternChips');
+  const arr = State.scheduleEditor.selectedPatterns;
+  if (arr.length === 0) {
+    host.innerHTML = '<span style="color:var(--rose);font-size:12px">— hech bo\'lmaganda 1 ta Pattern tanlang</span>';
+  } else {
+    host.innerHTML = arr.map(p => `
+      <span class="pill-chip"><strong>${p.name}</strong> (${p.pattern})<button onclick="removeSelectedPattern(${p.id})">×</button></span>
+    `).join('');
+  }
+}
+function removeSelectedPattern(id) {
+  State.scheduleEditor.selectedPatterns = State.scheduleEditor.selectedPatterns.filter(p => p.id !== id);
+  renderSelectedPatternChips();
+}
+
+function isPatternSelected(id) {
+  return State.scheduleEditor.selectedPatterns.some(p => p.id === id);
+}
+
+function openPatternPickerModal() {
+  document.getElementById('ppSearch').value = '';
+  document.getElementById('patternPickerModal').classList.add('open');
+  loadPatternPickerList();
+}
+function closePatternPickerModal() {
+  document.getElementById('patternPickerModal').classList.remove('open');
+}
+
+async function loadPatternPickerList() {
+  const search = document.getElementById('ppSearch').value.trim() || null;
+  const host = document.getElementById('ppList');
+  host.innerHTML = '<div style="color:var(--text-3);font-size:12px;padding:8px">Yuklanmoqda...</div>';
+  try {
+    const res = await api('POST', '/AbsOfflineAccountPattern/GetList', { pageNum: 1, pageSize: 100, search });
+    const rows = res?.rows || res?.result || [];
+    if (rows.length === 0) {
+      host.innerHTML = '<div style="color:var(--text-3);font-size:12px;padding:8px">Pattern topilmadi</div>';
+      return;
+    }
+    host.innerHTML = rows.map(p => `
+      <label style="display:flex;align-items:center;gap:8px;padding:6px 4px;cursor:pointer;border-bottom:1px solid var(--border)">
+        <input type="checkbox" ${isPatternSelected(p.id) ? 'checked' : ''} onchange="togglePickerPattern(${p.id}, '${(p.name||'').replace(/'/g, "\\'")}', '${(p.patternsDisplay||'').replace(/'/g, "\\'")}')" />
+        <span><strong>${p.name}</strong> <span class="mono" style="color:var(--text-2)">(${p.patternsDisplay || ''})</span></span>
+      </label>
+    `).join('');
+  } catch (e) {
+    host.innerHTML = `<div style="color:var(--rose);font-size:12px;padding:8px">${e.message}</div>`;
+  }
+}
+
+function togglePickerPattern(id, name, pattern) {
+  const arr = State.scheduleEditor.selectedPatterns;
+  const i = arr.findIndex(p => p.id === id);
+  if (i === -1) arr.push({ id, name, pattern }); else arr.splice(i, 1);
+  renderSelectedPatternChips();
+}
+
+function fmtWindow(w) {
+  if (!w) return '—';
+  const s = parseApiDate(w.startAt), e = parseApiDate(w.endAt);
+  if (!s) return '—';
+  const dateStr = `${pad(s.getDate())}.${pad(s.getMonth()+1)}.${s.getFullYear()}`;
+  const startTime = `${pad(s.getHours())}:${pad(s.getMinutes())}`;
+  const endTime = e ? `${pad(e.getHours())}:${pad(e.getMinutes())}` : null;
+  return endTime && endTime !== startTime ? `${dateStr} ${startTime}→${endTime}` : `${dateStr} ${startTime}`;
+}
+
+async function describeCronUI() {
+  const cron = document.getElementById('ed_cron').value.trim();
+  const dur  = parseInt(document.getElementById('ed_dur')?.value || '0', 10) || 0;
+  const box = document.getElementById('ed_cronTr');
+  if (!cron) { box.className = 'cron-tr-box error'; box.textContent = 'Cron bo\'sh'; return; }
+  try {
+    const res = await api('POST', '/AbsOfflineSchedule/DescribeCron', { cron, durationHours: dur });
+    if (res.isValid) {
+      box.className = 'cron-tr-box';
+      const nextStr = (res.nextWindows || []).slice(0, 4).map(fmtWindow).join(' · ');
+      box.innerHTML = `<strong>${res.description}</strong>${nextStr ? `<div class="next">Keyingi: ${nextStr}</div>` : ''}`;
+    } else {
+      box.className = 'cron-tr-box error';
+      box.textContent = res.error || 'Noto\'g\'ri format';
+    }
+  } catch (e) {
+    box.className = 'cron-tr-box error';
+    box.textContent = e.message;
+  }
+}
+
+async function saveSchedule() {
+  const ed = State.scheduleEditor;
+  const code = document.getElementById('ed_code').value.trim();
+  const desc = document.getElementById('ed_desc').value.trim();
+  const cron = document.getElementById('ed_cron').value.trim();
+  const dur = parseInt(document.getElementById('ed_dur').value, 10);
+  const stateId = parseInt(document.getElementById('ed_state').value, 10);
+
+  if (!code) { toast('Kod majburiy', 'error'); return; }
+  if (!cron) { toast('Cron majburiy', 'error'); return; }
+  if (!dur || dur < 1) { toast('Davomiyligi ≥ 1 bo\'lsin', 'error'); return; }
+  if (ed.selectedPatterns.length === 0) { toast('Kamida 1 ta Pattern tanlang', 'error'); return; }
+
+  const dto = {
+    code, description: desc, cron, durationHours: dur, stateId,
+    patterns: ed.selectedPatterns.map(p => ({ id: 0, accountPatternId: p.id })),
+  };
+  if (ed.id) dto.id = ed.id;
+
+  try {
+    if (ed.id) {
+      await api('POST', '/AbsOfflineSchedule/Update', dto);
+      toast(`${code} yangilandi`, 'success');
+    } else {
+      const res = await api('POST', '/AbsOfflineSchedule/Create', dto);
+      toast(`${code} yaratildi (id=${res?.id ?? '?'})`, 'success');
+    }
+    closeSlideover();
+    loadScheduleList();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function deleteSchedule(id, code) {
+  if (!confirm(`"${code}" qoidasi o'chirilsinmi? (StateId = PASSIVE qilinadi)`)) return;
+  try {
+    await api('POST', '/AbsOfflineSchedule/Delete/' + id);
+    toast(`${code} o'chirildi`, 'success');
+    loadScheduleList();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+// ============================ TAB: ACCOUNT PATTERNS (Admin CRUD) ============================
+async function loadPatternList() {
+  const filter = {
+    pageNum: State.pattern.page,
+    pageSize: State.pattern.pageSize,
+    search: document.getElementById('patternSearch').value.trim() || null,
+  };
+  try {
+    const res = await api('POST', '/AbsOfflineAccountPattern/GetList', filter);
+    renderPatternList(res);
+  } catch (e) { toast(e.message, 'error'); }
+}
+function changePatternPage(p) { State.pattern.page = p; loadPatternList(); }
+
+function renderPatternList(res) {
+  const rows = res?.rows || res?.result || [];
+  const total = res?.totalRows ?? res?.totalCount ?? rows.length;
+  const tbody = document.getElementById('patternBody');
+  if (rows.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" class="empty">Pattern topilmadi</td></tr>';
+  } else {
+    tbody.innerHTML = rows.map(r => `
+      <tr>
+        <td><strong>${r.name}</strong></td>
+        <td class="mono">${truncate(r.patternsDisplay || '', 60)}</td>
+        <td>${truncate(r.description || '', 40)}</td>
+        <td>${r.usedByScheduleCount ?? 0}</td>
+        <td>${stateBadge(r.stateId, r.stateName)}</td>
+        <td>${fmtDate(r.dateOfCreated)}</td>
+        <td>
+          <button class="btn sm" onclick="openPatternEditor(${r.id})">Tahrir</button>
+          <button class="btn sm danger" onclick="deletePattern(${r.id}, '${(r.name||'').replace(/'/g, "\\'")}', ${r.usedByScheduleCount ?? 0})">O'chirish</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+  buildPager(total, State.pattern, 'patternPager', 'changePatternPage');
+}
+
+async function openPatternEditor(id) {
+  try {
+    let dto;
+    if (id) {
+      dto = await api('GET', '/AbsOfflineAccountPattern/Get/' + id);
+    } else {
+      dto = await api('GET', '/AbsOfflineAccountPattern/Get');
+    }
+    State.patternEditor.id = id || null;
+    State.patternEditor.values = (dto.values || []).map(v => ({ id: v.id || 0, pattern: v.pattern }));
+
+    document.getElementById('soTitle').textContent = id ? `Tahrir · ${dto.name || ''}` : 'Yangi pattern';
+    document.getElementById('soSub').textContent = id ? `id: ${id}` : 'Yangi AbsOfflineAccountPattern';
+
+    document.getElementById('soBody').innerHTML = `
+      <div class="form-row">
+        <label>Nomi</label>
+        <input id="pat_name" class="input" value="${dto.name || ''}" placeholder="VIP mijozlar" />
+        <div class="input-help">Operator ko'radigan qisqa nom.</div>
+      </div>
+      <div class="form-row">
+        <label>Pattern qiymatlari (LIKE ifoda) — kamida 1 ta</label>
+        <div id="pat_valueChips" class="chips-input"></div>
+        <div class="chip-add-row">
+          <input id="pat_valueNew" class="input mono" placeholder="93609% yoki %1125001 yoki 22618%" />
+          <button class="btn" onclick="addPatternValue()">+ Qo'shish</button>
+        </div>
+        <div class="input-help">Bir nechta qiymat — bittasi mos kelsa kifoya. <code class="mono">%</code> ko'p belgi, <code class="mono">_</code> bitta belgi.</div>
+      </div>
+      <div class="form-row">
+        <label>Tavsif</label>
+        <textarea id="pat_desc" placeholder="Ixtiyoriy izoh...">${dto.description || ''}</textarea>
+      </div>
+      <div class="form-row">
+        <label>Holati</label>
+        <select id="pat_state" class="select">
+          <option value="1" ${(dto.stateId ?? 1) === 1 ? 'selected' : ''}>Faol (Active)</option>
+          <option value="2" ${dto.stateId === 2 ? 'selected' : ''}>Faolsiz (Passive)</option>
+        </select>
+      </div>
+    `;
+    document.getElementById('soActions').innerHTML = `
+      <button class="btn" onclick="closeSlideover()">Bekor qilish</button>
+      <button class="btn primary" onclick="savePattern()">${id ? 'Saqlash' : 'Yaratish'}</button>
+    `;
+    renderPatternValueChips();
+    showSlideover();
+    document.getElementById('pat_valueNew').addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); addPatternValue(); }
+    });
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+function renderPatternValueChips() {
+  const host = document.getElementById('pat_valueChips');
+  const arr = State.patternEditor.values;
+  if (arr.length === 0) {
+    host.innerHTML = '<span style="color:var(--rose);font-size:12px">— hech bo\'lmaganda 1 ta qiymat qo\'shing</span>';
+  } else {
+    host.innerHTML = arr.map((v, i) => `
+      <span class="pill-chip">${v.pattern}<button onclick="removePatternValue(${i})">×</button></span>
+    `).join('');
+  }
+}
+function addPatternValue() {
+  const el = document.getElementById('pat_valueNew');
+  const v = (el.value || '').trim();
+  if (!v) return;
+  if (v.length > 50) { toast('Pattern 50 belgidan oshmasin', 'error'); return; }
+  if (State.patternEditor.values.some(x => x.pattern === v)) { toast('Bu qiymat allaqachon bor', 'error'); return; }
+  State.patternEditor.values.push({ id: 0, pattern: v });
+  el.value = '';
+  renderPatternValueChips();
+}
+function removePatternValue(i) {
+  State.patternEditor.values.splice(i, 1);
+  renderPatternValueChips();
+}
+
+async function savePattern() {
+  const ed = State.patternEditor;
+  const name = document.getElementById('pat_name').value.trim();
+  const desc = document.getElementById('pat_desc').value.trim();
+  const stateId = parseInt(document.getElementById('pat_state').value, 10);
+
+  if (!name) { toast('Nomi majburiy', 'error'); return; }
+  if (ed.values.length === 0) { toast('Kamida 1 ta pattern qiymati qo\'shing', 'error'); return; }
+
+  const dto = {
+    name, description: desc, stateId,
+    values: ed.values.map(v => ({ id: v.id, pattern: v.pattern })),
+  };
+  if (ed.id) dto.id = ed.id;
+
+  try {
+    if (ed.id) {
+      await api('POST', '/AbsOfflineAccountPattern/Update', dto);
+      toast(`${name} yangilandi`, 'success');
+    } else {
+      const res = await api('POST', '/AbsOfflineAccountPattern/Create', dto);
+      toast(`${name} yaratildi (id=${res?.id ?? '?'})`, 'success');
+    }
+    closeSlideover();
+    loadPatternList();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function deletePattern(id, name, usedCount) {
+  const warn = usedCount > 0 ? ` DIQQAT: bu pattern ${usedCount} ta schedule-da ishlatilmoqda.` : '';
+  if (!confirm(`"${name}" pattern o'chirilsinmi? (StateId = PASSIVE qilinadi)${warn}`)) return;
+  try {
+    await api('POST', '/AbsOfflineAccountPattern/Delete/' + id);
+    toast(`${name} o'chirildi`, 'success');
+    loadPatternList();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+// ============================ SLIDEOVER ============================
+function showSlideover() {
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('slideover').classList.add('open');
+}
+function closeSlideover() {
+  document.getElementById('overlay').classList.remove('open');
+  document.getElementById('slideover').classList.remove('open');
+}
+
+// ============================ INIT ============================
+window.addEventListener('DOMContentLoaded', () => {
+  const t = getToken();
+  if (t) document.getElementById('jwtToken').value = t;
+});
+</script>
+
+</body>
+</html>

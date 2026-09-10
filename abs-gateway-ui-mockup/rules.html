@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ABS Gateway — Offline qoidalar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<main class="main">
+  <div class="grid-2" style="grid-template-columns: 1fr 1fr; margin-bottom: 22px;">
+    <div class="banner info">
+      <div id="infoIcon"></div>
+      <div>
+        <div class="banner-title">Qoida qanday ishlaydi</div>
+        <div class="banner-text">
+          <strong>1. TableId tanlash</strong> (junction <code class="mono">sys_abs_offline_schedule_table</code>) — bitta qoida bir nechta hujjat turi uchun amal qiladi. Masalan AutoPayment + OfflinePayment bir vaqtda.<br>
+          <strong>2. Hisob pattern</strong> (ixtiyoriy, PostgreSQL LIKE) — <code class="mono">%</code> wildcard. Misol: <code class="mono">93609%11346%001</code>. Bo'sh qoldirilsa — TableId'ning barcha hisoblari uchun.<br>
+          <strong>3. Cron + davomiyligi</strong> — qachon va qancha vaqt offline rejim faol.
+        </div>
+      </div>
+    </div>
+    <div class="banner warn">
+      <div id="allIcon"></div>
+      <div>
+        <div class="banner-title">Barcha hisoblarni offline qilmoqchimisiz?</div>
+        <div class="banner-text">
+          Ikki yo'l bor:<br>
+          (1) <a href="settings.html" style="color: inherit; text-decoration: underline; font-weight: 600;">Sozlamalar → "Faqat offline rejim"</a> — butun Gateway'ni offline qiladi (tavsiya).<br>
+          (2) Yoki bu yerda pattern sifatida faqat <code class="mono">%</code> belgini kiriting va cron'ni <code class="mono">* * * * *</code> + 24 soat qiling — bu ham hammasini qamrab oladi.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="padding: 0; overflow: hidden;">
+    <div class="card-head">
+      <div>
+        <h3 class="card-title">Qoidalar ro'yxati</h3>
+        <div class="card-sub" id="rulesSub"></div>
+      </div>
+    </div>
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th style="width: 50px"></th>
+          <th>Nomi</th><th>Hujjat turlari (TableIds)</th><th>Pattern(lar)</th><th>Filial</th><th>Valyuta</th>
+          <th>Cron</th><th>Davomiyligi</th><th>Priority</th>
+          <th>Holati</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="rulesBody"></tbody>
+    </table>
+  </div>
+
+  <div class="spacer"></div>
+
+  <div class="grid-2" style="grid-template-columns: 1fr 1fr;">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Qoida sinash</h3>
+          <div class="card-sub">TableId + hisob raqami berib, qaysi qoidalar mos kelishini tekshiring</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div style="display:grid; grid-template-columns: 200px 1fr auto; gap: 8px;">
+          <select class="input" id="testTableId">
+            <option value="3041">3041 · AutoPayment</option>
+            <option value="3030">3030 · OfflinePayment</option>
+            <option value="3020">3020 · IncomeCashOrder</option>
+            <option value="3021">3021 · OutgoingCashOrder</option>
+            <option value="3060">3060 · Reinforcement</option>
+          </select>
+          <input class="input mono" id="testAcc" value="9360911346001011346001" placeholder="Hisob raqamini kiriting" />
+          <button class="btn btn-primary" onclick="testPattern()">Sinash</button>
+        </div>
+        <div id="testResult" class="gap-y" style="margin-top: 14px;"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Qoida formati</h3>
+          <div class="card-sub">PostgreSQL LIKE uchun pattern misollari</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <dl class="kv">
+          <dt><code class="mono">95497%</code></dt><dd>95497 bilan boshlangan har qanday raqam</dd>
+          <dt><code class="mono">%1125001</code></dt><dd>1125001 bilan tugagan har qanday raqam</dd>
+          <dt><code class="mono">93609%11346%001</code></dt><dd>93609 → ... → 11346 → ... → 001</dd>
+          <dt><code class="mono">2020800010054568888001</code></dt><dd>Aniq bitta hisob (wildcard yo'q)</dd>
+          <dt><code class="mono">_____1125001</code></dt><dd>5 ta istalgan belgi, keyin 1125001</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="app.js"></script>
+<script>
+GW.renderShell({
+  sub: 'Hisob pattern\'i + cron oynalar. Mos kelgan hisoblar uchun tranzaksiyalar oyna ichida offline saqlanadi.',
+  actions: `<button class="btn btn-primary" onclick="openRuleEditor()">${GW.ICONS.plus}Yangi qoida</button>`
+});
+
+document.getElementById('infoIcon').innerHTML = GW.ICONS.info;
+document.getElementById('allIcon').innerHTML = GW.ICONS.warn;
+
+/* Cron → human-readable description (Uzbek). Common patterns supported. */
+function describeCron(cron) {
+  const parts = (cron || '').trim().split(/\s+/);
+  if (parts.length !== 5) return null;
+  const [min, hour, dom, mon, dow] = parts;
+  const dayNames = ['Yakshanba','Dushanba','Seshanba','Chorshanba','Payshanba','Juma','Shanba'];
+
+  // Time part
+  let timeStr = '';
+  if (min === '*' && hour === '*') timeStr = 'har daqiqada';
+  else if (min.startsWith('*/') && hour === '*') timeStr = `har ${min.slice(2)} daqiqada`;
+  else if (hour === '*' && /^\d+$/.test(min)) timeStr = `har soatning ${min}-daqiqasida`;
+  else if (/^\d+$/.test(hour) && /^\d+$/.test(min)) timeStr = `soat ${hour.padStart(2,'0')}:${min.padStart(2,'0')} da`;
+  else if (hour.startsWith('*/')) timeStr = `har ${hour.slice(2)} soatda`;
+  else if (/^\d+-\d+$/.test(hour) && /^\d+$/.test(min)) {
+    const [a,b] = hour.split('-'); timeStr = `soat ${a.padStart(2,'0')}:00 dan ${b.padStart(2,'0')}:00 gacha`;
+  }
+  else timeStr = `${min} daqiqa · ${hour} soat`;
+
+  // Day part
+  let dayStr = '';
+  if (dom === '*' && dow === '*') dayStr = 'Har kuni';
+  else if (dom === '*' && /^[0-7](,[0-7])+$/.test(dow)) {
+    const days = dow.split(',').map(d => dayNames[parseInt(d, 10) % 7]);
+    dayStr = days.join(' va ') + ' kunlari';
+  }
+  else if (dom === '*' && /^[0-7]$/.test(dow)) dayStr = `Har ${dayNames[parseInt(dow,10) % 7]}`;
+  else if (dom === '*' && /^\d+-\d+$/.test(dow)) {
+    const [a,b] = dow.split('-').map(Number);
+    dayStr = `${dayNames[a]}–${dayNames[b]} kunlari`;
+  }
+  else if (dow === '*' && /^\d+$/.test(dom)) dayStr = `Har oyning ${dom}-kuni`;
+  else if (dow === '*' && /^\d+,\d+/.test(dom)) dayStr = `Oyning ${dom} kunlari`;
+  else dayStr = `Kun: ${dom} · hafta: ${dow}`;
+
+  return `${dayStr} ${timeStr}`;
+}
+
+function renderRules() {
+  const rules = GW.Store.get('rules');
+  const tableTypes = GW.Store.get('tableTypes') || [];
+  document.getElementById('rulesSub').textContent = `Jami ${rules.length} qoida · ${rules.filter(r => r.enabled).length} faol`;
+  document.getElementById('rulesBody').innerHTML = rules.map(r => {
+    let statusHtml = '';
+    if (!r.enabled) statusHtml = `<span class="pill pill-slate"><span class="dot"></span>O'chirilgan</span>`;
+    else if (r.activeNow) statusHtml = `<span class="pill pill-amber"><span class="dot"></span>FAOL · ~14 soat qoldi</span>`;
+    else statusHtml = `<span class="pill pill-green"><span class="dot"></span>Kutmoqda</span>`;
+
+    const tablePills = (r.tableIds || []).map(id => {
+      const t = tableTypes.find(x => x.id === id);
+      return `<span class="pill pill-blue" style="margin-right:3px;margin-bottom:2px" title="${t ? t.label : ''}">${id} · ${t ? t.name : '?'}</span>`;
+    }).join('');
+
+    return `
+      <tr style="${!r.enabled ? 'opacity: 0.55' : ''}">
+        <td>
+          <label class="toggle">
+            <input type="checkbox" ${r.enabled ? 'checked' : ''} onchange="toggleRule('${r.id}', this.checked)">
+            <span class="slider"></span>
+          </label>
+        </td>
+        <td>
+          <div style="font-weight: 600">${r.code}</div>
+          <div class="muted" style="font-size: 11.5px;">${r.desc || ''}</div>
+        </td>
+        <td style="max-width: 240px;">${tablePills || '<span class="muted">— hech qanday TableId</span>'}</td>
+        <td style="max-width: 220px;">${
+          (r.patterns && r.patterns.length)
+            ? r.patterns.map(p => `<code class="mono" style="display:inline-block;padding:1px 6px;margin:1px 2px;background:var(--surface-2);border-radius:4px;font-size:11.5px;">${p}</code>`).join('')
+            : '<span class="muted">— barcha hisoblar</span>'
+        }</td>
+        <td>${r.codeFilial || '<span class="muted">— har qanday</span>'}</td>
+        <td>${r.currencyCode || '<span class="muted">— har qanday</span>'}</td>
+        <td class="mono">${r.cron}</td>
+        <td>${r.duration} soat</td>
+        <td style="text-align:center"><span class="pill pill-slate">${r.priority}</span></td>
+        <td>${statusHtml}</td>
+        <td class="table-actions">
+          <button onclick="openRuleEditor('${r.id}')">Tahrir</button>
+          <span class="sep">·</span>
+          <button class="danger" onclick="deleteRule('${r.id}')">O'chirish</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function toggleRule(id, enabled) {
+  const rules = GW.Store.get('rules');
+  const r = rules.find(x => x.id === id);
+  if (!r) return;
+  r.enabled = enabled;
+  if (!enabled) r.activeNow = false;
+  GW.Store.save();
+  renderRules();
+  GW.toast(`${r.code} ${enabled ? 'yoqildi' : 'o\'chirildi'}`);
+}
+
+function deleteRule(id) {
+  const rules = GW.Store.get('rules');
+  const r = rules.find(x => x.id === id);
+  if (!r) return;
+  if (!confirm(`"${r.code}" qoidasi o'chirilsinmi?`)) return;
+  GW.Store.set('rules', rules.filter(x => x.id !== id));
+  renderRules();
+  GW.toast(`${r.code} o'chirildi`);
+}
+
+function openRuleEditor(id) {
+  const rules = GW.Store.get('rules');
+  const tableTypes = GW.Store.get('tableTypes') || [];
+  const rule = id ? rules.find(r => r.id === id) : {
+    code: '', desc: '', tableIds: [], patterns: [], codeFilial: '', currencyCode: '',
+    cron: '0 22 * * *', duration: 9, priority: 10, enabled: true,
+  };
+  // Backward-compat: eski rule.pattern → patterns[] ga ko'chirish
+  if (!Array.isArray(rule.patterns)) rule.patterns = rule.pattern ? [rule.pattern] : [];
+  const isNew = !id;
+
+  const tableCheckboxes = tableTypes.map(t => `
+    <label style="display:flex; align-items:center; gap: 6px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; ${(rule.tableIds || []).includes(t.id) ? 'background: var(--primary-50); border-color: var(--primary);' : ''}">
+      <input type="checkbox" class="ed_tableid" value="${t.id}" ${(rule.tableIds || []).includes(t.id) ? 'checked' : ''}>
+      <span style="font-size: 12.5px;"><strong>${t.id}</strong> · ${t.name}</span>
+    </label>
+  `).join('');
+
+  const body = `
+    <div class="gap-y">
+      <div class="form-row">
+        <label>Nomi (kod)</label>
+        <input class="input mono" id="ed_code" value="${rule.code}" placeholder="NIGHT_BATCH">
+        <div class="input-help">Latin, _underscore_. Audit log uchun foydalanuvchi tanigan kod.</div>
+      </div>
+      <div class="form-row">
+        <label>Tavsif</label>
+        <input class="input" id="ed_desc" value="${rule.desc || ''}" placeholder="Tungi navbat — bir nechta hujjat turlari uchun">
+      </div>
+      <div class="form-row">
+        <label>Hujjat turlari (TableIds) — bir nechtasini tanlash mumkin</label>
+        <div style="display:flex; flex-wrap: wrap; gap: 6px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2);">
+          ${tableCheckboxes}
+        </div>
+        <div class="input-help">Qoida tanlangan har bir TableId uchun amal qiladi (junction <code class="mono">sys_abs_offline_schedule_table</code>).</div>
+      </div>
+      <div class="form-row">
+        <label>Hisob raqam pattern'lar (PostgreSQL LIKE) — bir nechta qo'shish mumkin</label>
+        <div id="ed_patternChips" style="display:flex; flex-wrap:wrap; gap:6px; padding:8px; border:1px solid var(--border); border-radius:8px; background:var(--surface-2); min-height:40px;"></div>
+        <div style="display:flex; gap:6px; margin-top:6px;">
+          <input class="input mono" id="ed_patternNew" placeholder="93609% yoki %1125001 yoki 22618%" style="flex:1;">
+          <button class="btn btn-secondary" type="button" onclick="addPattern()">+ Qo'shish</button>
+        </div>
+        <div class="input-help"><code class="mono">%</code> — istalgan belgilar, <code class="mono">_</code> — bitta belgi. Bir nechta pattern — bittasi mos kelsa schedule ishlaydi. Bo'sh ro'yxat — barcha hisoblar uchun.</div>
+      </div>
+      <div class="form-grid">
+        <div class="form-row">
+          <label>Filial kodi (ixtiyoriy)</label>
+          <input class="input" id="ed_filial" value="${rule.codeFilial || ''}" placeholder="01125">
+        </div>
+        <div class="form-row">
+          <label>Valyuta (ixtiyoriy)</label>
+          <select class="input" id="ed_ccy">
+            <option value="" ${!rule.currencyCode ? 'selected' : ''}>— har qanday</option>
+            <option value="UZS" ${rule.currencyCode === 'UZS' ? 'selected' : ''}>UZS (000)</option>
+            <option value="USD" ${rule.currencyCode === 'USD' ? 'selected' : ''}>USD (840)</option>
+            <option value="EUR" ${rule.currencyCode === 'EUR' ? 'selected' : ''}>EUR (978)</option>
+            <option value="RUB" ${rule.currencyCode === 'RUB' ? 'selected' : ''}>RUB (643)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-row">
+          <label>Cron ifoda</label>
+          <input class="input mono" id="ed_cron" value="${rule.cron}" placeholder="0 22 * * *">
+          <div class="input-help">5 maydonli: <code class="mono">daqiqa soat kun oy hafta-kuni</code></div>
+        </div>
+        <div class="form-row">
+          <label>Davomiyligi (soat)</label>
+          <input class="input tnum" type="number" id="ed_dur" value="${rule.duration}" min="1" max="168">
+        </div>
+      </div>
+
+      <div id="cronTranslation" style="padding: 12px 14px; background: var(--primary-50); border: 1px solid var(--primary-100); border-radius: 8px; font-size: 13px; color: var(--primary-700)"></div>
+      <div class="form-row">
+        <label>Priority (overlap holatida)</label>
+        <input class="input tnum" type="number" id="ed_prio" value="${rule.priority}" min="0" max="100">
+        <div class="input-help">Katta qiymat ustun. Bir hisob bir nechta qoidaga to'g'ri kelsa — eng yuqorisi yutadi.</div>
+      </div>
+
+      <div class="form-row">
+        <label>Tezkor shablonlar</label>
+        <div style="display:flex; flex-wrap: wrap; gap: 6px;">
+          <button class="btn btn-secondary btn-sm" onclick="applyPreset('night')">Har kuni 22:00 – 07:00</button>
+          <button class="btn btn-secondary btn-sm" onclick="applyPreset('weekend')">Hafta oxiri (Sh–Y)</button>
+          <button class="btn btn-secondary btn-sm" onclick="applyPreset('evening')">Kunduzi 18:00 – 08:00</button>
+        </div>
+      </div>
+
+      <div style="margin-top: 16px; padding: 14px; background: var(--surface-2); border-radius: 8px;">
+        <div class="label" style="margin-bottom: 8px;">Keyingi 4 ta oyna (preview)</div>
+        <div class="muted" style="font-size: 12.5px;">Cron va davomiylik kiritildi → bu yerda hisoblangan oynalar ko'rinadi.</div>
+        <div id="windowPreview" style="margin-top: 8px;"></div>
+      </div>
+    </div>
+  `;
+
+  const footer = `
+    <button class="btn btn-secondary" onclick="GW.closeSlideover()">Bekor qilish</button>
+    <button class="btn btn-primary" onclick="saveRule(${isNew ? 'null' : `'${id}'`})">Saqlash</button>
+  `;
+
+  GW.slideoverOpen({
+    title: isNew ? 'Yangi qoida' : `Qoidani tahrirlash · ${rule.code}`,
+    sub: isNew ? 'Yangi offline pattern qo\'shing' : 'O\'zgarishlar faqat keyingi oynaga ta\'sir qiladi',
+    body, footer,
+  });
+
+  updateWindowPreview();
+  ['ed_cron','ed_dur'].forEach(id => document.getElementById(id).addEventListener('input', updateWindowPreview));
+
+  // Pattern chiplari render qilish
+  window._editorPatterns = [...rule.patterns];
+  renderPatternChips();
+
+  // Enter bosilganda qo'shish
+  document.getElementById('ed_patternNew').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); addPattern(); }
+  });
+}
+
+function renderPatternChips() {
+  const host = document.getElementById('ed_patternChips');
+  if (!host) return;
+  const patterns = window._editorPatterns || [];
+  if (patterns.length === 0) {
+    host.innerHTML = '<span class="muted" style="font-size:12px;">— hech narsa kiritilmagan (barcha hisoblar mos)</span>';
+    return;
+  }
+  host.innerHTML = patterns.map((p, i) => `
+    <span class="pill pill-blue" style="display:inline-flex;align-items:center;gap:6px;">
+      <code class="mono" style="background:transparent;">${p}</code>
+      <button type="button" onclick="removePattern(${i})" style="background:none;border:none;color:inherit;cursor:pointer;padding:0;font-size:14px;line-height:1;">×</button>
+    </span>
+  `).join('');
+}
+
+function addPattern() {
+  const input = document.getElementById('ed_patternNew');
+  const val = (input.value || '').trim();
+  if (!val) return;
+  if (val.length > 50) { GW.toast('Pattern 50 belgidan oshmasin', 'error'); return; }
+  if (window._editorPatterns.includes(val)) { GW.toast('Bu pattern allaqachon qo\'shilgan', 'error'); return; }
+  window._editorPatterns.push(val);
+  input.value = '';
+  renderPatternChips();
+}
+
+function removePattern(idx) {
+  window._editorPatterns.splice(idx, 1);
+  renderPatternChips();
+}
+
+function applyPreset(name) {
+  const presets = {
+    night:   { cron: '0 22 * * *', dur: 9 },
+    weekend: { cron: '0 0 * * 6,0', dur: 48 },
+    evening: { cron: '0 18 * * *', dur: 14 },
+  };
+  const p = presets[name];
+  document.getElementById('ed_cron').value = p.cron;
+  document.getElementById('ed_dur').value  = p.dur;
+  updateWindowPreview();
+}
+
+function updateWindowPreview() {
+  const cron = document.getElementById('ed_cron').value;
+  const dur  = parseInt(document.getElementById('ed_dur').value || '0', 10);
+  const parts = cron.split(/\s+/);
+  const hh = parseInt(parts[1] || '0', 10);
+  const mm = parseInt(parts[0] || '0', 10);
+  const pad = n => String(n).padStart(2, '0');
+
+  // Cron translation
+  const tr = document.getElementById('cronTranslation');
+  if (tr) {
+    const desc = describeCron(cron);
+    tr.innerHTML = desc
+      ? `<strong>Tarjima:</strong> ${desc} · <strong>${dur} soatga</strong> oyna ochiladi (yopiladi: soat ${pad((hh + dur) % 24)}:${pad(mm)})`
+      : `<span class="muted">Cron ifoda noto'g'ri yoki yaroqsiz formatda</span>`;
+  }
+
+  // Next 4 windows
+  let html = '<table style="width:100%; font-size: 12.5px;">';
+  for (let i = 0; i < 4; i++) {
+    const start = new Date(2026, 4, 23 + i, hh, mm);
+    const end = new Date(start.getTime() + dur * 3600 * 1000);
+    html += `<tr>
+      <td class="tnum" style="padding: 4px 0;">${pad(start.getDate())}.${pad(start.getMonth()+1)} ${pad(start.getHours())}:${pad(start.getMinutes())}</td>
+      <td class="muted" style="padding: 4px 0;">→</td>
+      <td class="tnum" style="padding: 4px 0;">${pad(end.getDate())}.${pad(end.getMonth()+1)} ${pad(end.getHours())}:${pad(end.getMinutes())}</td>
+      <td class="muted" style="padding: 4px 0; text-align: right;">${dur} soat</td>
+    </tr>`;
+  }
+  html += '</table>';
+  document.getElementById('windowPreview').innerHTML = html;
+}
+
+function saveRule(id) {
+  const code = document.getElementById('ed_code').value.trim();
+  const tableIds = [...document.querySelectorAll('.ed_tableid:checked')].map(c => parseInt(c.value, 10));
+  if (!code) { GW.toast('Nomi majburiy', 'error'); return; }
+  if (tableIds.length === 0) { GW.toast('Kamida bitta TableId tanlang', 'error'); return; }
+
+  const updated = {
+    code,
+    desc: document.getElementById('ed_desc').value.trim(),
+    tableIds,
+    patterns: [...(window._editorPatterns || [])],
+    codeFilial: document.getElementById('ed_filial').value.trim() || null,
+    currencyCode: document.getElementById('ed_ccy').value || null,
+    cron: document.getElementById('ed_cron').value.trim(),
+    duration: parseInt(document.getElementById('ed_dur').value, 10),
+    priority: parseInt(document.getElementById('ed_prio').value, 10),
+  };
+
+  const rules = GW.Store.get('rules');
+  if (id) {
+    const r = rules.find(x => x.id === id);
+    Object.assign(r, updated);
+    GW.toast(`${code} yangilandi`);
+  } else {
+    rules.push({
+      id: crypto.randomUUID(),
+      ...updated,
+      enabled: true,
+      activeNow: false,
+      nextOpensAt: null,
+    });
+    GW.toast(`${code} qo'shildi`);
+  }
+  GW.Store.save();
+  renderRules();
+  GW.closeSlideover();
+}
+
+function testPattern() {
+  const acc = document.getElementById('testAcc').value.trim();
+  const tableId = parseInt(document.getElementById('testTableId').value, 10);
+  if (!acc) { GW.toast('Hisob kiriting', 'error'); return; }
+
+  const rules = GW.Store.get('rules');
+  const matched = [];
+  const notMatched = [];
+  for (const r of rules) {
+    if (!r.enabled) { notMatched.push({ r, reason: 'o\'chirilgan' }); continue; }
+    // 1-bosqich: TableId junction tekshiruvi
+    if (!(r.tableIds || []).includes(tableId)) {
+      notMatched.push({ r, reason: `TableId ${tableId} qoida ichida yo'q` });
+      continue;
+    }
+    // 2-bosqich: pattern tekshiruvi
+    // Patterns ro'yxati bo'sh bo'lsa — barcha hisoblar mos (eski null semantikasi).
+    // Bittasi bo'lsa ham mos kelsa — schedule mos.
+    const patterns = (r.patterns && r.patterns.length) ? r.patterns
+                   : (r.pattern ? [r.pattern] : []);   // eski format bilan moslashuv
+    if (patterns.length > 0) {
+      const matchedAny = patterns.some(p => {
+        const re = new RegExp('^' + p.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*').replace(/_/g, '.') + '$');
+        return re.test(acc);
+      });
+      if (!matchedAny) {
+        notMatched.push({ r, reason: 'hech bir pattern mos kelmadi' });
+        continue;
+      }
+    }
+    matched.push(r);
+  }
+  matched.sort((a, b) => b.priority - a.priority);
+  const winner = matched[0];
+
+  const html = `
+    ${winner ? `
+      <div style="border:1px solid var(--green-100); background: var(--green-50); border-radius: 10px; padding: 12px;">
+        <div style="font-size: 11.5px; font-weight:600; color: var(--green); margin-bottom: 4px;">✓ MOS KELDI — yutgan qoida</div>
+        <div style="font-weight: 600;">${winner.code}</div>
+        <div style="font-size: 12px; color: var(--text-2); margin-top: 3px;">
+          Pattern(lar): ${
+            (winner.patterns && winner.patterns.length)
+              ? winner.patterns.map(p => `<code class="mono">${p}</code>`).join(', ')
+              : (winner.pattern ? `<code class="mono">${winner.pattern}</code>` : '<span class="muted">— barchasi mos</span>')
+          } · Priority ${winner.priority}
+        </div>
+      </div>
+    ` : `
+      <div style="border:1px solid var(--slate-100); background: var(--slate-50); border-radius: 10px; padding: 12px;">
+        <div style="font-size: 11.5px; font-weight:600; color: var(--text-3); margin-bottom: 4px;">— hech qaysi qoidaga mos kelmadi</div>
+        <div style="font-size: 12.5px; color: var(--text-2);">Ushbu hisob SYNC rejimda ABS'ga to'g'ridan-to'g'ri yuboriladi.</div>
+      </div>
+    `}
+
+    ${matched.length > 1 ? `
+      <div>
+        <div class="label" style="margin: 6px 0;">Boshqa moslar (priority bo'yicha)</div>
+        ${matched.slice(1).map(r => `
+          <div style="display: flex; justify-content: space-between; font-size: 12.5px; padding: 4px 0;">
+            <span>${r.code}</span><span class="muted">priority ${r.priority}</span>
+          </div>
+        `).join('')}
+      </div>
+    ` : ''}
+
+    <div>
+      <div class="label" style="margin: 10px 0 6px;">Mos kelmagan qoidalar</div>
+      ${notMatched.map(({ r, reason }) => `
+        <div style="display:flex; justify-content:space-between; font-size: 12px; padding: 3px 0; color: var(--text-3)">
+          <span>${r.code}</span><span style="font-size:11px">${reason}</span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+  document.getElementById('testResult').innerHTML = html;
+}
+
+renderRules();
+testPattern();
+</script>
+
+</body>
+</html>

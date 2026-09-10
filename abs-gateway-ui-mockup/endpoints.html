@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ABS Gateway — Endpoint metrika</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<main class="main">
+  <div id="kpiRow"></div>
+  <div class="spacer"></div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="inbound" onclick="switchTab('inbound')">Inbound (cashbox → Gateway)</button>
+    <button class="tab" data-tab="outbound" onclick="switchTab('outbound')">Outbound (Gateway → IABS)</button>
+    <button class="tab" data-tab="logs" onclick="switchTab('logs')">So'nggi log'lar</button>
+  </div>
+
+  <!-- INBOUND TAB -->
+  <div id="tab-inbound" class="tab-content">
+    <div class="grid-3" style="grid-template-columns: 2fr 1fr;">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">Soatlik traffic — inbound endpoint'lar</h3>
+            <div class="card-sub">Oxirgi 24 soat · barcha cashbox so'rovlari</div>
+          </div>
+          <div style="display:flex; gap: 12px; align-items:center; font-size: 11.5px; color: var(--text-3)">
+            <span style="display:flex; align-items:center; gap:5px"><span style="width:10px;height:10px;background:var(--primary);border-radius:2px"></span>2xx</span>
+            <span style="display:flex; align-items:center; gap:5px"><span style="width:10px;height:10px;background:var(--amber);border-radius:2px"></span>4xx</span>
+            <span style="display:flex; align-items:center; gap:5px"><span style="width:10px;height:10px;background:var(--rose);border-radius:2px"></span>5xx</span>
+          </div>
+        </div>
+        <div class="card-body"><div class="chart-area" id="trafficChart"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">Eng band 5 endpoint</h3>
+            <div class="card-sub">Oxirgi 24 soat</div>
+          </div>
+        </div>
+        <div class="card-body" id="topEndpoints"></div>
+      </div>
+    </div>
+
+    <div class="spacer-sm"></div>
+
+    <div class="card" style="padding: 0; overflow: hidden;">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Endpoint'lar bo'yicha statistika</h3>
+          <div class="card-sub">Method, count, 2xx/4xx/5xx, avg/p95 latency · oxirgi 24 soat</div>
+        </div>
+      </div>
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Endpoint</th>
+            <th style="text-align:right">Jami</th>
+            <th style="text-align:right">2xx</th>
+            <th style="text-align:right">4xx</th>
+            <th style="text-align:right">5xx</th>
+            <th style="text-align:right">Avg latency</th>
+            <th style="text-align:right">p95 latency</th>
+            <th>Holati</th>
+          </tr>
+        </thead>
+        <tbody id="inboundTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- OUTBOUND TAB -->
+  <div id="tab-outbound" class="tab-content hidden">
+    <div class="card" style="padding: 0; overflow: hidden;">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Outbound chaqiriqlar — Gateway → IABS</h3>
+          <div class="card-sub">Fido adapter orqali real IABS endpoint'lariga yuborilgan so'rovlar</div>
+        </div>
+      </div>
+      <div style="padding: 0 20px 12px; font-size: 11.5px; color: var(--muted);">
+        Quyidagi endpoint'lar <code class="mono">XbCashbox.Integration.Fido/Services/</code> ichidagi
+        haqiqiy IABS API yo'llari (<code class="mono">IIabsTransactionService</code>, <code class="mono">IIabsAccountApi</code>, <code class="mono">IIabsMunisApi</code> va boshqalar).
+      </div>
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>IABS endpoint</th>
+            <th>Service</th>
+            <th style="text-align:right">Jami</th>
+            <th style="text-align:right">SUCCESS</th>
+            <th style="text-align:right">Whitelist xato</th>
+            <th style="text-align:right">5xx / timeout</th>
+            <th style="text-align:right">Avg latency</th>
+            <th>Holati</th>
+          </tr>
+        </thead>
+        <tbody id="outboundTable"></tbody>
+      </table>
+    </div>
+
+    <div class="spacer-sm"></div>
+
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-head"><div><h3 class="card-title">IABS healthcheck</h3></div></div>
+        <div class="card-body">
+          <div style="display:flex; gap: 12px; align-items: center;">
+            <span class="pill pill-green"><span class="dot"></span>OK · 200 ms</span>
+          </div>
+          <div style="margin-top: 10px; font-size: 12.5px; color: var(--text-2)">
+            <div>Oxirgi tekshiruv: 2 daq oldin</div>
+            <div>O'rtacha latency (24h): <strong class="tnum">214 ms</strong></div>
+            <div>Uptime (24h): <strong style="color: var(--green)">99.87%</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div><h3 class="card-title">Retry'lar</h3></div></div>
+        <div class="card-body">
+          <div class="kpi-value tnum" style="font-size: 22px">17</div>
+          <div class="kpi-sub">Oxirgi 24 soat ichida retry qilingan so'rovlar</div>
+          <div style="margin-top: 10px; font-size: 12.5px;">
+            <div>5xx → retry: <strong class="tnum">14</strong></div>
+            <div>Timeout → retry: <strong class="tnum">3</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div><h3 class="card-title">Outbox</h3></div></div>
+        <div class="card-body">
+          <div class="kpi-value tnum" style="font-size: 22px; color: var(--amber)">7</div>
+          <div class="kpi-sub">Hozir Pending holatdagi cashbox outbox yozuvlari</div>
+          <div style="margin-top: 10px; font-size: 12.5px;">
+            <div>Eng eski: <strong class="tnum">12 soniya oldin</strong></div>
+            <div>Dispatcher interval: <strong>3 s</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOGS TAB -->
+  <div id="tab-logs" class="tab-content hidden">
+    <div class="card" style="padding: 0; overflow: hidden;">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">So'nggi log yozuvlari</h3>
+          <div class="card-sub">NLog + WEBASE.LogSdk · Structured JSON log'lar, correlation_id bo'yicha bog'langan</div>
+        </div>
+        <div style="display:flex; gap: 8px;">
+          <select class="input" id="logLevel" style="max-width: 150px;" onchange="renderLogs()">
+            <option value="">Barcha darajalar</option>
+            <option value="INFO">INFO</option>
+            <option value="WARN">WARN</option>
+            <option value="ERROR">ERROR</option>
+            <option value="DEBUG">DEBUG</option>
+          </select>
+          <input class="input mono" id="logSearch" placeholder="correlation_id, endpoint, request_id..." style="max-width: 280px;" oninput="renderLogs()">
+        </div>
+      </div>
+      <table class="tbl" id="logsTable">
+        <thead>
+          <tr>
+            <th style="width: 90px">Vaqt</th>
+            <th style="width: 70px">Daraja</th>
+            <th>Manba</th>
+            <th>Xabar</th>
+            <th>Correlation ID</th>
+          </tr>
+        </thead>
+        <tbody id="logsBody"></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<script src="app.js"></script>
+<script>
+GW.renderShell({
+  sub: 'Gateway orqali kelayotgan API trafik — endpoint, method, latency va xato darajalari bo\'yicha',
+  actions: `
+    <select class="btn btn-secondary">
+      <option>Oxirgi 24 soat</option>
+      <option>Oxirgi 7 kun</option>
+    </select>
+    <button class="btn btn-secondary" onclick="GW.toast('Yangilandi')">${GW.ICONS.refresh}Yangilash</button>
+  `
+});
+
+const inboundEndpoints = [
+  { method: 'POST', path: '/api/v1/transactions',            total: 2847, ok: 2791, e4xx: 49, e5xx: 7,  avg: 142, p95: 380, healthy: true,  desc: 'Asosiy yozish endpoint\'i (cashbox outbox dispatcher)' },
+  { method: 'GET',  path: '/api/v1/sync-status',             total: 1842, ok: 1842, e4xx: 0,  e5xx: 0,  avg: 28,  p95: 65,  healthy: true,  desc: 'Cashbox status pollers' },
+  { method: 'GET',  path: '/api/v1/balance/{account}',       total: 612,  ok: 605,  e4xx: 5,  e5xx: 2,  avg: 215, p95: 580, healthy: true,  desc: 'Hisob balansi (real-time o\'qish)' },
+  { method: 'GET',  path: '/api/v1/transactions/{id}',       total: 287,  ok: 287,  e4xx: 0,  e5xx: 0,  avg: 31,  p95: 70,  healthy: true,  desc: 'Tranzaksiya tafsiloti (UI)' },
+  { method: 'GET',  path: '/api/v1/snapshots',               total: 156,  ok: 156,  e4xx: 0,  e5xx: 0,  avg: 22,  p95: 55,  healthy: true,  desc: 'Snapshot ro\'yxati (UI)' },
+  { method: 'GET',  path: '/api/v1/rules',                   total: 89,   ok: 89,   e4xx: 0,  e5xx: 0,  avg: 14,  p95: 32,  healthy: true,  desc: 'Offline qoidalar (UI/CRUD)' },
+  { method: 'POST', path: '/api/v1/transactions/{id}/retry', total: 22,   ok: 20,   e4xx: 1,  e5xx: 1,  avg: 178, p95: 410, healthy: true,  desc: 'Failed yozuvni qayta urinish' },
+  { method: 'POST', path: '/api/v1/rules',                   total: 4,    ok: 4,    e4xx: 0,  e5xx: 0,  avg: 24,  p95: 41,  healthy: true,  desc: 'Yangi qoida yaratish' },
+  { method: 'PATCH',path: '/api/v1/rules/{id}',              total: 6,    ok: 6,    e4xx: 0,  e5xx: 0,  avg: 19,  p95: 36,  healthy: true,  desc: 'Qoidani tahrirlash' },
+  { method: 'POST', path: '/api/v1/windows/{id}/force-close',total: 1,    ok: 1,    e4xx: 0,  e5xx: 0,  avg: 312, p95: 312, healthy: true,  desc: 'Faol oynani majburiy yopish (admin)' },
+  { method: 'GET',  path: '/api/v1/health',                  total: 8640, ok: 8640, e4xx: 0,  e5xx: 0,  avg: 4,   p95: 12,  healthy: true,  desc: 'Liveness probe (har 10 s)' },
+  { method: 'POST', path: '/api/v1/settings/mode',           total: 1,    ok: 1,    e4xx: 0,  e5xx: 0,  avg: 41,  p95: 41,  healthy: true,  desc: 'Gateway master switch o\'zgartirish' },
+];
+
+// Real IABS endpoint'lari — XbCashbox.Integration.Fido/Services/ ichidan olingan
+const outboundEndpoints = [
+  // Transaction (IabsTransactionService)
+  { method: 'POST', path: '/1.0.0/transactions',                       service: 'IIabsTransactionService',     total: 2840, ok: 2778, wl: 55, err: 7, avg: 215, healthy: true },
+  // Auth (IabsAuthService)
+  { method: 'POST', path: '/getToken',                                  service: 'IIabsAuthService',            total: 312,  ok: 312,  wl: 0,  err: 0, avg: 89,  healthy: true },
+  // Account (IabsAccountApi)
+  { method: 'GET',  path: '/1.0.0/get-account-details?account=&codeFilial=', service: 'IIabsAccountApi',         total: 612,  ok: 605,  wl: 5,  err: 2, avg: 198, healthy: true },
+  { method: 'GET',  path: '/1.0.0/get-active-accounts/{clientId}',     service: 'IIabsAccountApi',             total: 142,  ok: 142,  wl: 0,  err: 0, avg: 178, healthy: true },
+  { method: 'GET',  path: '/1.0.0/get-account-history/{id}',           service: 'IIabsAccountApi',             total: 56,   ok: 56,   wl: 0,  err: 0, avg: 287, healthy: true },
+  { method: 'POST', path: '/1.0.0/account',                            service: 'IIabsAccountApi',             total: 8,    ok: 8,    wl: 0,  err: 0, avg: 412, healthy: true },
+  // Check (IabsCheckApi) — idempotency recovery
+  { method: 'GET',  path: '/1.0.0/check-request/{requestId}',          service: 'IIabsCheckApi',               total: 17,   ok: 16,   wl: 1,  err: 0, avg: 142, healthy: true },
+  // Common (IabsCommonApi)
+  { method: 'GET',  path: '/1.0.0/get-oper-day',                       service: 'IIabsCommonApi',              total: 24,   ok: 24,   wl: 0,  err: 0, avg: 65,  healthy: true },
+  // Customer (IabsCustomerApi)
+  { method: 'GET',  path: '/1.0.0/get-customer?pnfl=',                  service: 'IIabsCustomerApi',            total: 89,   ok: 87,   wl: 2,  err: 0, avg: 156, healthy: true },
+  { method: 'GET',  path: '/1.0.0/identify-customer',                  service: 'IIabsCustomerApi',            total: 41,   ok: 41,   wl: 0,  err: 0, avg: 134, healthy: true },
+  { method: 'GET',  path: '/1.0.0/check-customer?codeFilial=01125',    service: 'IIabsCustomerApi',            total: 33,   ok: 33,   wl: 0,  err: 0, avg: 98,  healthy: true },
+  { method: 'POST', path: '/1.0.0/create-customer',                    service: 'IIabsCustomerApi',            total: 5,    ok: 5,    wl: 0,  err: 0, avg: 521, healthy: true },
+  // Contractor (IabsContractorApi)
+  { method: 'GET',  path: '/1.0.0/get-juridical-client-info?tin=',     service: 'IIabsContractorApi',          total: 71,   ok: 68,   wl: 3,  err: 0, avg: 187, healthy: true },
+  // Money Transfer (IabsMoneyTransferApi)
+  { method: 'POST', path: '/1.0.0/register-money-transfer',            service: 'IIabsMoneyTransferApi',       total: 28,   ok: 27,   wl: 1,  err: 0, avg: 234, healthy: true },
+  { method: 'POST', path: '/1.0.0/adding-new-offline-transfer',        service: 'IIabsMoneyTransferApi',       total: 4,    ok: 4,    wl: 0,  err: 0, avg: 198, healthy: true },
+  { method: 'GET',  path: '/1.0.0/get-information-money-transfers',    service: 'IIabsMoneyTransferApi',       total: 12,   ok: 12,   wl: 0,  err: 0, avg: 87,  healthy: true },
+  // Currency Operations (IabsCurrencyOperationsService)
+  { method: 'POST', path: '/1.0.0/conversion-order',                   service: 'IIabsCurrencyOperationsService', total: 6, ok: 6, wl: 0, err: 0, avg: 312, healthy: true },
+  { method: 'POST', path: '/1.0.0/purchase-application',               service: 'IIabsCurrencyOperationsService', total: 3, ok: 3, wl: 0, err: 0, avg: 287, healthy: true },
+  { method: 'GET',  path: '/1.0.0/get-conversion-order-data/{id}',     service: 'IIabsCurrencyOperationsService', total: 9, ok: 9, wl: 0, err: 0, avg: 76,  healthy: true },
+  // Currency Rate (IabsCurrencyRateService)
+  { method: 'GET',  path: '/1.0.0/get-cross-rate?destination=&date=',  service: 'IIabsCurrencyRateService',    total: 188,  ok: 188,  wl: 0,  err: 0, avg: 54,  healthy: true },
+  // Munis — payment APIs (IabsMunisApi)
+  { method: 'GET',  path: '/1.0.0/get-payment-types',                  service: 'IIabsMunisApi',               total: 38,   ok: 38,   wl: 0,  err: 0, avg: 67,  healthy: true },
+  { method: 'POST', path: '/1.0.0/make-payment',                       service: 'IIabsMunisApi',               total: 67,   ok: 64,   wl: 3,  err: 0, avg: 256, healthy: true },
+  { method: 'POST', path: '/1.0.0/check-payment',                      service: 'IIabsMunisApi',               total: 67,   ok: 67,   wl: 0,  err: 0, avg: 134, healthy: true },
+  { method: 'POST', path: '/1.0.0/payer-identification',               service: 'IIabsMunisApi',               total: 67,   ok: 67,   wl: 0,  err: 0, avg: 145, healthy: true },
+  { method: 'POST', path: '/1.0.0/register-payment-without-epos',      service: 'IIabsMunisApi',               total: 12,   ok: 12,   wl: 0,  err: 0, avg: 198, healthy: true },
+  { method: 'GET',  path: '/1.0.0/get-reference-esp',                  service: 'IIabsMunisApi',               total: 23,   ok: 23,   wl: 0,  err: 0, avg: 78,  healthy: true },
+  { method: 'GET',  path: '/1.0.0/get-reference-gas',                  service: 'IIabsMunisApi',               total: 19,   ok: 19,   wl: 0,  err: 0, avg: 82,  healthy: true },
+  { method: 'GET',  path: '/1.0.0/get-reference-gnk',                  service: 'IIabsMunisApi',               total: 14,   ok: 14,   wl: 0,  err: 0, avg: 71,  healthy: true },
+  { method: 'GET',  path: '/1.0.0/get-reference-service-providers',    service: 'IIabsMunisApi',               total: 9,    ok: 9,    wl: 0,  err: 0, avg: 65,  healthy: true },
+  { method: 'GET',  path: '/1.0.0/get-receive-datum',                  service: 'IIabsMunisApi',               total: 41,   ok: 41,   wl: 0,  err: 0, avg: 89,  healthy: true },
+  { method: 'GET',  path: '/1.0.0/get-send-datum',                     service: 'IIabsMunisApi',               total: 36,   ok: 36,   wl: 0,  err: 0, avg: 87,  healthy: true },
+  // EISVO (IabsEisvoService)
+  { method: 'GET',  path: '/1.0.0/get-client-idn-list',                service: 'IIabsEisvoService',           total: 22,   ok: 22,   wl: 0,  err: 0, avg: 112, healthy: true },
+  { method: 'GET',  path: '/1.0.0/get-currency-purchase-idn',          service: 'IIabsEisvoService',           total: 7,    ok: 7,    wl: 0,  err: 0, avg: 134, healthy: true },
+  { method: 'GET',  path: '/1.0.0/get-dic-iec',                        service: 'IIabsEisvoService',           total: 11,   ok: 11,   wl: 0,  err: 0, avg: 98,  healthy: true },
+  { method: 'GET',  path: '/1.0.0/get-dic-iec-info',                   service: 'IIabsEisvoService',           total: 8,    ok: 8,    wl: 0,  err: 0, avg: 76,  healthy: true },
+  // Card (IabsCardService)
+  { method: 'GET',  path: '/1.0.0/get-transacts-list',                 service: 'IIabsCardService',            total: 19,   ok: 19,   wl: 0,  err: 0, avg: 187, healthy: true },
+  // HR (IabsHrService) — old API path
+  { method: 'GET',  path: '/all_user/user_info',                       service: 'IIabsHrService',              total: 6,    ok: 6,    wl: 0,  err: 0, avg: 198, healthy: true },
+  // GSP / Payme bridge (GspService)
+  { method: 'GET',  path: '/1.0.0/identify-customer (GSP)',            service: 'IGspService',                 total: 14,   ok: 14,   wl: 0,  err: 0, avg: 234, healthy: true },
+];
+
+// Log manbalari (src) — Gateway tomondagi haqiqiy class nomlari va Fido adapter:
+// AbsGatewayController, FidoTransactionPort, FidoAccountPort, FlushJob, OutboxDispatcher,
+// WindowMatcher, StatusPoller (cashbox tomonda)
+const logEntries = [
+  { ts: '14:42:03', level: 'INFO',  src: 'AbsGatewayController', msg: 'POST /api/v1/transactions accepted in QUEUED mode (TableId=3041, rule: NIGHT_BATCH_01125)', cid: 'cor-7f2e1d3b' },
+  { ts: '14:42:01', level: 'INFO',  src: 'FidoTransactionPort',  msg: 'IABS POST /1.0.0/transactions → 200 OK, code=0, transactionId=IBS-2026052300892, latency=187ms', cid: 'cor-8a3f...e21c' },
+  { ts: '14:41:55', level: 'WARN',  src: 'FlushJob',             msg: 'IABS returned code 2 (EXTERNAL_ID_ALREADY_REGISTERED), recovering via IIabsCheckApi GET /1.0.0/check-request/{id}', cid: 'cor-5e21...9d33' },
+  { ts: '14:41:42', level: 'ERROR', src: 'FidoTransactionPort',  msg: 'IABS POST /1.0.0/transactions → 200 OK, code=45 (ACCOUNT_BLOCKED_ARREST), permanent_failure=true', cid: 'cor-5e21...9d33' },
+  { ts: '14:41:33', level: 'INFO',  src: 'OutboxDispatcher',     msg: 'Picked 47 pending messages, dispatching in parallel (max=10)', cid: '—' },
+  { ts: '14:41:21', level: 'INFO',  src: 'FidoAccountPort',      msg: 'IABS GET /1.0.0/get-account-details?account=9360911346001000056&codeFilial=01125 → 200 OK, saldo=12500000, currency=UZS, latency=178ms', cid: 'cor-4c8e...92fa' },
+  { ts: '14:41:18', level: 'INFO',  src: 'AbsGatewayController', msg: 'GET /api/v1/balance/9360911346001000056 → cache miss, calling IIabsAccountApi.GetDetailsAsync', cid: 'cor-4c8e...92fa' },
+  { ts: '14:41:09', level: 'ERROR', src: 'FidoTransactionPort',  msg: 'IABS POST /1.0.0/transactions → 200 OK, code=25 (SENDER_ACCOUNT_NOT_CASHIER), tx=ICO-1457', cid: 'cor-7f91...2a5e' },
+  { ts: '14:40:58', level: 'INFO',  src: 'WindowMatcher',        msg: 'TableId=3041 + account 9360911346001000095 matched rule NIGHT_BATCH_01125 (priority=10), queued', cid: 'cor-5e21...9d33' },
+  { ts: '14:40:32', level: 'INFO',  src: 'FidoTransactionPort',  msg: 'IABS POST /1.0.0/conversion-order → 200 OK, code=0, operationId=42188, latency=312ms', cid: 'cor-9a01...77ee' },
+  { ts: '14:40:14', level: 'INFO',  src: 'SnapshotService',      msg: 'IABS GET /1.0.0/get-account-details?account=9360911346001000095&codeFilial=01125 → snapshot captured, saldo_at_open=2000000', cid: 'cor-5e21...9d33' },
+  { ts: '14:40:12', level: 'DEBUG', src: 'StatusPoller',         msg: 'Cashbox poll: 12 GATEWAY_DELIVERED rows checked, 2 transitioned to DELIVERED', cid: '—' },
+  { ts: '14:39:48', level: 'INFO',  src: 'FidoTransactionPort',  msg: 'IABS POST /1.0.0/make-payment (Munis) → 200 OK, code=0, paymentId=88712, latency=256ms', cid: 'cor-c12d...88a4' },
+  { ts: '14:39:22', level: 'INFO',  src: 'FidoAccountPort',      msg: 'IABS GET /1.0.0/get-oper-day → 200 OK, operDay=23.05.2026, latency=65ms', cid: '—' },
+  { ts: '14:38:23', level: 'INFO',  src: 'FidoTransactionPort',  msg: 'IABS POST /1.0.0/transactions → 200 OK, code=0, transactionId=IBS-2026052300892', cid: 'cor-3a72...4c1f' },
+  { ts: '14:38:21', level: 'INFO',  src: 'AbsGatewayController', msg: 'POST /api/v1/transactions accepted in SYNC mode (TableId=3021, no rule)', cid: 'cor-3a72...4c1f' },
+  { ts: '14:37:52', level: 'INFO',  src: 'FidoTransactionPort',  msg: 'IABS POST /1.0.0/register-money-transfer → 200 OK, code=0, transferId=MT-44523, latency=234ms', cid: 'cor-b8f4...d019' },
+  { ts: '14:37:11', level: 'INFO',  src: 'FidoAccountPort',      msg: 'IABS GET /1.0.0/get-juridical-client-info?tin=304567890 → 200 OK, latency=187ms', cid: 'cor-5e21...9d33' },
+  { ts: '14:36:45', level: 'DEBUG', src: 'IabsAuthService',      msg: 'IABS POST /getToken → 200 OK, token cached (TTL 50min)', cid: '—' },
+];
+
+function renderKPIs() {
+  const total = inboundEndpoints.reduce((s, e) => s + e.total, 0);
+  const errors = inboundEndpoints.reduce((s, e) => s + e.e4xx + e.e5xx, 0);
+  const errPct = ((errors / total) * 100).toFixed(2);
+  const avgLat = Math.round(inboundEndpoints.reduce((s, e) => s + e.avg * e.total, 0) / total);
+  const outboundTotal = outboundEndpoints.reduce((s, e) => s + e.total, 0);
+
+  document.getElementById('kpiRow').innerHTML = `
+    <div class="grid-4">
+      <div class="kpi">
+        <div class="kpi-label">Inbound jami</div>
+        <div class="kpi-value tnum">${total.toLocaleString('uz-UZ').replace(/,/g,' ')}</div>
+        <div class="kpi-trend"><span>Cashbox → Gateway</span></div>
+      </div>
+      <div class="kpi ok">
+        <div class="kpi-label">O'rtacha latency</div>
+        <div class="kpi-value tnum">${avgLat}<span style="font-size: 16px"> ms</span></div>
+        <div class="kpi-trend"><span>Weighted by request count</span></div>
+      </div>
+      <div class="kpi ${errPct > 1 ? 'danger' : 'warn'}">
+        <div class="kpi-label">Xato darajasi</div>
+        <div class="kpi-value tnum">${errPct}<span style="font-size: 16px">%</span></div>
+        <div class="kpi-trend"><span>${errors} ta xato</span></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Outbound jami</div>
+        <div class="kpi-value tnum">${outboundTotal.toLocaleString('uz-UZ').replace(/,/g,' ')}</div>
+        <div class="kpi-trend"><span>Gateway → IABS</span></div>
+      </div>
+    </div>
+  `;
+}
+
+function renderTrafficChart() {
+  // 24 hourly buckets — total inbound traffic split by 2xx/4xx/5xx
+  const buckets = [];
+  for (let i = 0; i < 24; i++) {
+    const ok = 80 + Math.round(Math.sin(i * 0.4) * 40 + Math.random() * 30);
+    buckets.push({ ok, e4xx: i === 8 ? 5 : (i === 14 ? 2 : 0), e5xx: i === 11 ? 1 : 0 });
+  }
+  const max = Math.max(...buckets.map(b => b.ok + b.e4xx + b.e5xx));
+  const labels = ['15:00','20:00','00:00','06:00','10:00','14:00'];
+
+  document.getElementById('trafficChart').innerHTML = `
+    <div class="axis-y">
+      <span>${max}</span><span>${Math.round(max*0.75)}</span><span>${Math.round(max*0.5)}</span><span>${Math.round(max*0.25)}</span><span>0</span>
+    </div>
+    <div class="chart-bars">
+      ${buckets.map((b, i) => `
+        <div class="chart-bar" data-tip="${(15+i)%24}:00 · ✓${b.ok} · 4xx ${b.e4xx} · 5xx ${b.e5xx}">
+          ${b.e5xx ? `<div class="seg seg-failed" style="height:${(b.e5xx/max)*180}px"></div>` : ''}
+          ${b.e4xx ? `<div class="seg seg-queued" style="height:${(b.e4xx/max)*180}px"></div>` : ''}
+          <div class="seg" style="height:${(b.ok/max)*180}px; background: var(--primary);"></div>
+        </div>
+      `).join('')}
+    </div>
+    <div class="chart-axis-x">${labels.map(l => `<span>${l}</span>`).join('')}</div>
+  `;
+}
+
+function renderTopEndpoints() {
+  const top = [...inboundEndpoints].sort((a, b) => b.total - a.total).slice(0, 5);
+  const max = top[0].total;
+  document.getElementById('topEndpoints').innerHTML = top.map(e => `
+    <div style="margin-bottom: 12px;">
+      <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom: 4px;">
+        <span style="font-size: 12.5px; color: var(--text-2); font-family: 'JetBrains Mono', monospace; font-size: 11.5px;">
+          <span class="pill pill-slate" style="margin-right: 4px;">${e.method}</span>${e.path.replace('/api/v1/','/')}
+        </span>
+        <span class="tnum" style="font-weight: 600; font-size: 13px">${e.total.toLocaleString('uz-UZ').replace(/,/g,' ')}</span>
+      </div>
+      <div class="pb"><div style="width: ${(e.total / max * 100).toFixed(1)}%; background: var(--primary)"></div></div>
+    </div>
+  `).join('');
+}
+
+function renderInbound() {
+  document.getElementById('inboundTable').innerHTML = inboundEndpoints.map(e => {
+    const errPct = ((e.e4xx + e.e5xx) / e.total) * 100;
+    const healthPill = errPct < 1 ? '<span class="pill pill-green"><span class="dot"></span>OK</span>'
+                   : errPct < 5 ? '<span class="pill pill-amber"><span class="dot"></span>Diqqat</span>'
+                   : '<span class="pill pill-rose"><span class="dot"></span>Muammoli</span>';
+    return `
+      <tr>
+        <td>
+          <div style="display:flex; align-items:center; gap: 8px;">
+            <span class="pill pill-${e.method === 'GET' ? 'blue' : e.method === 'POST' ? 'green' : 'amber'}" style="font-family: 'JetBrains Mono', monospace;">${e.method}</span>
+            <span class="mono">${e.path}</span>
+          </div>
+          <div class="muted" style="font-size: 11.5px; margin-top: 3px; margin-left: 4px;">${e.desc}</div>
+        </td>
+        <td style="text-align:right" class="tnum"><strong>${e.total.toLocaleString('uz-UZ').replace(/,/g,' ')}</strong></td>
+        <td style="text-align:right" class="tnum" style="color: var(--green)">${e.ok}</td>
+        <td style="text-align:right" class="tnum">${e.e4xx ? `<span style="color: var(--amber); font-weight: 500">${e.e4xx}</span>` : '<span class="muted">0</span>'}</td>
+        <td style="text-align:right" class="tnum">${e.e5xx ? `<span style="color: var(--rose); font-weight: 500">${e.e5xx}</span>` : '<span class="muted">0</span>'}</td>
+        <td style="text-align:right" class="tnum">${e.avg} ms</td>
+        <td style="text-align:right" class="tnum muted">${e.p95} ms</td>
+        <td>${healthPill}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function renderOutbound() {
+  // Sort by total traffic descending
+  const sorted = [...outboundEndpoints].sort((a, b) => b.total - a.total);
+  document.getElementById('outboundTable').innerHTML = sorted.map(e => {
+    const errPct = ((e.wl + e.err) / e.total) * 100;
+    const healthPill = errPct < 1   ? '<span class="pill pill-green"><span class="dot"></span>OK</span>'
+                     : errPct < 5   ? '<span class="pill pill-amber"><span class="dot"></span>Diqqat</span>'
+                     :                '<span class="pill pill-rose"><span class="dot"></span>Muammoli</span>';
+    const methodColor = e.method === 'GET' ? 'blue' : e.method === 'POST' ? 'green' : 'amber';
+    return `
+      <tr>
+        <td>
+          <div style="display:flex; align-items:center; gap: 8px;">
+            <span class="pill pill-${methodColor}" style="font-family: 'JetBrains Mono', monospace;">${e.method}</span>
+            <span class="mono" style="font-size: 12px;">${e.path}</span>
+          </div>
+        </td>
+        <td class="mono muted" style="font-size: 11.5px;">${e.service}</td>
+        <td style="text-align:right" class="tnum"><strong>${e.total.toLocaleString('uz-UZ').replace(/,/g,' ')}</strong></td>
+        <td style="text-align:right" class="tnum" style="color: var(--green)">${e.ok}</td>
+        <td style="text-align:right" class="tnum">${e.wl ? `<span style="color: var(--amber); font-weight: 500">${e.wl}</span>` : '<span class="muted">0</span>'}</td>
+        <td style="text-align:right" class="tnum">${e.err ? `<span style="color: var(--rose); font-weight: 500">${e.err}</span>` : '<span class="muted">0</span>'}</td>
+        <td style="text-align:right" class="tnum">${e.avg} ms</td>
+        <td>${healthPill}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function renderLogs() {
+  const level = document.getElementById('logLevel').value;
+  const q = document.getElementById('logSearch').value.toLowerCase();
+
+  const filtered = logEntries.filter(l => {
+    if (level && l.level !== level) return false;
+    if (q && !`${l.msg} ${l.cid} ${l.src}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  const colorMap = { INFO: 'pill-blue', WARN: 'pill-amber', ERROR: 'pill-rose', DEBUG: 'pill-slate' };
+
+  document.getElementById('logsBody').innerHTML = filtered.map(l => `
+    <tr>
+      <td class="muted tnum mono" style="font-size: 11.5px;">${l.ts}</td>
+      <td><span class="pill ${colorMap[l.level]}" style="font-size: 10.5px;">${l.level}</span></td>
+      <td class="mono" style="font-size: 12px;">${l.src}</td>
+      <td style="font-size: 12.5px;">${l.msg}</td>
+      <td class="mono muted" style="font-size: 11.5px;">${l.cid}</td>
+    </tr>
+  `).join('') || `<tr><td colspan="5" class="empty">Filtrlarga mos yozuv topilmadi</td></tr>`;
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('hidden', c.id !== `tab-${name}`));
+}
+
+renderKPIs();
+renderTrafficChart();
+renderTopEndpoints();
+renderInbound();
+renderOutbound();
+renderLogs();
+</script>
+
+</body>
+</html>

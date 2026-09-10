@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ABS Gateway — Snapshot va drift</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<main class="main">
+  <div id="kpiRow"></div>
+  <div class="spacer"></div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="active" onclick="switchTab('active')">Faol oynalar</button>
+    <button class="tab" data-tab="history" onclick="switchTab('history')">Yopilgan oynalar (tarix)</button>
+    <button class="tab" data-tab="legend" onclick="switchTab('legend')">Severity chegaralari</button>
+  </div>
+
+  <!-- ACTIVE TAB -->
+  <div id="tab-active" class="tab-content">
+    <div class="card" style="border-color: var(--amber-100); background: var(--amber-50);">
+      <div class="card-head" style="border-color: var(--amber-100); background: transparent;">
+        <div>
+          <h3 class="card-title" style="color: var(--amber)">Faol oyna: NIGHT_BATCH_01125</h3>
+          <div class="card-sub" style="color: var(--amber)">22.05.2026 22:00 → 23.05.2026 07:00 · Yopilishigacha 16 soat 18 daqiqa</div>
+        </div>
+        <div style="display:flex; gap: 8px;">
+          <button class="btn btn-secondary" onclick="GW.toast('Oyna detali (mockup)')">Oynani ko'rish</button>
+          <button class="btn btn-danger" onclick="forceClose()">Erta yopish (admin)</button>
+        </div>
+      </div>
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Hisob</th>
+            <th style="text-align:right">Saldo (ochilganda)</th>
+            <th style="text-align:right">Navbatdagi summa</th>
+            <th style="text-align:right">Prognozli qoldiq</th>
+            <th>Snapshot vaqti</th>
+            <th>Holati</th>
+          </tr>
+        </thead>
+        <tbody id="activeBody"></tbody>
+      </table>
+    </div>
+
+    <div class="spacer-sm"></div>
+
+    <div class="banner danger" id="negBanner" style="display: none;">
+      <div id="negBannerIcon"></div>
+      <div>
+        <div class="banner-title">Yetarli mablag' yo'q — flush rad etilishi mumkin</div>
+        <div class="banner-text">
+          <span class="mono">9360 9113 4600 1000 095</span> hisobining prognozli qoldig'i manfiy.
+          Oyna yopilishi bilan flush vaqtida ABS rad qilishi mumkin (kod 45 ACCOUNT_BLOCKED_ARREST yoki yetarli mablag' yo'qligi).
+          Hisob blokirovkasi yoki yetarli mablag' tekshiruvi tavsiya etiladi.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORY TAB -->
+  <div id="tab-history" class="tab-content hidden">
+    <div class="card" style="padding: 0; overflow: hidden;">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Yopilgan oynalar bo'yicha drift hodisalari</h3>
+          <div class="card-sub">expected = saldo_at_open + Σ(navbatdagi summa) · drift = saldo_at_close − expected</div>
+        </div>
+        <div style="display:flex; gap: 8px;">
+          <select class="btn btn-secondary" id="severityFilter" onchange="renderHistory()">
+            <option value="">Barcha severity</option>
+            <option value="CRITICAL">Faqat CRITICAL</option>
+            <option value="WARN">Faqat WARN</option>
+            <option value="INFO">Faqat INFO</option>
+            <option value="OK">drift yo'q</option>
+            <option value="SKIPPED">SKIPPED</option>
+          </select>
+        </div>
+      </div>
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Oyna</th><th>Hisob</th>
+            <th style="text-align:right">Saldo (boshda)</th>
+            <th style="text-align:right">Yig'indi</th>
+            <th style="text-align:right">Expected</th>
+            <th style="text-align:right">Saldo (oxirida)</th>
+            <th style="text-align:right">Drift</th>
+            <th>Severity</th>
+            <th>Tasdiq</th>
+          </tr>
+        </thead>
+        <tbody id="histBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- LEGEND TAB -->
+  <div id="tab-legend" class="tab-content hidden">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Severity chegaralari (UZS bo'yicha)</h3>
+          <div class="card-sub">Ushbu qiymatlar Sozlamalar sahifasidan o'zgartiriladi</div>
+        </div>
+        <a href="settings.html" style="color: var(--primary); font-size: 13px; text-decoration: none;">Sozlamalarni ochish →</a>
+      </div>
+      <div class="card-body">
+        <div class="grid-3">
+          <div style="border:1px solid var(--primary-100); border-radius: 10px; padding: 16px;">
+            <span class="pill pill-blue"><span class="dot"></span>INFO</span>
+            <div style="margin-top: 10px; font-size: 13px; color: var(--text-2);">
+              <code class="mono">|drift| ≤ 100 000 UZS</code><br>
+              Keng tarqalgan kichik farqlar. Hisobotda ko'rinadi, alohida ishlov shart emas.
+            </div>
+          </div>
+          <div style="border:1px solid var(--amber-100); border-radius: 10px; padding: 16px;">
+            <span class="pill pill-amber"><span class="dot"></span>WARN</span>
+            <div style="margin-top: 10px; font-size: 13px; color: var(--text-2);">
+              <code class="mono">100 000 &lt; |drift| ≤ 10 M UZS</code><br>
+              Diqqat talab qiladi. Operator tomondan tasdiqlanishi tavsiya etiladi.
+            </div>
+          </div>
+          <div style="border:1px solid var(--rose-100); border-radius: 10px; padding: 16px;">
+            <span class="pill pill-rose"><span class="dot"></span>CRITICAL</span>
+            <div style="margin-top: 10px; font-size: 13px; color: var(--text-2);">
+              <code class="mono">|drift| &gt; 10 M UZS</code><br>
+              Darhol tekshiruv kerak. Hisob qatorlarini va vakil tranzaksiyalarni ko'rib chiqing.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="app.js"></script>
+<script>
+GW.renderShell({
+  sub: 'Offline oyna boshlanishida olingan saldo va oyna yopilganda IABS\'dan o\'qilgan haqiqiy saldo o\'rtasidagi farq',
+  actions: `<button class="btn btn-secondary" onclick="GW.toast('Hisobot generatsiya qilindi (mockup)')">${GW.ICONS.download}Drift hisoboti</button>`
+});
+
+document.getElementById('negBannerIcon').innerHTML = GW.ICONS.warn;
+
+const active = GW.Store.get('activeSnapshots');
+
+function renderKPIs() {
+  const snaps = GW.Store.get('snapshots');
+  const total = snaps.length;
+  const driftCount = snaps.filter(s => s.severity === 'INFO' || s.severity === 'WARN').length;
+  const critical = snaps.filter(s => s.severity === 'CRITICAL').length;
+  const unack = snaps.filter(s => !s.acknowledged && (s.severity === 'INFO' || s.severity === 'WARN' || s.severity === 'CRITICAL')).length;
+
+  document.getElementById('kpiRow').innerHTML = `
+    <div class="grid-4">
+      <div class="kpi">
+        <div class="kpi-label">Jami snapshot</div>
+        <div class="kpi-value tnum">${total}</div>
+        <div class="kpi-trend"><span>Oxirgi 7 kun</span></div>
+      </div>
+      <div class="kpi warn">
+        <div class="kpi-label">Drift aniqlandi</div>
+        <div class="kpi-value tnum">${driftCount}</div>
+        <div class="kpi-trend"><span>INFO + WARN</span></div>
+      </div>
+      <div class="kpi danger">
+        <div class="kpi-label">CRITICAL drift</div>
+        <div class="kpi-value tnum">${critical}</div>
+        <div class="kpi-trend"><span>Oxirgi 7 kun</span></div>
+      </div>
+      <div class="kpi warn">
+        <div class="kpi-label">Tasdiqlanmagan</div>
+        <div class="kpi-value tnum">${unack}</div>
+        <div class="kpi-trend"><span>Operator ko'rib chiqishi kerak</span></div>
+      </div>
+    </div>
+  `;
+}
+
+function renderActive() {
+  document.getElementById('activeBody').innerHTML = active.map(a => {
+    const negative = a.projected < 0;
+    return `
+      <tr class="${negative ? 'row-danger' : ''}">
+        <td class="acct">${GW.fmtAccount(a.account)}</td>
+        <td style="text-align:right" class="tnum">${GW.fmtAmount(a.saldoOpen)}</td>
+        <td style="text-align:right" class="tnum" style="color: ${negative ? 'var(--rose)' : 'var(--amber)'}">
+          ${a.queuedSum < 0 ? '−' : ''}${GW.fmtAmount(Math.abs(a.queuedSum))} (${a.queuedCount})
+        </td>
+        <td style="text-align:right" class="tnum"><strong style="color: ${negative ? 'var(--rose)' : 'var(--text)'}">${a.projected < 0 ? '−' : ''}${GW.fmtAmount(Math.abs(a.projected))}</strong></td>
+        <td class="muted tnum" style="font-size: 11.5px;">${GW.fmtDateTime(a.capturedAt)}</td>
+        <td>
+          ${negative
+            ? `<span class="pill pill-rose"><span class="dot"></span>Mablag' yetishmaydi</span>`
+            : `<span class="pill pill-blue"><span class="dot"></span>Faol</span>`}
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  if (active.some(a => a.projected < 0)) {
+    document.getElementById('negBanner').style.display = 'flex';
+  }
+}
+
+function renderHistory() {
+  const sev = document.getElementById('severityFilter').value;
+  const snaps = GW.Store.get('snapshots').filter(s => !sev || s.severity === sev);
+
+  document.getElementById('histBody').innerHTML = snaps.map(s => {
+    const expected = s.saldoOpen != null ? s.saldoOpen + s.signedSum : null;
+    const drift = expected != null && s.saldoClose != null ? s.saldoClose - expected : null;
+
+    let sevPill = '';
+    if (s.severity === 'CRITICAL') sevPill = `<span class="pill pill-rose"><span class="dot"></span>CRITICAL</span>`;
+    else if (s.severity === 'WARN') sevPill = `<span class="pill pill-amber"><span class="dot"></span>WARN</span>`;
+    else if (s.severity === 'INFO') sevPill = `<span class="pill pill-blue"><span class="dot"></span>INFO</span>`;
+    else if (s.severity === 'OK') sevPill = `<span class="pill pill-green"><span class="dot"></span>—</span>`;
+    else if (s.severity === 'SKIPPED') sevPill = `<span class="pill pill-slate"><span class="dot"></span>SKIPPED</span>`;
+
+    const rowClass = (s.severity === 'INFO' || s.severity === 'WARN') ? 'row-warn' : (s.severity === 'CRITICAL' ? 'row-danger' : '');
+    return `
+      <tr class="${rowClass}">
+        <td>
+          <div style="font-size: 12.5px; font-weight: 500">${s.windowName}</div>
+          <div class="muted" style="font-size: 11px;">${GW.fmtDateTime(s.windowStart)} → ${GW.fmtDateTime(s.windowEnd)}</div>
+        </td>
+        <td class="acct" style="font-size: 12px;">${GW.fmtAccount(s.account)}</td>
+        <td style="text-align:right" class="tnum">${s.saldoOpen != null ? GW.fmtAmount(s.saldoOpen) : '<span class="muted">—</span>'}</td>
+        <td style="text-align:right" class="tnum" style="color: var(--amber)">${s.saldoOpen != null ? (s.signedSum < 0 ? '−' : '') + GW.fmtAmount(Math.abs(s.signedSum)) : '<span class="muted">snapshot olinmadi</span>'}</td>
+        <td style="text-align:right" class="tnum">${expected != null ? GW.fmtAmount(expected) : '<span class="muted">—</span>'}</td>
+        <td style="text-align:right" class="tnum">${s.saldoClose != null ? GW.fmtAmount(s.saldoClose) : '<span class="muted">—</span>'}</td>
+        <td style="text-align:right" class="tnum">${drift != null ? `<strong style="color:${drift === 0 ? 'var(--green)' : 'var(--amber)'}">${drift < 0 ? '−' : (drift > 0 ? '+' : '')}${GW.fmtAmount(Math.abs(drift))}</strong>` : '<span class="muted">N/A</span>'}</td>
+        <td>${sevPill}</td>
+        <td>
+          ${s.acknowledged
+            ? `<span class="muted" style="font-size: 11.5px;">✓ tasdiqlangan</span>`
+            : (s.severity === 'INFO' || s.severity === 'WARN' || s.severity === 'CRITICAL'
+                ? `<button class="btn btn-secondary btn-sm" onclick="acknowledge('${s.id}')">Tasdiqlash</button>`
+                : '<span class="muted" style="font-size: 11.5px;">—</span>')}
+        </td>
+      </tr>
+    `;
+  }).join('') || `<tr><td colspan="9" class="empty">Filtrlarga mos yozuv topilmadi</td></tr>`;
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('hidden', c.id !== `tab-${name}`));
+}
+
+function acknowledge(id) {
+  const snaps = GW.Store.get('snapshots');
+  const s = snaps.find(x => x.id === id);
+  if (!s) return;
+  s.acknowledged = true;
+  GW.Store.save();
+  renderHistory();
+  renderKPIs();
+  GW.toast('Drift tasdiqlandi');
+}
+
+function forceClose() {
+  if (!confirm('Faol oyna majburiy yopilsinmi? Joriy navbatdagi tranzaksiyalar darhol flush jarayoniga o\'tadi.')) return;
+  GW.toast('Oyna majburiy yopildi. Flush boshlandi (mockup)', 'success');
+}
+
+renderKPIs();
+renderActive();
+renderHistory();
+</script>
+
+</body>
+</html>

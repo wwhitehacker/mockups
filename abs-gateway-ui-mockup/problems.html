@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ABS Gateway — Muammoli tranzaksiyalar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<main class="main">
+  <div id="kpiRow"></div>
+  <div class="spacer"></div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="accounts" onclick="switchTab('accounts')">Muammoli hisoblar</button>
+    <button class="tab" data-tab="transactions" onclick="switchTab('transactions')">Muammoli tranzaksiyalar (batafsil)</button>
+  </div>
+
+  <!-- TAB: ACCOUNTS -->
+  <div id="tab-accounts" class="tab-content">
+    <div class="card" style="padding: 0; overflow: hidden;">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Muammoli hisoblar (agregatsiya)</h3>
+          <div class="card-sub">Bir hisobda 1 dan ortiq xato bo'lsa — bu yerda umumlashtirilgan ko'rinishda</div>
+        </div>
+      </div>
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Hisob raqami</th><th>Filial</th><th>Asosiy sabab (oxirgi)</th>
+            <th style="text-align:right">Xato soni</th>
+            <th style="text-align:right">Bloklangan summa</th>
+            <th>Oxirgi xato</th>
+            <th>Tavsiya</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="acctsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB: TRANSACTIONS -->
+  <div id="tab-transactions" class="tab-content hidden">
+    <div class="card" style="padding: 0; overflow: hidden;">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Muammoli tranzaksiyalar (batafsil)</h3>
+          <div class="card-sub" id="txCountSub"></div>
+        </div>
+        <div style="display:flex; gap: 8px;">
+          <button class="btn btn-secondary" onclick="bulkRetry()">Tanlanganlarni qayta urinish</button>
+          <button class="btn btn-danger" onclick="bulkDismiss()">Tanlanganlarni e'tibordan o'chirish</button>
+        </div>
+      </div>
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th style="width: 40px"><input type="checkbox" id="selAll" onclick="toggleAll(this.checked)"></th>
+            <th>Doc №</th><th>Hisob</th><th style="text-align:right">Summa</th>
+            <th>IABS kodi · sabab</th><th>Urinishlar</th><th>Vaqti</th><th>Holati</th><th>Harakat</th>
+          </tr>
+        </thead>
+        <tbody id="probsBody"></tbody>
+      </table>
+    </div>
+
+    <div class="spacer-sm"></div>
+
+    <div class="banner danger">
+      ${''/* warn icon will be inserted by JS */ ''}
+      <div id="bannerIcon"></div>
+      <div>
+        <div class="banner-title">Diqqat: permanent fail tranzaksiyalar avtomatik kompensatsiya qilinmaydi</div>
+        <div class="banner-text">
+          Bu yozuvlar uchun cashbox tomondagi <span class="mono">acc_turnover</span> qatorlari saqlanib qolgan,
+          lekin ABS'ga yetkazilmagan. Hisob blokirovkasi (kod 45) yoki kassir-bo'lmagan hisobdan kelgan operatsiya (kod 25) holatlarida —
+          operator qo'lda kompensatsiya o'tkazmasi yaratishi va asl tranzaksiyani <em>e'tibordan o'chirib</em> qo'yishi kerak.
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="app.js"></script>
+<script>
+GW.renderShell({
+  sub: 'Operator e\'tibori talab qiladigan yozuvlar — ABS rad qildi, retry max\'ga yetdi, yoki oldindagi qatorga bog\'liq bo\'lib ushlab qolingan',
+  actions: `<button class="btn btn-secondary" onclick="GW.toast('Operator hisoboti eksport qilindi (mockup)')">${GW.ICONS.download}Operator hisoboti</button>`
+});
+
+const allTxs = GW.Store.get('transactions');
+const probTxs = allTxs.filter(t =>
+  t.status === 'ERROR_RESPONSE' || t.status === 'ACCOUNT_BLOCKED' || t.status === 'HELD_AFTER_PRIOR_FAIL'
+);
+
+function renderKPIs() {
+  const permFail = probTxs.filter(t => t.status === 'ERROR_RESPONSE' || t.status === 'ACCOUNT_BLOCKED').length;
+  const held = probTxs.filter(t => t.status === 'HELD_AFTER_PRIOR_FAIL').length;
+  const accs = new Set(probTxs.map(t => t.status === 'ACCOUNT_BLOCKED' || t.iabsCode === 25 ? t.credit : t.credit)).size;
+  const sum = probTxs.reduce((s, t) => s + t.amount, 0);
+
+  document.getElementById('kpiRow').innerHTML = `
+    <div class="grid-4">
+      <div class="kpi danger">
+        <div class="kpi-label">Permanent fail</div>
+        <div class="kpi-value tnum">${permFail}</div>
+        <div class="kpi-trend"><span>Whitelist xatolar, qo'lda hal qiladi</span></div>
+      </div>
+      <div class="kpi warn">
+        <div class="kpi-label">Held (oldingisi xato)</div>
+        <div class="kpi-value tnum">${held}</div>
+        <div class="kpi-trend"><span>Oldingi item bilan bog'liq</span></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Muammoli hisoblar</div>
+        <div class="kpi-value tnum">${accs}</div>
+        <div class="kpi-trend"><span>Noyob hisob raqamlari</span></div>
+      </div>
+      <div class="kpi danger">
+        <div class="kpi-label">Jami xato summa</div>
+        <div class="kpi-value tnum">${GW.fmtAmount(sum, 0)}</div>
+        <div class="kpi-trend"><span>UZS · ABS ga yetkazilmadi</span></div>
+      </div>
+    </div>
+  `;
+}
+
+function renderAccountAggregation() {
+  const map = new Map();
+  for (const t of probTxs) {
+    const acc = (t.status === 'ACCOUNT_BLOCKED' || t.iabsCodeMsg === 'RECEIVER_ACCOUNT_NOT_FOUND') ? t.credit : t.credit;
+    if (!map.has(acc)) map.set(acc, { acc, branch: t.branch, txs: [], lastErr: t });
+    const entry = map.get(acc);
+    entry.txs.push(t);
+    if (new Date(t.receivedAt) > new Date(entry.lastErr.receivedAt)) entry.lastErr = t;
+  }
+
+  const accs = [...map.values()];
+  document.getElementById('acctsBody').innerHTML = accs.map(a => {
+    const main = a.lastErr;
+    const sumBlocked = a.txs.reduce((s, t) => s + t.amount, 0);
+    let recommendation = '';
+    if (main.iabsCode === 45) recommendation = 'Hisob arestini tekshirish';
+    else if (main.iabsCode === 25) recommendation = 'AllowTransaction sozlamasini tekshirish';
+    else if (main.iabsCode === 15) recommendation = 'Mavjud hisob raqamini tekshirish';
+    else recommendation = 'Operator ko\'rib chiqishi kerak';
+
+    const rowClass = main.status === 'HELD_AFTER_PRIOR_FAIL' ? 'row-warn' : 'row-danger';
+    return `
+      <tr class="${rowClass}">
+        <td class="acct">${GW.fmtAccount(a.acc)}</td>
+        <td>${a.branch}</td>
+        <td><strong>${main.iabsCodeMsg || main.status}</strong>${main.iabsCode != null ? ` (${main.iabsCode})` : ''}</td>
+        <td style="text-align:right" class="tnum">${a.txs.length}</td>
+        <td style="text-align:right" class="tnum" style="color:var(--rose); font-weight:600">${GW.fmtAmount(sumBlocked)}</td>
+        <td class="muted tnum">${GW.fmtDateTime(main.receivedAt)}</td>
+        <td>${recommendation}</td>
+        <td class="table-actions">
+          <button onclick="switchTab('transactions'); setTimeout(() => filterByAccount('${a.acc}'), 0)">Tranzaksiyalar →</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function renderProblemTxs(filtered) {
+  const list = filtered || probTxs;
+  document.getElementById('txCountSub').textContent = `${list.length} ta yozuv · ABS ga yetkazilmagan`;
+  document.getElementById('probsBody').innerHTML = list.map(t => {
+    const rowClass = t.status === 'HELD_AFTER_PRIOR_FAIL' ? 'row-warn' : 'row-danger';
+    return `
+      <tr class="${rowClass}" style="cursor:pointer" onclick="openDetail('${t.id}')">
+        <td onclick="event.stopPropagation()"><input type="checkbox" class="sel" data-id="${t.id}"></td>
+        <td class="mono">${t.docNumber}</td>
+        <td class="acct" style="font-size: 11.5px;">${GW.fmtAccount(t.credit)}</td>
+        <td style="text-align:right" class="tnum">${GW.fmtAmount(t.amount)}</td>
+        <td>${t.iabsCode != null ? `<strong style="color:var(--rose)">${t.iabsCode}</strong> · ${t.iabsCodeMsg}` : '<span class="muted">— (held)</span>'}</td>
+        <td>1 / 1</td>
+        <td class="muted tnum">${GW.fmtDateTime(t.receivedAt)}</td>
+        <td>${GW.statusPill(t.status)}</td>
+        <td class="table-actions" onclick="event.stopPropagation()">
+          <button onclick="retryOne('${t.id}')">Qayta urinish</button>
+          <span class="sep">·</span>
+          <button class="danger" onclick="dismiss('${t.id}')">E'tibordan o'chir</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function openDetail(id) {
+  const t = probTxs.find(x => x.id === id) || GW.Store.get('transactions').find(x => x.id === id);
+  if (!t) return;
+  const isFailed = t.status === 'ERROR_RESPONSE' || t.status === 'ACCOUNT_BLOCKED' || t.status === 'HELD_AFTER_PRIOR_FAIL';
+
+  const footer = isFailed ? `
+    <button class="btn btn-secondary" onclick="GW.closeSlideover()">Yopish</button>
+    <button class="btn btn-secondary" onclick="retryOne('${t.id}'); GW.closeSlideover()">Qayta urinish</button>
+    <button class="btn btn-danger"    onclick="dismiss('${t.id}'); GW.closeSlideover()">E'tibordan o'chir</button>
+  ` : `<button class="btn btn-secondary" onclick="GW.closeSlideover()">Yopish</button>`;
+
+  GW.slideoverOpen({
+    title: `Tranzaksiya · ${t.docNumber}`,
+    sub: `${t.tableName} #${t.documentId} · ${GW.fmtDateTime(t.receivedAt)}`,
+    body: GW.buildTxDetailBody(t),
+    footer,
+  });
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('hidden', c.id !== `tab-${name}`));
+}
+
+function filterByAccount(acc) {
+  const filtered = probTxs.filter(t => t.credit === acc || t.debit === acc);
+  renderProblemTxs(filtered);
+  GW.toast(`Hisob ${acc.slice(-6)} bo'yicha ${filtered.length} ta yozuv`);
+}
+
+function toggleAll(checked) {
+  document.querySelectorAll('.sel').forEach(c => c.checked = checked);
+}
+
+function selectedIds() {
+  return [...document.querySelectorAll('.sel:checked')].map(c => c.dataset.id);
+}
+
+function retryOne(id) {
+  const txs = GW.Store.get('transactions');
+  const t = txs.find(x => x.id === id);
+  if (!t) return;
+  t.status = 'BEING_SENT';
+  t.iabsCode = null; t.iabsCodeMsg = null;
+  GW.Store.save();
+  refreshAll();
+  GW.toast(`${t.docNumber} qayta navbatga qo'shildi`);
+}
+
+function bulkRetry() {
+  const ids = selectedIds();
+  if (!ids.length) { GW.toast('Hech narsa tanlanmagan', 'error'); return; }
+  const txs = GW.Store.get('transactions');
+  ids.forEach(id => {
+    const t = txs.find(x => x.id === id);
+    if (t) { t.status = 'BEING_SENT'; t.iabsCode = null; t.iabsCodeMsg = null; }
+  });
+  GW.Store.save();
+  refreshAll();
+  GW.toast(`${ids.length} ta yozuv qayta navbatga qo'shildi`);
+}
+
+function dismiss(id) {
+  if (!confirm('Bu yozuv ro\'yxatdan o\'chirilsinmi?')) return;
+  const txs = GW.Store.get('transactions').filter(x => x.id !== id);
+  GW.Store.set('transactions', txs);
+  // mutate the local copies
+  const i = probTxs.findIndex(x => x.id === id);
+  if (i >= 0) probTxs.splice(i, 1);
+  refreshAll();
+  GW.toast('Yozuv o\'chirildi');
+}
+
+function bulkDismiss() {
+  const ids = selectedIds();
+  if (!ids.length) { GW.toast('Hech narsa tanlanmagan', 'error'); return; }
+  if (!confirm(`${ids.length} ta yozuv o'chirilsinmi?`)) return;
+  let txs = GW.Store.get('transactions');
+  txs = txs.filter(x => !ids.includes(x.id));
+  GW.Store.set('transactions', txs);
+  ids.forEach(id => {
+    const i = probTxs.findIndex(x => x.id === id);
+    if (i >= 0) probTxs.splice(i, 1);
+  });
+  refreshAll();
+  GW.toast(`${ids.length} ta yozuv o'chirildi`);
+}
+
+function refreshAll() {
+  renderKPIs();
+  renderAccountAggregation();
+  renderProblemTxs();
+}
+
+// Initial render
+refreshAll();
+document.getElementById('bannerIcon').innerHTML = GW.ICONS.warn;
+</script>
+
+</body>
+</html>

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ABS Gateway — Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<main class="main">
+  <div id="kpiRow"></div>
+  <div class="spacer"></div>
+
+  <div class="grid-3" style="grid-template-columns: 2fr 1fr;">
+    <!-- Hourly chart -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Soatlik traffic</h3>
+          <div class="card-sub">Oxirgi 24 soat · Gateway orqali o'tgan barcha so'rovlar</div>
+        </div>
+        <div style="display:flex; gap: 12px; align-items:center; font-size: 11.5px; color: var(--text-3)">
+          <span style="display:flex; align-items:center; gap:5px"><span style="width:10px;height:10px;background:var(--green);border-radius:2px"></span>Yetkazildi</span>
+          <span style="display:flex; align-items:center; gap:5px"><span style="width:10px;height:10px;background:var(--amber);border-radius:2px"></span>Navbatda</span>
+          <span style="display:flex; align-items:center; gap:5px"><span style="width:10px;height:10px;background:var(--rose);border-radius:2px"></span>Xato</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="chart-area" id="hourChart"></div>
+      </div>
+    </div>
+
+    <!-- Status breakdown -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Holat bo'yicha taqsimot</h3>
+          <div class="card-sub">Oxirgi 24 soat</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div id="statusList" class="gap-y"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="spacer"></div>
+
+  <div class="grid-3" style="grid-template-columns: 2fr 1fr;">
+    <!-- Recent activity -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">So'nggi faollik</h3>
+          <div class="card-sub">Eng oxirgi 6 ta so'rov</div>
+        </div>
+        <a href="transactions.html" style="font-size: 13px; color: var(--primary); text-decoration: none;">Barchasi →</a>
+      </div>
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Vaqt</th><th>Doc №</th><th>Tur</th><th>Hisob</th><th style="text-align:right">Summa</th><th>Rejim</th><th>Holati</th>
+          </tr>
+        </thead>
+        <tbody id="recentRows"></tbody>
+      </table>
+    </div>
+
+    <!-- Active offline windows -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Faol offline oynalar</h3>
+          <div class="card-sub">Hozir queue qiluvchi qoidalar</div>
+        </div>
+        <a href="rules.html" style="font-size: 13px; color: var(--primary); text-decoration: none;">Qoidalar →</a>
+      </div>
+      <div class="card-body" id="activeWindows"></div>
+    </div>
+  </div>
+</main>
+
+<script src="app.js"></script>
+<script>
+GW.renderShell({
+  sub: 'Gateway holati, traffic ko\'rsatkichlari va faol offline oynalar — bir oyna ichida',
+  actions: `
+    <select class="btn btn-secondary" id="rangeSel">
+      <option value="24h">Oxirgi 24 soat</option>
+      <option value="7d">Oxirgi 7 kun</option>
+      <option value="30d">Oxirgi 30 kun</option>
+    </select>
+    <button class="btn btn-secondary" onclick="renderAll(); GW.toast('Yangilandi')">${GW.ICONS.refresh}Yangilash</button>
+  `
+});
+
+const data = GW.Store.load();
+
+function renderKPIs() {
+  const txs = data.transactions;
+  const total = txs.length;
+  const delivered = txs.filter(t => t.status === 'DELIVERED' || t.status === 'DELAYED_DELIVERY').length;
+  const queued = txs.filter(t => t.status === 'GATEWAY_DELIVERED' || t.status === 'HELD_AFTER_PRIOR_FAIL').length;
+  const failed = txs.filter(t => t.status === 'ERROR_RESPONSE' || t.status === 'ACCOUNT_BLOCKED').length;
+  const drifts = data.snapshots.filter(s => (s.severity === 'WARN' || s.severity === 'INFO') && !s.acknowledged).length;
+  const pct = total ? ((delivered / total) * 100).toFixed(1) : 0;
+
+  document.getElementById('kpiRow').innerHTML = `
+    <div class="grid-5">
+      <div class="kpi">
+        <div class="kpi-label">Jami so'rovlar</div>
+        <div class="kpi-value tnum">${total.toLocaleString('uz-UZ').replace(/,/g,' ')}</div>
+        <div class="kpi-trend"><span class="delta up">↑ 12%</span><span>kechagi</span></div>
+      </div>
+      <div class="kpi ok">
+        <div class="kpi-label">ABS'ga yetkazildi</div>
+        <div class="kpi-value tnum">${delivered}</div>
+        <div class="kpi-trend"><span class="delta up">${pct}%</span><span>muvaffaqiyat</span></div>
+      </div>
+      <div class="kpi warn">
+        <div class="kpi-label">Navbatda (offline)</div>
+        <div class="kpi-value tnum">${queued}</div>
+        <div class="kpi-trend"><span>1 faol oynada</span></div>
+      </div>
+      <div class="kpi danger">
+        <div class="kpi-label">Xatolik</div>
+        <div class="kpi-value tnum">${failed}</div>
+        <div class="kpi-trend"><span>Operator e'tibori talab</span></div>
+      </div>
+      <div class="kpi warn">
+        <div class="kpi-label">Drift hodisalari</div>
+        <div class="kpi-value tnum">${drifts}</div>
+        <div class="kpi-trend"><span>1 WARN, 0 CRITICAL</span></div>
+      </div>
+    </div>
+  `;
+}
+
+function renderHourlyChart() {
+  // 24 mock hourly buckets
+  const buckets = [
+    {s:18, q:0,  f:2 }, {s:14, q:0,  f:0 }, {s:12, q:0,  f:0 }, {s:10, q:0,  f:0 },
+    {s:8,  q:0,  f:0 }, {s:7,  q:0,  f:0 }, {s:20, q:0,  f:0 }, {s:55, q:30, f:0 },
+    {s:90, q:0,  f:0 }, {s:120,q:0,  f:0 }, {s:140,q:0,  f:6 }, {s:135,q:0,  f:0 },
+    {s:128,q:0,  f:0 }, {s:115,q:0,  f:0 }, {s:122,q:0,  f:0 }, {s:110,q:0,  f:0 },
+    {s:100,q:0,  f:0 }, {s:85, q:0,  f:0 }, {s:60, q:0,  f:0 }, {s:35, q:0,  f:0 },
+    {s:25, q:0,  f:0 }, {s:15, q:40, f:0 }, {s:10, q:55, f:0 }, {s:0,  q:35, f:0 },
+  ];
+  const max = Math.max(...buckets.map(b => b.s + b.q + b.f));
+  const labels = ['15:00','20:00','00:00','06:00','10:00','14:00'];
+
+  const html = `
+    <div class="axis-y">
+      <span>${max}</span>
+      <span>${Math.round(max*0.75)}</span>
+      <span>${Math.round(max*0.5)}</span>
+      <span>${Math.round(max*0.25)}</span>
+      <span>0</span>
+    </div>
+    <div class="chart-bars">
+      ${buckets.map((b, i) => `
+        <div class="chart-bar" data-tip="Soat ${(15+i)%24}:00 · ✓ ${b.s} · ⏸ ${b.q} · ✗ ${b.f}">
+          ${b.f ? `<div class="seg seg-failed"  style="height:${(b.f/max)*180}px"></div>` : ''}
+          ${b.q ? `<div class="seg seg-queued"  style="height:${(b.q/max)*180}px"></div>` : ''}
+          ${b.s ? `<div class="seg seg-success" style="height:${(b.s/max)*180}px"></div>` : ''}
+        </div>
+      `).join('')}
+    </div>
+    <div class="chart-axis-x">${labels.map(l => `<span>${l}</span>`).join('')}</div>
+  `;
+  document.getElementById('hourChart').innerHTML = html;
+}
+
+function renderStatusList() {
+  const txs = data.transactions;
+  const counts = {};
+  txs.forEach(t => counts[t.status] = (counts[t.status] || 0) + 1);
+
+  const total = txs.length || 1;
+  const items = [
+    { key: 'DELIVERED',            color: 'var(--green)'  },
+    { key: 'DELAYED_DELIVERY',     color: 'var(--green)'  },
+    { key: 'GATEWAY_DELIVERED',    color: 'var(--amber)'  },
+    { key: 'BEING_SENT',           color: 'var(--slate)'  },
+    { key: 'ERROR_RESPONSE',       color: 'var(--rose)'   },
+    { key: 'ACCOUNT_BLOCKED',      color: 'var(--rose)'   },
+    { key: 'HELD_AFTER_PRIOR_FAIL',color: 'var(--amber)'  },
+  ];
+
+  document.getElementById('statusList').innerHTML = items.map(it => {
+    const cnt = counts[it.key] || 0;
+    const pct = ((cnt / total) * 100).toFixed(1);
+    const meta = GW.STATUS_META[it.key];
+    return `
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom: 4px;">
+          <span style="font-size: 12.5px; color: var(--text-2);">${meta.label} <span style="color: var(--muted)">(${meta.code})</span></span>
+          <span class="tnum" style="font-size: 13px; font-weight: 600">${cnt}</span>
+        </div>
+        <div class="pb"><div style="width: ${pct}%; background: ${it.color};"></div></div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderRecent() {
+  const recent = [...data.transactions].sort((a,b) => new Date(b.receivedAt) - new Date(a.receivedAt)).slice(0, 6);
+  document.getElementById('recentRows').innerHTML = recent.map(t => `
+    <tr style="cursor:pointer" onclick="window.location.href='transactions.html?q=${t.docNumber}'">
+      <td class="muted tnum" style="white-space:nowrap">${GW.fmtDateTime(t.receivedAt)}</td>
+      <td class="mono">${t.docNumber}</td>
+      <td><span style="font-size:12px; color: var(--text-2)">${t.tableName.replace('CashOrder','').replace('Payment','Pay')}</span></td>
+      <td class="acct">${GW.fmtAccount(t.credit)}</td>
+      <td class="tnum" style="text-align:right; font-weight: 500">${GW.fmtAmount(t.amount)}</td>
+      <td>${GW.modePill(t.mode)}</td>
+      <td>${GW.statusPill(t.status)}</td>
+    </tr>
+  `).join('');
+}
+
+function renderActiveWindows() {
+  const active = data.rules.filter(r => r.enabled && r.activeNow);
+  const recentClosed = [
+    { name: 'WEEKEND_95497',          flushed: '200 / 200', ok: true },
+    { name: 'NIGHT_BATCH_01125 (oldingi)', flushed: '38 / 39',   ok: true },
+  ];
+
+  document.getElementById('activeWindows').innerHTML = active.length === 0
+    ? `<div class="empty"><div class="empty-icon">${GW.ICONS.rules}</div>Hozir faol oyna yo'q. Keyingi qoidalar uchun "Offline qoidalar" sahifasiga o'ting.</div>`
+    : active.map(r => {
+        const queuedTxs = data.transactions.filter(t => t.ruleId === r.id && t.status === 'GATEWAY_DELIVERED');
+        const sumUzs = queuedTxs.reduce((s, t) => s + t.amount, 0);
+        return `
+          <div style="border:1px solid var(--amber-100); background: var(--amber-50); border-radius: 10px; padding: 14px; margin-bottom: 12px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom: 8px;">
+              <div>
+                <div style="font-weight: 600; color: var(--amber)">${r.code}</div>
+                <div class="mono" style="font-size: 11.5px; color: var(--text-3); margin-top:2px">${r.pattern}</div>
+              </div>
+              <span class="pill pill-amber"><span class="dot"></span>FAOL</span>
+            </div>
+            <div style="font-size: 12px; color: var(--amber); line-height: 1.7;">
+              <div>Yopiladi: <strong>23.05.2026 07:00</strong></div>
+              <div>Navbatda: <strong class="tnum">${queuedTxs.length}</strong> tranzaksiya · <strong class="tnum">${GW.fmtAmount(sumUzs, 0)} UZS</strong></div>
+            </div>
+          </div>
+        `;
+      }).join('') + `
+        <div style="border-top: 1px solid var(--border); padding-top: 12px; margin-top: 12px;">
+          <div class="label" style="margin-bottom: 8px;">Bugun yopilgan</div>
+          ${recentClosed.map(c => `
+            <div style="display:flex; justify-content:space-between; font-size: 12.5px; padding: 6px 0;">
+              <span style="color: var(--text-2)">${c.name}</span>
+              <span style="color: ${c.ok ? 'var(--green)' : 'var(--rose)'}; font-weight: 500">${c.flushed} yetkazildi</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+}
+
+function renderAll() {
+  renderKPIs();
+  renderHourlyChart();
+  renderStatusList();
+  renderRecent();
+  renderActiveWindows();
+}
+renderAll();
+</script>
+
+</body>
+</html>

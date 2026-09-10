@@ -300,6 +300,18 @@
   .field label{font-size:11.5px; font-weight:600; color:var(--text-dim);}
   .field input,.field select{padding:8px 10px; border-radius:8px; border:1px solid var(--border); background:var(--surface); width:100%;}
   .field-row{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .toggle-row{display:flex; align-items:center; gap:10px; height:36px;}
+  .toggle-switch{position:relative; display:inline-block; flex:none; width:42px; height:24px;}
+  .toggle-switch input{position:absolute; opacity:0; width:1px; height:1px;}
+  .toggle-switch .tg-slider{position:absolute; inset:0; background:var(--border); border-radius:999px; cursor:pointer; transition:background .18s ease;}
+  .toggle-switch .tg-slider::before{content:""; position:absolute; width:18px; height:18px; left:3px; top:3px; background:#fff; border-radius:50%; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:transform .18s ease;}
+  .toggle-switch input:checked + .tg-slider{background:var(--brand);}
+  .toggle-switch input:checked + .tg-slider::before{transform:translateX(18px);}
+  .toggle-switch input:focus-visible + .tg-slider{outline:2px solid var(--brand); outline-offset:2px;}
+  .toggle-row .toggle-state-label{font-size:12.6px; font-weight:600; color:var(--text-dim);}
+  @media (prefers-reduced-motion: reduce){
+    .toggle-switch .tg-slider, .toggle-switch .tg-slider::before{transition:none;}
+  }
   .kv-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px 18px; margin-bottom:6px;}
   .kv-grid .k{font-size:10.8px; color:var(--text-dim); text-transform:uppercase; letter-spacing:.03em;}
   .kv-grid .v{font-weight:600; font-size:13px; margin-top:2px;}
@@ -677,7 +689,7 @@
           <select id="tx-f-filial"><option value="">Barcha filiallar</option></select>
         </div>
         <div class="filter-field"><label>Turi</label>
-          <select id="tx-f-type"><option value="">Barchasi</option><option value="account">Hisobga to'ldirish</option><option value="card">Kartaga to'ldirish</option></select>
+          <select id="tx-f-type"><option value="">Barchasi</option><option value="account">Hisobga to'ldirish</option></select>
         </div>
         <div class="filter-field"><label>Sanadan</label>
           <input type="date" id="tx-f-from"/>
@@ -822,7 +834,7 @@
       </div>
       <div class="table-wrap">
         <table class="data-table">
-          <thead><tr><th>Kod</th><th>Nomi</th><th>A'zolar</th><th>Turi</th><th>Sana</th><th>Transport</th><th>Holat</th><th>Amallar</th></tr></thead>
+          <thead><tr><th>Kod</th><th>Nomi</th><th>A'zolar</th><th>Turi</th><th>Sana</th><th>Transport</th><th>Holat</th><th>Amal qilishi</th><th>Amallar</th></tr></thead>
           <tbody id="grp-tbody"></tbody>
         </table>
       </div>
@@ -925,6 +937,7 @@
       </div>
       <div class="filter-panel">
         <div class="filter-field"><label>Qidiruv</label><input type="text" id="set-search" placeholder="ADM nomi bo'yicha"/></div>
+        <div class="filter-field"><label>Filial</label><select id="set-f-filial"></select></div>
         <div class="filter-actions"><span class="count" id="set-count"></span></div>
       </div>
       <div class="card" style="background:var(--brand-soft); border-color:var(--brand-tint);">
@@ -932,7 +945,7 @@
       </div>
       <div class="table-wrap">
         <table class="data-table">
-          <thead><tr><th>ADM</th><th>Unikal raqam</th><th>Filial</th><th>Mas'ul shaxs</th><th>Holat</th><th>Yaratilgan</th><th>Tasdiqlangan</th><th>Amallar</th></tr></thead>
+          <thead><tr><th>ADM</th><th>Unikal raqam</th><th>Filial</th><th>Mas'ul shaxs</th><th>Manzil</th><th>Komissiya foizi</th><th>Holat</th><th>Amallar</th></tr></thead>
           <tbody id="set-tbody"></tbody>
         </table>
       </div>
@@ -1072,27 +1085,50 @@
   <div class="modal-body">
     <input type="hidden" id="dm-id"/>
     <div class="field"><label>ADM nomi</label><input type="text" id="dm-name" placeholder="Masalan: Chilonzor-1 BXM"/></div>
-    <div class="field-row">
-      <div class="field"><label>Unikal raqam</label><input type="text" id="dm-code" placeholder="ADM-0001"/></div>
-      <div class="field"><label>Holat</label>
-        <select id="dm-status"><option value="Active">Faol</option><option value="Offline">Aloqa yo'q</option><option value="Error">Xatolik</option></select>
-      </div>
-    </div>
-    <div class="field"><label>Manzil</label><input type="text" id="dm-address" placeholder="Ko'cha, uy raqami"/></div>
-    <div class="field-row">
-      <div class="field"><label>Latitude</label><input type="text" id="dm-lat" placeholder="41.2995"/></div>
-      <div class="field"><label>Longitude</label><input type="text" id="dm-lng" placeholder="69.2401"/></div>
+    <div class="field"><label>Holat</label>
+      <select id="dm-status"><option value="Active">Faol</option><option value="Offline">Aloqa yo'q</option><option value="Error">Xatolik</option></select>
     </div>
     <div id="dm-setting-fields">
       <div class="section-h">Boshlang'ich sozlama</div>
       <div class="field-row">
+        <div class="field"><label>Unikal raqam</label><input type="text" id="dm-code" placeholder="ADM-0001"/></div>
+        <div class="field"><label>Hujjat sanasi</label><input type="date" id="dm-docdate"/></div>
+      </div>
+      <div class="field"><label>Manzil</label><input type="text" id="dm-address" placeholder="Ko'cha, uy raqami"/></div>
+      <div class="field-row">
+        <div class="field"><label>Latitude</label><input type="text" id="dm-lat" placeholder="41.2995"/></div>
+        <div class="field"><label>Longitude</label><input type="text" id="dm-lng" placeholder="69.2401"/></div>
+      </div>
+      <div class="field-row">
         <div class="field"><label>Filial</label><select id="dm-filial"></select></div>
         <div class="field"><label>Mas'ul shaxs</label><select id="dm-person"></select></div>
       </div>
+      <div class="field-row">
+        <div class="field"><label>Viloyat/hudud</label><input type="text" id="dm-region" placeholder="Toshkent sh."/></div>
+        <div class="field"><label>Mas'ul shaxs pasporti</label><input type="text" id="dm-passport" placeholder="AD1234567"/></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Qo'shimcha kasseta mavjud</label>
+          <div class="toggle-row">
+            <label class="toggle-switch"><input type="checkbox" id="dm-extracassette"/><span class="tg-slider"></span></label>
+            <span class="toggle-state-label" id="dm-extracassette-label">Yo'q</span>
+          </div>
+        </div>
+        <div class="field"><label>Joylashuvni tekshirish</label>
+          <div class="toggle-row">
+            <label class="toggle-switch"><input type="checkbox" id="dm-loccheck"/><span class="tg-slider"></span></label>
+            <span class="toggle-state-label" id="dm-loccheck-label">Yoqilgan</span>
+          </div>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field" id="dm-maxdist-wrap"><label>Joylashuv tekshiruvi radiusi (metr)</label><input type="text" id="dm-maxdist" placeholder="100"/></div>
+        <div class="field"><label>Komissiya foizi (%)</label><input type="text" id="dm-commission" placeholder="1.5"/></div>
+      </div>
     </div>
     <div id="dm-setting-note" style="display:none;">
-      <div class="section-h">Filial / mas'ul shaxs</div>
-      <p style="font-size:12.3px; color:var(--text-dim); margin:0 0 10px;">Bu ma'lumotlar endi tasdiqlangan sozlama orqali boshqariladi. O'zgartirish uchun Sozlamalar bo'limida yangi hujjat yarating.</p>
+      <div class="section-h">Joylashuv va biriktirish sozlamalari</div>
+      <p style="font-size:12.3px; color:var(--text-dim); margin:0 0 10px;">Unikal raqam, manzil, koordinatalar, filial, mas'ul shaxs va boshqa joylashuv sozlamalari endi tasdiqlangan sozlama hujjati orqali boshqariladi. O'zgartirish uchun Sozlamalar bo'limida yangi hujjat yarating.</p>
       <button class="btn btn-sm" id="dm-goto-settings"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M7 7h10v10"/></svg> Sozlamalar tarixini ko'rish</button>
     </div>
   </div>
@@ -1106,21 +1142,70 @@
 <div class="overlay" id="setting-overlay"></div>
 <div class="modal" id="setting-modal">
   <div class="modal-header">
-    <div><h3>Yangi sozlama yaratish</h3><p>Yaratilgan sozlama "Loyiha" holatida saqlanadi va tasdiqlanguncha kuchga ega bo'lmaydi</p></div>
+    <div><h3 id="setting-modal-title">Yangi sozlama yaratish</h3><p>Yangi sozlama "Yaratilgan" holatida saqlanadi va tasdiqlanguncha kuchga ega bo'lmaydi</p></div>
     <button class="close-x" data-close="setting">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg>
     </button>
   </div>
   <div class="modal-body">
+    <input type="hidden" id="sm-id"/>
     <div class="field"><label>ADM</label><select id="sm-adm"></select></div>
+    <div class="field-row">
+      <div class="field"><label>Unikal raqam</label><input type="text" id="sm-code" placeholder="ADM-0001"/></div>
+      <div class="field"><label>Hujjat sanasi</label><input type="date" id="sm-docdate"/></div>
+    </div>
+    <div class="field"><label>Manzil</label><input type="text" id="sm-address" placeholder="Ko'cha, uy raqami"/></div>
+    <div class="field-row">
+      <div class="field"><label>Latitude</label><input type="text" id="sm-lat" placeholder="41.2995"/></div>
+      <div class="field"><label>Longitude</label><input type="text" id="sm-lng" placeholder="69.2401"/></div>
+    </div>
     <div class="field-row">
       <div class="field"><label>Filial</label><select id="sm-filial"></select></div>
       <div class="field"><label>Mas'ul shaxs</label><select id="sm-person"></select></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Viloyat/hudud</label><input type="text" id="sm-region" placeholder="Toshkent sh."/></div>
+      <div class="field"><label>Mas'ul shaxs pasporti</label><input type="text" id="sm-passport" placeholder="AD1234567"/></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Qo'shimcha kasseta mavjud</label>
+        <div class="toggle-row">
+          <label class="toggle-switch"><input type="checkbox" id="sm-extracassette"/><span class="tg-slider"></span></label>
+          <span class="toggle-state-label" id="sm-extracassette-label">Yo'q</span>
+        </div>
+      </div>
+      <div class="field"><label>Joylashuvni tekshirish</label>
+        <div class="toggle-row">
+          <label class="toggle-switch"><input type="checkbox" id="sm-loccheck"/><span class="tg-slider"></span></label>
+          <span class="toggle-state-label" id="sm-loccheck-label">Yoqilgan</span>
+        </div>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field" id="sm-maxdist-wrap"><label>Joylashuv tekshiruvi radiusi (metr)</label><input type="text" id="sm-maxdist" placeholder="100"/></div>
+      <div class="field"><label>Komissiya foizi (%)</label><input type="text" id="sm-commission" placeholder="1.5"/></div>
     </div>
   </div>
   <div class="modal-footer">
     <button class="btn btn-sm" data-close="setting"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Bekor qilish</button>
     <button class="btn btn-primary btn-sm" id="setting-save"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> Saqlash</button>
+  </div>
+</div>
+
+<!-- Modal: Setting detail -->
+<div class="overlay" id="settingdetail-overlay"></div>
+<div class="modal" id="settingdetail-modal">
+  <div class="modal-header">
+    <div><h3 id="sd-title">—</h3><p id="sd-sub">—</p></div>
+    <button class="close-x" data-close="settingdetail">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg>
+    </button>
+  </div>
+  <div class="modal-body">
+    <div class="kv-grid" id="sd-general"></div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-sm" data-close="settingdetail"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Yopish</button>
   </div>
 </div>
 
@@ -1370,12 +1455,13 @@
 <div class="overlay" id="group-overlay"></div>
 <div class="modal" id="group-modal">
   <div class="modal-header">
-    <div><h3>Yangi maxsus guruh</h3><p>A'zolar va transport biriktiring</p></div>
+    <div><h3 id="group-modal-title">Yangi maxsus guruh</h3><p>A'zolar va transport biriktiring</p></div>
     <button class="close-x" data-close="group">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg>
     </button>
   </div>
   <div class="modal-body">
+    <input type="hidden" id="grp-id"/>
     <div class="field"><label>Guruh nomi</label><input type="text" id="grp-name" placeholder="Masalan: Toshkent-1 inkasatsiya guruhi"/></div>
     <div class="field"><label>A'zolar</label>
       <div id="grp-members" style="display:flex; flex-direction:column; gap:6px; border:1px solid var(--border); border-radius:7px; padding:10px;"></div>
@@ -1532,7 +1618,7 @@ const I18N_UZ_RU = {
   "Ro'yxat":"Список", "ADM bo'yicha":"По ADM", "Operatsiyalarni to'xtatish":"Остановить операции",
   "Barchasi":"Все", "Muvaffaqiyatli":"Успешно", "Kutilmoqda":"В ожидании", "Muvaffaqiyatsiz":"Неуспешно",
   "Filial":"Филиал", "Barcha ADM lar":"Все ADM", "Barcha filiallar":"Все филиалы",
-  "Hisobga to'ldirish":"Пополнение счёта", "Kartaga to'ldirish":"Пополнение карты",
+  "Hisobga to'ldirish":"Пополнение счёта",
   "Sanadan":"С даты", "Sanagacha":"По дату", "Tozalash":"Очистить", "Mijoz":"Клиент", "Sabab":"Причина", "Amallar":"Действия",
   "Jami summa":"Общая сумма", "Natija topilmadi":"Результатов не найдено", "Ko'rish":"Просмотр", "Bloklangan":"Заблокирован", "Blokdan chiqarish":"Разблокировать",
   "Sidebar'ni yig'ish":"Свернуть боковую панель", "Sidebar'ni yoyish":"Развернуть боковую панель",
@@ -1589,7 +1675,7 @@ const I18N_UZ_RU = {
   "Valyuta":"Валюта", "Kupyura":"Купюра", "Soni":"Количество", "Summasi":"Сумма",
   "Faol guruh topilmadi":"Активная группа не найдена",
   "Bekor qilinsinmi?":"Отменить?",
-  "Yaratilgan":"Создано", "Tasdiqlangan":"Подтверждено", "Loyiha":"Черновик", "Bekor qilingan":"Отменено",
+  "Yaratilgan":"Создано", "Tasdiqlangan":"Подтверждено", "Bekor qilingan":"Отменено",
   "ADM ga filial va mas'ul shaxs biriktirish bo'yicha tasdiqlanadigan hujjatlar":"Документы подтверждения филиала и ответственного лица для ADM",
   "Yangi sozlama":"Новая настройка", "Mas'ul shaxs":"Ответственное лицо",
   "Har bir ADM uchun bir nechta sozlama yozuvi yaratilishi mumkin. Faqat":"Для каждого ADM можно создать несколько записей настроек. Только",
@@ -1614,10 +1700,20 @@ const I18N_UZ_RU = {
   "Yangi ADM qo'shish":"Добавить новый ADM", "Qurilmaning asosiy identifikatsiya ma'lumotlari":"Основные идентификационные данные устройства",
   "ADM nomi":"Название ADM", "Latitude":"Широта", "Longitude":"Долгота",
   "Boshlang'ich sozlama":"Начальная настройка", "Filial / mas'ul shaxs":"Филиал / ответственное лицо",
+  "Joylashuv va biriktirish sozlamalari":"Настройки местоположения и привязки",
   "Bu ma'lumotlar endi tasdiqlangan sozlama orqali boshqariladi. O'zgartirish uchun Sozlamalar bo'limida yangi hujjat yarating.":"Теперь эти данные управляются через подтверждённую настройку. Чтобы изменить их, создайте новый документ в разделе «Настройки».",
+  "Unikal raqam, manzil, koordinatalar, filial, mas'ul shaxs va boshqa joylashuv sozlamalari endi tasdiqlangan sozlama hujjati orqali boshqariladi. O'zgartirish uchun Sozlamalar bo'limida yangi hujjat yarating.":"Уникальный номер, адрес, координаты, филиал, ответственное лицо и другие настройки местоположения теперь управляются через подтверждённый документ настройки. Чтобы изменить их, создайте новый документ в разделе «Настройки».",
   "Sozlamalar tarixini ko'rish":"Просмотреть историю настроек",
   "Yangi sozlama yaratish":"Создать новую настройку",
-  "Yaratilgan sozlama \"Loyiha\" holatida saqlanadi va tasdiqlanguncha kuchga ega bo'lmaydi":"Созданная настройка сохраняется в статусе «Черновик» и не вступает в силу до подтверждения",
+  "Yangi sozlama \"Yaratilgan\" holatida saqlanadi va tasdiqlanguncha kuchga ega bo'lmaydi":"Новая настройка сохраняется в статусе «Создано» и не вступает в силу до подтверждения",
+  "Hujjat sanasi":"Дата документа", "Viloyat/hudud":"Область/регион", "Mas'ul shaxs pasporti":"Паспорт ответственного лица",
+  "Qo'shimcha kasseta mavjud":"Есть дополнительная кассета", "Qo'shimcha kasseta":"Дополнительная кассета",
+  "Joylashuvni tekshirish":"Проверка местоположения", "Joylashuvni tekshirish yoqilgan":"Проверка местоположения включена",
+  "Joylashuv tekshiruvi radiusi (metr)":"Радиус проверки местоположения (метр)", "Tekshiruv radiusi":"Радиус проверки",
+  "Yoqilgan":"Включено", "O'chirilgan":"Отключено", "Ha":"Да",
+  "Sozlama hujjati":"Документ настройки",
+  "Komissiya foizi":"Процент комиссии", "Komissiya foizi (%)":"Процент комиссии (%)",
+  "Sozlamani tahrirlash":"Редактировать настройку", "Sozlama yangilandi":"Настройка обновлена",
 
   "Tizim foydalanuvchilari ro'yxati":"Список пользователей системы",
   "Foydalanuvchi qo'shish":"Добавить пользователя", "F.I.Sh. bo'yicha qidirish":"Поиск по Ф.И.О.",
@@ -1856,6 +1952,13 @@ const ADMS = [
   {id:admId(), name:"Kogon BXM", code:"ADM-0223", filial:"Buxoro filiali", region:"Buxoro vil.", address:"Temiryo'lchilar ko'chasi 7", lat:39.7206, lng:64.5500, person:"Karimov Sardor", status:"Active", lastConnect:"2026-08-27T08:30:00", lastPayment:"2026-08-27T07:50:00", sorterStatus:"Active", sensor1:"Closed", sensor2:"Closed", sensorCase:true, isWorkApp:true, cassetteMax:20000, cassetteFill:10900, printerStatus:"Active"},
   {id:admId(), name:"Chust BXM", code:"ADM-0561", filial:"Namangan filiali", region:"Namangan vil.", address:"Hunarmandlar ko'chasi 2", lat:41.0028, lng:71.0919, person:"Nazarov Ulug'bek", status:"Offline", lastConnect:"2026-08-25T15:40:00", lastPayment:"2026-08-24T12:10:00", sorterStatus:"Unknown", sensor1:"Closed", sensor2:"Closed", sensorCase:true, isWorkApp:false, cassetteMax:20000, cassetteFill:3300, printerStatus:null}
 ];
+ADMS.forEach(function(a, idx){
+  a.responsiblePassport = "AD"+String(3400000+idx*271);
+  a.hasExtraCassette = idx%3===0;
+  a.locationCheckEnabled = idx%5!==0;
+  a.maxDistance = 100;
+  a.commissionPercent = Number((1 + (idx%6)*0.25).toFixed(2));
+});
 
 function admShortCode(a){ return a.code.slice(-3); }
 const BLOCKED_ADMS = new Set();
@@ -1879,11 +1982,19 @@ let nextSettingId = 1;
 function settingId(){ return "set-"+(nextSettingId++); }
 const SETTINGS = [];
 ADMS.forEach(function(a){
-  SETTINGS.push({id:settingId(), admId:a.id, filial:a.filial, person:a.person, status:"approved", createdAt:"2026-06-01T09:00:00", approvedAt:"2026-06-02T10:00:00"});
+  SETTINGS.push({id:settingId(), admId:a.id, filial:a.filial, person:a.person, status:"approved", createdAt:"2026-06-01T09:00:00", approvedAt:"2026-06-02T10:00:00",
+    docDate:"2026-06-01", code:a.code, address:a.address, lat:a.lat, lng:a.lng, region:a.region,
+    responsiblePassport:a.responsiblePassport, hasExtraCassette:a.hasExtraCassette, locationCheckEnabled:a.locationCheckEnabled, maxDistance:a.maxDistance, commissionPercent:a.commissionPercent});
 });
-SETTINGS.push({id:settingId(), admId:ADMS[1].id, filial:"Toshkent shahar filiali", person:"Karimov Sardor", status:"draft", createdAt:"2026-08-26T12:00:00", approvedAt:null});
-SETTINGS.push({id:settingId(), admId:ADMS[6].id, filial:"Farg'ona filiali", person:"Nazarov Ulug'bek", status:"draft", createdAt:"2026-08-25T15:20:00", approvedAt:null});
-SETTINGS.push({id:settingId(), admId:ADMS[3].id, filial:"Samarqand filiali", person:"Rashidov Jasur", status:"draft", createdAt:"2026-08-27T08:10:00", approvedAt:null});
+SETTINGS.push({id:settingId(), admId:ADMS[1].id, filial:"Toshkent shahar filiali", person:"Karimov Sardor", status:"draft", createdAt:"2026-08-26T12:00:00", approvedAt:null,
+  docDate:"2026-08-26", code:ADMS[1].code, address:ADMS[1].address, lat:ADMS[1].lat, lng:ADMS[1].lng, region:ADMS[1].region,
+  responsiblePassport:ADMS[1].responsiblePassport, hasExtraCassette:ADMS[1].hasExtraCassette, locationCheckEnabled:true, maxDistance:150, commissionPercent:ADMS[1].commissionPercent});
+SETTINGS.push({id:settingId(), admId:ADMS[6].id, filial:"Farg'ona filiali", person:"Nazarov Ulug'bek", status:"draft", createdAt:"2026-08-25T15:20:00", approvedAt:null,
+  docDate:"2026-08-25", code:ADMS[6].code, address:ADMS[6].address, lat:ADMS[6].lat, lng:ADMS[6].lng, region:ADMS[6].region,
+  responsiblePassport:ADMS[6].responsiblePassport, hasExtraCassette:true, locationCheckEnabled:ADMS[6].locationCheckEnabled, maxDistance:100, commissionPercent:1.75});
+SETTINGS.push({id:settingId(), admId:ADMS[3].id, filial:"Samarqand filiali", person:"Rashidov Jasur", status:"draft", createdAt:"2026-08-27T08:10:00", approvedAt:null,
+  docDate:"2026-08-27", code:ADMS[3].code, address:ADMS[3].address, lat:ADMS[3].lat, lng:ADMS[3].lng, region:ADMS[3].region,
+  responsiblePassport:ADMS[3].responsiblePassport, hasExtraCassette:ADMS[3].hasExtraCassette, locationCheckEnabled:ADMS[3].locationCheckEnabled, maxDistance:80, commissionPercent:2.0});
 
 const TODAY_STR = "2026-08-27";
 
@@ -1942,14 +2053,9 @@ function timeAgo(iso){
 function uniqueVals(arr){ return arr.filter(function(v,i){ return arr.indexOf(v)===i; }); }
 
 const TX_TYPES = [
-  {key:"account", label:"Hisobga to'ldirish"},
-  {key:"card", label:"Kartaga to'ldirish"}
+  {key:"account", label:"Hisobga to'ldirish"}
 ];
-function maskClient(type, r){
-  if(type==="card"){
-    const bin = ["8600","9860","5614"][Math.floor(r*3)];
-    return bin+" **** **** "+String(1000+Math.floor(r*8999));
-  }
+function maskClient(r){
   return "•••• "+String(10000000+Math.floor(r*89999999));
 }
 const REASONS_BANK = ["Markaziy bank operatsiyani rad etdi","Markaziy bank javob bermadi (timeout)","Bank tomonidan texnik xatolik"];
@@ -1989,7 +2095,7 @@ const TRANSACTIONS = [];
   for(let i=0;i<42;i++){
     const r1=rnd(), r2=rnd(), r3=rnd(), r4=rnd(), r5=rnd(), r6=rnd();
     const adm = ADMS[Math.floor(r1*ADMS.length)];
-    const type = TX_TYPES[r2<0.55?0:1];
+    const type = TX_TYPES[0];
     const amount = Math.round((80000 + r3*2900000)/1000)*1000;
     const minutesAgo = Math.floor(r4*60*72);
     const ts = new Date(now - minutesAgo*60000).toISOString();
@@ -1999,7 +2105,7 @@ const TRANSACTIONS = [];
     const steps = buildSteps(ts, status, r6);
     TRANSACTIONS.push({
       id:"TXN-"+(10230+i), datetime:ts, admId:adm.id, admName:adm.name, filial:adm.filial,
-      type:type.key, typeLabel:type.label, amount:amount, client:maskClient(type.key, rnd()), status:status,
+      type:type.key, typeLabel:type.label, amount:amount, client:maskClient(rnd()), status:status,
       steps:steps
     });
     nextTxNum = 10230+i+1;
@@ -2147,7 +2253,7 @@ function txStatusPill(status){
 }
 function settingStatusPill(status){
   if(status==="approved") return '<span class="pill success">Tasdiqlangan</span>';
-  if(status==="draft") return '<span class="pill warn">Loyiha</span>';
+  if(status==="draft") return '<span class="pill warn">Yaratilgan</span>';
   return '<span class="pill neutral">Bekor qilingan</span>';
 }
 function isCassetteFull(a){ return (a.cassetteFill/a.cassetteMax) >= 0.9; }
@@ -2169,7 +2275,7 @@ function inkStatusPill(status){
 }
 function groupStatusPill(g){
   if(g.status==="approved") return isGroupActive(g) ? '<span class="pill success">Tasdiqlangan</span>' : '<span class="pill neutral">Muddati o\'tgan</span>';
-  if(g.status==="draft") return '<span class="pill warn">Loyiha</span>';
+  if(g.status==="draft") return '<span class="pill warn">Yaratilgan</span>';
   return '<span class="pill neutral">Bekor qilingan</span>';
 }
 
@@ -2560,6 +2666,31 @@ function renderDevicesTable(){
   }).join("");
 }
 
+function updateMaxDistVisibility(prefix){
+  const wrap = document.getElementById(prefix+"-maxdist-wrap");
+  const loccheck = document.getElementById(prefix+"-loccheck");
+  if(wrap && loccheck) wrap.style.display = loccheck.checked ? "block" : "none";
+}
+const TOGGLE_LABELS = {
+  "dm-extracassette":["Yo'q","Ha"], "sm-extracassette":["Yo'q","Ha"],
+  "dm-loccheck":["O'chirilgan","Yoqilgan"], "sm-loccheck":["O'chirilgan","Yoqilgan"]
+};
+function setToggle(id, checked){
+  const el = document.getElementById(id);
+  el.checked = !!checked;
+  const lbl = document.getElementById(id+"-label");
+  const pair = TOGGLE_LABELS[id];
+  if(lbl && pair) lbl.textContent = checked ? pair[1] : pair[0];
+}
+function getToggle(id){
+  return document.getElementById(id).checked;
+}
+Object.keys(TOGGLE_LABELS).forEach(function(id){
+  document.getElementById(id).addEventListener("change", function(){ setToggle(id, this.checked); });
+});
+document.getElementById("dm-loccheck").addEventListener("change", function(){ updateMaxDistVisibility("dm"); });
+document.getElementById("sm-loccheck").addEventListener("change", function(){ updateMaxDistVisibility("sm"); });
+
 function openDeviceModal(adm){
   fillOptions(document.getElementById("dm-filial"), BRANCHES);
   fillOptions(document.getElementById("dm-person"), PEOPLE);
@@ -2570,16 +2701,18 @@ function openDeviceModal(adm){
     document.getElementById("device-modal-title").textContent = "ADM ma'lumotlarini tahrirlash — "+adm.name;
     document.getElementById("dm-id").value = adm.id;
     document.getElementById("dm-name").value = adm.name;
-    document.getElementById("dm-code").value = adm.code;
-    document.getElementById("dm-address").value = adm.address;
-    document.getElementById("dm-lat").value = adm.lat;
-    document.getElementById("dm-lng").value = adm.lng;
     document.getElementById("dm-status").value = adm.status;
     document.getElementById("dm-goto-settings").dataset.admId = adm.id;
   } else {
     document.getElementById("device-modal-title").textContent = "Yangi ADM qo'shish";
-    ["dm-id","dm-name","dm-code","dm-address","dm-lat","dm-lng"].forEach(function(id){ document.getElementById(id).value = ""; });
+    ["dm-id","dm-name","dm-code","dm-address","dm-lat","dm-lng","dm-region","dm-passport"].forEach(function(id){ document.getElementById(id).value = ""; });
     document.getElementById("dm-status").value = "Active";
+    document.getElementById("dm-docdate").value = new Date().toISOString().slice(0,10);
+    setToggle("dm-extracassette", false);
+    setToggle("dm-loccheck", true);
+    document.getElementById("dm-maxdist").value = "100";
+    document.getElementById("dm-commission").value = "1.5";
+    updateMaxDistVisibility("dm");
   }
   openModal("device");
 }
@@ -2592,30 +2725,41 @@ document.getElementById("dm-goto-settings").addEventListener("click", function()
 document.getElementById("device-save").addEventListener("click", function(){
   const id = document.getElementById("dm-id").value;
   const name = document.getElementById("dm-name").value.trim();
-  const code = document.getElementById("dm-code").value.trim();
-  if(!name || !code){ toast("Nomi va unikal raqamni kiriting"); return; }
-  const data = {
-    name:name, code:code,
-    address:document.getElementById("dm-address").value.trim(),
-    lat:parseFloat(document.getElementById("dm-lat").value)||0,
-    lng:parseFloat(document.getElementById("dm-lng").value)||0,
-    status:document.getElementById("dm-status").value
-  };
+  const status = document.getElementById("dm-status").value;
+  if(!name){ toast("ADM nomini kiriting"); return; }
   if(id){
     const a = ADMS.find(function(x){ return x.id===id; });
-    Object.assign(a, data);
+    a.name = name; a.status = status;
     toast("ADM ma'lumotlari yangilandi");
   } else {
+    const code = document.getElementById("dm-code").value.trim();
+    if(!code){ toast("Unikal raqamni kiriting"); return; }
     const filial = document.getElementById("dm-filial").value;
     const person = document.getElementById("dm-person").value;
+    const address = document.getElementById("dm-address").value.trim();
+    const lat = parseFloat(document.getElementById("dm-lat").value)||0;
+    const lng = parseFloat(document.getElementById("dm-lng").value)||0;
+    const region = document.getElementById("dm-region").value.trim();
+    const passport = document.getElementById("dm-passport").value.trim();
+    const hasExtraCassette = getToggle("dm-extracassette");
+    const locationCheckEnabled = getToggle("dm-loccheck");
+    const maxDistance = parseInt(document.getElementById("dm-maxdist").value)||0;
+    const commissionPercent = parseFloat(document.getElementById("dm-commission").value)||0;
+    const docDate = document.getElementById("dm-docdate").value || new Date().toISOString().slice(0,10);
     const newId = admId();
-    ADMS.push(Object.assign({
-      id:newId, region:filial, filial:filial, person:person,
+    ADMS.push({
+      id:newId, name:name, code:code, address:address, lat:lat, lng:lng, status:status,
+      region:region, filial:filial, person:person,
+      responsiblePassport:passport, hasExtraCassette:hasExtraCassette, locationCheckEnabled:locationCheckEnabled, maxDistance:maxDistance, commissionPercent:commissionPercent,
       lastConnect:new Date().toISOString(), lastPayment:new Date().toISOString(),
       sorterStatus:"Unknown", sensor1:"Closed", sensor2:"Closed", sensorCase:true, isWorkApp:true,
       cassetteMax:20000, cassetteFill:0, printerStatus:"Active"
-    }, data));
-    SETTINGS.push({id:settingId(), admId:newId, filial:filial, person:person, status:"approved", createdAt:new Date().toISOString(), approvedAt:new Date().toISOString()});
+    });
+    SETTINGS.push({
+      id:settingId(), admId:newId, filial:filial, person:person, status:"approved", createdAt:new Date().toISOString(), approvedAt:new Date().toISOString(),
+      docDate:docDate, code:code, address:address, lat:lat, lng:lng, region:region,
+      responsiblePassport:passport, hasExtraCassette:hasExtraCassette, locationCheckEnabled:locationCheckEnabled, maxDistance:maxDistance, commissionPercent:commissionPercent
+    });
     toast("Yangi ADM qo'shildi");
   }
   closeModal("device");
@@ -2623,6 +2767,12 @@ document.getElementById("device-save").addEventListener("click", function(){
 });
 
 /* ---------- Settings ---------- */
+function renderSettingsFilters(){
+  const sel = document.getElementById("set-f-filial");
+  const cur = sel.value;
+  fillOptions(sel, BRANCHES, "Barcha filiallar");
+  sel.value = cur;
+}
 function goToSettingsFor(admIdVal){
   goToView("settings");
   const adm = ADMS.find(function(a){ return a.id===admIdVal; });
@@ -2642,18 +2792,24 @@ document.querySelectorAll("#set-status-tabs .tab-btn").forEach(function(btn){
 });
 function renderSettings(){
   const q = document.getElementById("set-search").value.trim().toLowerCase();
+  const filialF = document.getElementById("set-f-filial").value;
   const list = SETTINGS.filter(function(s){
     const adm = ADMS.find(function(a){ return a.id===s.admId; });
     const admName = adm ? adm.name : "";
-    return (!setStatusFilter || s.status===setStatusFilter) && (!q || admName.toLowerCase().includes(q));
+    return (!setStatusFilter || s.status===setStatusFilter) && (!q || admName.toLowerCase().includes(q)) && (!filialF || s.filial===filialF);
   }).sort(function(a,b){ return new Date(b.createdAt) - new Date(a.createdAt); });
   document.getElementById("set-count").textContent = list.length+" ta yozuv";
   document.getElementById("set-tbody").innerHTML = list.length===0 ? emptyRow(8) : list.map(function(s){
     const adm = ADMS.find(function(a){ return a.id===s.admId; });
     const admName = adm ? adm.name : "(o'chirilgan qurilma)";
-    const code = adm ? adm.code : "—";
-    const actions = s.status==="draft" ? '<button class="btn btn-sm btn-icon" data-approve-setting="'+s.id+'" title="Tasdiqlash"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></button><button class="btn btn-sm btn-icon btn-danger" data-cancel-setting="'+s.id+'" title="Bekor qilish"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>' : "—";
-    return '<tr><td>'+admName+'</td><td class="mono">'+code+'</td><td>'+s.filial+'</td><td>'+s.person+'</td><td>'+settingStatusPill(s.status)+'</td><td>'+fmtDateTime(s.createdAt)+'</td><td>'+fmtDateTime(s.approvedAt)+'</td><td class="row-actions">'+actions+'</td></tr>';
+    const code = s.code || (adm ? adm.code : "—");
+    const commission = (s.commissionPercent!==undefined && s.commissionPercent!==null) ? s.commissionPercent+"%" : "—";
+    const viewBtn = '<button class="btn btn-sm btn-icon" data-setting-view="'+s.id+'" title="Ko\'rish"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></button>';
+    const editBtn = (s.status==="draft"||s.status==="cancelled") ? '<button class="btn btn-sm btn-icon" data-setting-edit="'+s.id+'" title="Tahrirlash"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 013 3L12 15l-4 1 1-4z"/></svg></button>' : "";
+    const approveBtn = s.status==="draft" ? '<button class="btn btn-sm btn-icon" data-approve-setting="'+s.id+'" title="Tasdiqlash"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></button>' : "";
+    const cancelBtn = (s.status==="draft"||s.status==="approved") ? '<button class="btn btn-sm btn-icon btn-danger" data-cancel-setting="'+s.id+'" title="Bekor qilish"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>' : "";
+    const actions = editBtn+approveBtn+cancelBtn+viewBtn;
+    return '<tr><td>'+admName+'</td><td class="mono">'+code+'</td><td>'+s.filial+'</td><td>'+s.person+'</td><td>'+(s.address||"—")+'</td><td>'+commission+'</td><td>'+settingStatusPill(s.status)+'</td><td class="row-actions">'+actions+'</td></tr>';
   }).join("");
 }
 function approveSetting(id){
@@ -2663,31 +2819,142 @@ function approveSetting(id){
   s.status = "approved";
   s.approvedAt = new Date().toISOString();
   const adm = ADMS.find(function(a){ return a.id===s.admId; });
-  if(adm){ adm.filial = s.filial; adm.person = s.person; }
+  if(adm){
+    adm.filial = s.filial; adm.person = s.person;
+    if(s.code) adm.code = s.code;
+    if(s.address) adm.address = s.address;
+    if(s.lat!==undefined && s.lat!==null) adm.lat = s.lat;
+    if(s.lng!==undefined && s.lng!==null) adm.lng = s.lng;
+    if(s.region) adm.region = s.region;
+    if(s.responsiblePassport!==undefined) adm.responsiblePassport = s.responsiblePassport;
+    adm.hasExtraCassette = !!s.hasExtraCassette;
+    adm.locationCheckEnabled = !!s.locationCheckEnabled;
+    if(s.maxDistance) adm.maxDistance = s.maxDistance;
+    if(s.commissionPercent!==undefined && s.commissionPercent!==null) adm.commissionPercent = s.commissionPercent;
+  }
   toast("Sozlama tasdiqlandi va kuchga kirdi");
   renderAll();
 }
 function cancelSetting(id){
   const s = SETTINGS.find(function(x){ return x.id===id; });
   if(!s) return;
+  if(s.status==="approved" && !confirm("Bu sozlama hozir kuchda. Bekor qilingandan so'ng ADM uchun faol sozlama qolmaydi (o'zgartirish uchun uni tahrirlab qayta tasdiqlash kerak bo'ladi). Davom etilsinmi?")) return;
   s.status = "cancelled";
   toast("Sozlama bekor qilindi");
   renderAll();
 }
+function openSettingDetail(id){
+  const s = SETTINGS.find(function(x){ return x.id===id; });
+  if(!s) return;
+  const adm = ADMS.find(function(a){ return a.id===s.admId; });
+  document.getElementById("sd-title").textContent = "Sozlama hujjati";
+  document.getElementById("sd-sub").textContent = (adm ? adm.name+" ("+(s.code||adm.code)+")" : "(o'chirilgan qurilma)")+" · "+fmtDateTime(s.createdAt);
+  document.getElementById("sd-general").innerHTML = [
+    ["Hujjat sanasi", s.docDate || "—"],
+    ["Unikal raqam", s.code || "—"],
+    ["Filial", s.filial], ["Mas'ul shaxs", s.person],
+    ["Mas'ul shaxs pasporti", s.responsiblePassport || "—"],
+    ["Viloyat/hudud", s.region || "—"],
+    ["Manzil", s.address || "—"],
+    ["Koordinatalar", (s.lat!==undefined && s.lng!==undefined) ? (s.lat+", "+s.lng) : "—"],
+    ["Qo'shimcha kasseta", s.hasExtraCassette ? "Ha" : "Yo'q"],
+    ["Joylashuvni tekshirish", s.locationCheckEnabled ? "Yoqilgan" : "O'chirilgan"],
+    ["Tekshiruv radiusi", s.locationCheckEnabled ? (s.maxDistance||"—")+" m" : "—"],
+    ["Komissiya foizi", (s.commissionPercent!==undefined && s.commissionPercent!==null) ? s.commissionPercent+"%" : "—"],
+    ["Holat", settingStatusPill(s.status)],
+    ["Yaratilgan", fmtDateTime(s.createdAt)],
+    ["Tasdiqlangan", fmtDateTime(s.approvedAt)]
+  ].map(function(kv){ return '<div><div class="k">'+kv[0]+'</div><div class="v">'+kv[1]+'</div></div>'; }).join("");
+  openModal("settingdetail");
+}
+function prefillSettingFormFromAdm(admIdVal){
+  const a = ADMS.find(function(x){ return x.id===admIdVal; });
+  if(!a) return;
+  document.getElementById("sm-filial").value = a.filial;
+  document.getElementById("sm-person").value = a.person;
+  document.getElementById("sm-code").value = a.code;
+  document.getElementById("sm-address").value = a.address;
+  document.getElementById("sm-lat").value = a.lat;
+  document.getElementById("sm-lng").value = a.lng;
+  document.getElementById("sm-region").value = a.region;
+  document.getElementById("sm-passport").value = a.responsiblePassport || "";
+  setToggle("sm-extracassette", !!a.hasExtraCassette);
+  setToggle("sm-loccheck", !!a.locationCheckEnabled);
+  document.getElementById("sm-maxdist").value = a.maxDistance || 100;
+  document.getElementById("sm-commission").value = (a.commissionPercent!==undefined && a.commissionPercent!==null) ? a.commissionPercent : 1.5;
+  updateMaxDistVisibility("sm");
+}
+function fillSettingFormFromSetting(s){
+  document.getElementById("sm-filial").value = s.filial;
+  document.getElementById("sm-person").value = s.person;
+  document.getElementById("sm-code").value = s.code || "";
+  document.getElementById("sm-address").value = s.address || "";
+  document.getElementById("sm-lat").value = (s.lat!==undefined && s.lat!==null) ? s.lat : "";
+  document.getElementById("sm-lng").value = (s.lng!==undefined && s.lng!==null) ? s.lng : "";
+  document.getElementById("sm-region").value = s.region || "";
+  document.getElementById("sm-passport").value = s.responsiblePassport || "";
+  setToggle("sm-extracassette", !!s.hasExtraCassette);
+  setToggle("sm-loccheck", !!s.locationCheckEnabled);
+  document.getElementById("sm-maxdist").value = s.maxDistance || 100;
+  document.getElementById("sm-commission").value = (s.commissionPercent!==undefined && s.commissionPercent!==null) ? s.commissionPercent : 1.5;
+  document.getElementById("sm-docdate").value = s.docDate || new Date().toISOString().slice(0,10);
+  updateMaxDistVisibility("sm");
+}
+document.getElementById("sm-adm").addEventListener("change", function(){ prefillSettingFormFromAdm(this.value); });
 document.getElementById("btn-add-setting").addEventListener("click", function(){
+  document.getElementById("sm-id").value = "";
+  document.getElementById("setting-modal-title").textContent = "Yangi sozlama yaratish";
   fillAdmOptions(document.getElementById("sm-adm"));
+  document.getElementById("sm-adm").disabled = false;
   fillOptions(document.getElementById("sm-filial"), BRANCHES);
   fillOptions(document.getElementById("sm-person"), PEOPLE);
+  document.getElementById("sm-docdate").value = new Date().toISOString().slice(0,10);
+  prefillSettingFormFromAdm(document.getElementById("sm-adm").value);
   openModal("setting");
 });
+function openSettingEditModal(id){
+  const s = SETTINGS.find(function(x){ return x.id===id; });
+  if(!s) return;
+  document.getElementById("sm-id").value = s.id;
+  document.getElementById("setting-modal-title").textContent = "Sozlamani tahrirlash";
+  fillAdmOptions(document.getElementById("sm-adm"));
+  document.getElementById("sm-adm").value = s.admId;
+  document.getElementById("sm-adm").disabled = true;
+  fillOptions(document.getElementById("sm-filial"), BRANCHES);
+  fillOptions(document.getElementById("sm-person"), PEOPLE);
+  fillSettingFormFromSetting(s);
+  openModal("setting");
+}
 document.getElementById("setting-save").addEventListener("click", function(){
+  const editId = document.getElementById("sm-id").value;
   const admIdVal = document.getElementById("sm-adm").value;
   if(!admIdVal){ toast("ADM tanlang"); return; }
-  SETTINGS.push({
-    id:settingId(), admId:admIdVal, filial:document.getElementById("sm-filial").value, person:document.getElementById("sm-person").value,
-    status:"draft", createdAt:new Date().toISOString(), approvedAt:null
-  });
-  toast("Yangi sozlama yaratildi (Loyiha holatida)");
+  const data = {
+    filial:document.getElementById("sm-filial").value, person:document.getElementById("sm-person").value,
+    docDate:document.getElementById("sm-docdate").value || new Date().toISOString().slice(0,10),
+    code:document.getElementById("sm-code").value.trim(),
+    address:document.getElementById("sm-address").value.trim(),
+    lat:parseFloat(document.getElementById("sm-lat").value)||0,
+    lng:parseFloat(document.getElementById("sm-lng").value)||0,
+    region:document.getElementById("sm-region").value.trim(),
+    responsiblePassport:document.getElementById("sm-passport").value.trim(),
+    hasExtraCassette:getToggle("sm-extracassette"),
+    locationCheckEnabled:getToggle("sm-loccheck"),
+    maxDistance:parseInt(document.getElementById("sm-maxdist").value)||0,
+    commissionPercent:parseFloat(document.getElementById("sm-commission").value)||0
+  };
+  if(editId){
+    const s = SETTINGS.find(function(x){ return x.id===editId; });
+    if(s){
+      Object.assign(s, data);
+      s.status = "draft";
+      s.approvedAt = null;
+    }
+    toast("Sozlama yangilandi (Yaratilgan holatida, qayta tasdiqlash kerak)");
+  } else {
+    SETTINGS.push(Object.assign({id:settingId(), admId:admIdVal, status:"draft", createdAt:new Date().toISOString(), approvedAt:null}, data));
+    toast("Yangi sozlama yaratildi");
+  }
   closeModal("setting");
   renderAll();
 });
@@ -3237,17 +3504,30 @@ document.querySelectorAll("#grp-status-tabs .tab-btn").forEach(function(btn){
     renderGroupsTable();
   });
 });
+function groupValidityPill(g){
+  if(g.status!=="approved") return "—";
+  if(g.type==="permanent") return '<span class="pill success">Doimiy</span>';
+  if(g.date!==TODAY_STR) return '<span class="pill danger">Muddati o\'tgan</span>';
+  const endOfDay = new Date(g.date+"T23:59:59").getTime();
+  const msLeft = Math.max(0, endOfDay - VIRTUAL_NOW_MS);
+  const hoursLeft = Math.floor(msLeft/3600000);
+  const label = hoursLeft>=1 ? hoursLeft+" soatdan keyin tugaydi" : Math.max(1, Math.round(msLeft/60000))+" daqiqadan keyin tugaydi";
+  return '<span class="pill warn">'+label+'</span>';
+}
 function renderGroupsTable(){
   const q = document.getElementById("grp-search").value.trim().toLowerCase();
   const list = GROUPS.filter(function(g){
     return (!grpStatusFilter || g.status===grpStatusFilter) && (!q || g.name.toLowerCase().includes(q) || g.code.toLowerCase().includes(q));
   });
   document.getElementById("grp-count").textContent = list.length+" ta guruh";
-  document.getElementById("grp-tbody").innerHTML = list.length===0 ? emptyRow(8) : list.map(function(g){
+  document.getElementById("grp-tbody").innerHTML = list.length===0 ? emptyRow(9) : list.map(function(g){
     const trn = TRANSPORTS.find(function(t){ return t.id===g.transportId; });
     const trnCell = trn ? '<span style="display:inline-flex;align-items:center;gap:5px;">'+CAR_ICON+' '+trn.plate+'</span>' : "—";
-    const actions = g.status==="draft" ? '<button class="btn btn-sm btn-icon" data-approve-group="'+g.id+'" title="Tasdiqlash"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></button><button class="btn btn-sm btn-icon btn-danger" data-cancel-group="'+g.id+'" title="Bekor qilish"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>' : "—";
-    return '<tr><td class="mono">'+g.code+'</td><td>'+g.name+'</td><td>'+g.members.join(", ")+'</td><td>'+(g.type==="permanent"?"Doimiy":"Vaqtinchalik")+'</td><td>'+(g.type==="temporary"?g.date:"—")+'</td><td>'+trnCell+'</td><td>'+groupStatusPill(g)+'</td><td class="row-actions">'+actions+'</td></tr>';
+    const editBtn = (g.status==="draft"||g.status==="cancelled") ? '<button class="btn btn-sm btn-icon" data-group-edit="'+g.id+'" title="Tahrirlash"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 013 3L12 15l-4 1 1-4z"/></svg></button>' : "";
+    const approveBtn = g.status==="draft" ? '<button class="btn btn-sm btn-icon" data-approve-group="'+g.id+'" title="Tasdiqlash"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></button>' : "";
+    const cancelBtn = (g.status==="draft"||g.status==="approved") ? '<button class="btn btn-sm btn-icon btn-danger" data-cancel-group="'+g.id+'" title="Bekor qilish"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>' : "";
+    const actions = editBtn+approveBtn+cancelBtn;
+    return '<tr><td class="mono">'+g.code+'</td><td>'+g.name+'</td><td>'+g.members.join(", ")+'</td><td>'+(g.type==="permanent"?"Doimiy":"Vaqtinchalik")+'</td><td>'+(g.type==="temporary"?g.date:"—")+'</td><td>'+trnCell+'</td><td>'+groupStatusPill(g)+'</td><td>'+groupValidityPill(g)+'</td><td class="row-actions">'+actions+'</td></tr>';
   }).join("");
 }
 function approveGroup(id){
@@ -3261,31 +3541,66 @@ function approveGroup(id){
 function cancelGroup(id){
   const g = GROUPS.find(function(x){ return x.id===id; });
   if(!g) return;
+  if(g.status==="approved" && !confirm('"'+g.name+'" hozir kuchda. Bekor qilingandan so\'ng uni inkasatsiya hujjatlariga biriktirib bo\'lmaydi (o\'zgartirish uchun tahrirlab qayta tasdiqlash kerak bo\'ladi). Davom etilsinmi?')) return;
   g.status = "cancelled";
   toast(g.name+" bekor qilindi");
   renderGroupsTable();
 }
-document.getElementById("btn-add-group").addEventListener("click", function(){
-  document.getElementById("grp-name").value = "";
+function fillGroupMemberCheckboxes(selectedMembers){
+  const selected = selectedMembers || [];
   document.getElementById("grp-members").innerHTML = PEOPLE.map(function(p){
-    return '<label style="display:flex;align-items:center;gap:8px;font-size:12.6px;"><input type="checkbox" value="'+p+'" class="grp-member-cb"/> '+p+'</label>';
+    const checked = selected.indexOf(p)>-1 ? " checked" : "";
+    return '<label style="display:flex;align-items:center;gap:8px;font-size:12.6px;"><input type="checkbox" value="'+p+'" class="grp-member-cb"'+checked+'/> '+p+'</label>';
   }).join("");
+}
+document.getElementById("btn-add-group").addEventListener("click", function(){
+  document.getElementById("grp-id").value = "";
+  document.getElementById("group-modal-title").textContent = "Yangi maxsus guruh";
+  document.getElementById("grp-name").value = "";
+  fillGroupMemberCheckboxes([]);
   document.getElementById("grp-type").value = "permanent";
   fillTransportOptions(document.getElementById("grp-transport"));
   openModal("group");
 });
+function openGroupEditModal(id){
+  const g = GROUPS.find(function(x){ return x.id===id; });
+  if(!g) return;
+  document.getElementById("grp-id").value = g.id;
+  document.getElementById("group-modal-title").textContent = "Guruhni tahrirlash";
+  document.getElementById("grp-name").value = g.name;
+  fillGroupMemberCheckboxes(g.members);
+  document.getElementById("grp-type").value = g.type;
+  fillTransportOptions(document.getElementById("grp-transport"));
+  if(g.transportId) document.getElementById("grp-transport").value = g.transportId;
+  openModal("group");
+}
 document.getElementById("group-save").addEventListener("click", function(){
+  const editId = document.getElementById("grp-id").value;
   const name = document.getElementById("grp-name").value.trim();
   const members = Array.prototype.slice.call(document.querySelectorAll(".grp-member-cb:checked")).map(function(cb){ return cb.value; });
   if(!name){ toast("Guruh nomini kiriting"); return; }
   if(members.length===0){ toast("Kamida bitta a'zo tanlang"); return; }
   const type = document.getElementById("grp-type").value;
-  GROUPS.push({
-    id:groupId(), code:"GRP-"+String(GROUPS.length+1).padStart(3,"0"), name:name, members:members, type:type,
-    date: type==="temporary" ? TODAY_STR : "2026-06-01", transportId:document.getElementById("grp-transport").value,
-    status:"draft", createdAt:new Date().toISOString(), approvedAt:null
-  });
-  toast("Guruh yaratildi (Loyiha holatida, tasdiqlash kerak)");
+  const data = {
+    name:name, members:members, type:type,
+    date: type==="temporary" ? TODAY_STR : "2026-06-01",
+    transportId:document.getElementById("grp-transport").value
+  };
+  if(editId){
+    const g = GROUPS.find(function(x){ return x.id===editId; });
+    if(g){
+      Object.assign(g, data);
+      g.status = "draft";
+      g.approvedAt = null;
+    }
+    toast("Guruh yangilandi, qayta tasdiqlash kerak");
+  } else {
+    GROUPS.push(Object.assign({
+      id:groupId(), code:"GRP-"+String(GROUPS.length+1).padStart(3,"0"),
+      status:"draft", createdAt:new Date().toISOString(), approvedAt:null
+    }, data));
+    toast("Guruh yaratildi, tasdiqlash kerak");
+  }
   closeModal("group");
   renderGroupsTable();
 });
@@ -3679,6 +3994,8 @@ document.addEventListener("click", function(e){
   let el;
   if((el = e.target.closest("[data-approve-setting]"))){ approveSetting(el.dataset.approveSetting); return; }
   if((el = e.target.closest("[data-cancel-setting]"))){ cancelSetting(el.dataset.cancelSetting); return; }
+  if((el = e.target.closest("[data-setting-view]"))){ openSettingDetail(el.dataset.settingView); return; }
+  if((el = e.target.closest("[data-setting-edit]"))){ openSettingEditModal(el.dataset.settingEdit); return; }
   if((el = e.target.closest("[data-settings-for]"))){ goToSettingsFor(el.dataset.settingsFor); return; }
   if((el = e.target.closest("[data-edit]"))){ openDeviceModal(ADMS.find(function(a){ return a.id===el.dataset.edit; })); return; }
   if((el = e.target.closest("[data-del]"))){
@@ -3757,6 +4074,7 @@ document.addEventListener("click", function(e){
   }
   if((el = e.target.closest("[data-approve-group]"))){ approveGroup(el.dataset.approveGroup); return; }
   if((el = e.target.closest("[data-cancel-group]"))){ cancelGroup(el.dataset.cancelGroup); return; }
+  if((el = e.target.closest("[data-group-edit]"))){ openGroupEditModal(el.dataset.groupEdit); return; }
   if((el = e.target.closest("[data-sverka-view]"))){ openSverkaDetail(el.dataset.sverkaView); return; }
 });
 document.getElementById("td-settings-btn").addEventListener("click", function(){
@@ -3782,6 +4100,7 @@ document.querySelectorAll("[data-close]").forEach(function(el){ el.addEventListe
 document.getElementById("tech-f-search").addEventListener("input", renderTechGrid);
 document.getElementById("dev-search").addEventListener("input", renderDevicesTable);
 document.getElementById("set-search").addEventListener("input", renderSettings);
+document.getElementById("set-f-filial").addEventListener("change", renderSettings);
 document.getElementById("usr-search").addEventListener("input", renderUsers);
 ["tx-f-adm","tx-f-filial","tx-f-type","tx-f-from","tx-f-to"].forEach(function(id){ document.getElementById(id).addEventListener("change", renderTransactions); });
 document.getElementById("tx-f-clear").addEventListener("click", function(){
@@ -3939,6 +4258,7 @@ function renderAll(){
   renderTechFilters();
   renderTechGrid();
   renderDevicesTable();
+  renderSettingsFilters();
   renderSettings();
   renderTxFilters();
   renderTransactions();
@@ -3961,7 +4281,7 @@ startI18nObserver();
 function makeRealtimeTransaction(){
   const r1=rnd(), r2=rnd(), r3=rnd(), r5=rnd(), r6=rnd();
   const adm = ADMS[Math.floor(r1*ADMS.length)];
-  const type = TX_TYPES[r2<0.55?0:1];
+  const type = TX_TYPES[0];
   const amount = Math.round((80000 + r3*2900000)/1000)*1000;
   const ts = new Date(VIRTUAL_NOW_MS).toISOString();
   let status = "success";
@@ -3970,7 +4290,7 @@ function makeRealtimeTransaction(){
   const steps = buildSteps(ts, status, r6);
   const tx = {
     id:"TXN-"+(nextTxNum++), datetime:ts, admId:adm.id, admName:adm.name, filial:adm.filial,
-    type:type.key, typeLabel:type.label, amount:amount, client:maskClient(type.key, rnd()), status:status,
+    type:type.key, typeLabel:type.label, amount:amount, client:maskClient(rnd()), status:status,
     steps:steps
   };
   TRANSACTIONS.unshift(tx);
