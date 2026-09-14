@@ -252,8 +252,17 @@
   .data-table tbody tr.rentab-row-bad{background:var(--danger-soft);}
   .table-empty{padding:26px; text-align:center; color:var(--text-faint); font-size:12.8px;}
   .mono{font-family:var(--mono); font-size:12px;}
-  .row-actions{display:flex; gap:6px;}
+  .row-actions{display:flex; gap:6px; align-items:center;}
+  .icon-divider{width:1px; align-self:stretch; background:var(--border); margin:0 2px;}
   .reason-text{font-size:11.8px; color:var(--danger); font-weight:600;}
+  .who{display:flex; align-items:center; gap:8px;}
+  .who .av{width:28px; height:28px; border-radius:50%; background:var(--brand-soft); color:var(--brand-strong); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:800; flex:none;}
+  .who .meta{line-height:1.25;}
+  .who .meta b{display:block; font-size:12.6px;}
+  .who .meta span{display:block; font-size:11px; color:var(--text-dim);}
+  .sess-mini{border:1px solid var(--border); border-radius:8px; padding:10px 12px; margin-bottom:8px;}
+  .sess-mini .row1{display:flex; justify-content:space-between; align-items:center; font-size:12.5px; margin-bottom:4px;}
+  .sess-mini .row2{display:flex; justify-content:space-between; align-items:center; font-size:11.3px; color:var(--text-dim);}
 
   .adm-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:16px;}
   .adm-card{background:var(--surface); border:1px solid var(--border); border-radius:12px; box-shadow:var(--shadow); overflow:hidden; display:flex; flex-direction:column; cursor:pointer; transition:transform .12s ease, box-shadow .12s ease, border-color .12s ease;}
@@ -317,6 +326,20 @@
   .kv-grid .v{font-weight:600; font-size:13px; margin-top:2px;}
   .section-h{font-size:11.3px; text-transform:uppercase; letter-spacing:.04em; color:var(--text-dim); font-weight:700; margin:18px 0 8px; padding-top:12px; border-top:1px solid var(--border);}
   .section-h:first-child{margin-top:0; padding-top:0; border-top:none;}
+
+  .org-tabs{display:flex; gap:10px; margin-bottom:18px; flex-wrap:wrap;}
+  .org-tab{display:flex; align-items:center; gap:10px; padding:11px 16px 11px 12px; border-radius:12px; border:1px solid var(--border); background:var(--surface); box-shadow:var(--shadow); cursor:pointer; text-align:left; color:var(--text); transition:transform .12s ease, border-color .12s ease, box-shadow .12s ease;}
+  .org-tab:hover{border-color:var(--brand-tint); transform:translateY(-1px);}
+  .org-tab.active{border-color:var(--brand); background:var(--brand-soft); box-shadow:0 8px 20px rgba(14,124,134,.16);}
+  .org-tab-icon{width:36px; height:36px; border-radius:10px; background:var(--surface-2); color:var(--text-dim); display:flex; align-items:center; justify-content:center; flex:none;}
+  .org-tab.active .org-tab-icon{background:var(--brand); color:#fff;}
+  .org-tab-text{display:flex; flex-direction:column; gap:1px; min-width:0;}
+  .org-tab-text b{font-size:13px; white-space:nowrap;}
+  .org-tab-text small{font-size:10.8px; color:var(--text-dim); white-space:nowrap;}
+  .org-tab.active .org-tab-text b{color:var(--brand-strong);}
+  .org-tab-count{margin-left:4px; font-size:12px; font-weight:800; color:var(--text-dim); background:var(--surface-2); border-radius:999px; padding:3px 10px; flex:none; font-variant-numeric:tabular-nums;}
+  .org-tab.active .org-tab-count{background:var(--brand); color:#fff;}
+  @media (max-width:820px){ .org-tab-text small{display:none;} }
 
   .role-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px;}
   .role-card{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px 18px; box-shadow:var(--shadow);}
@@ -552,6 +575,11 @@
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/><line x1="9" y1="12" x2="9.01" y2="12"/><line x1="15" y1="12" x2="15.01" y2="12"/></svg>
         <span>Tashkilot sozlamalari</span>
       </button>
+      <span class="nav-label">Xavfsizlik</span>
+      <a class="nav-item" href="audit.html" target="_blank" rel="noopener" title="Yangi oynada ochiladi">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6z"/><polyline points="9 12 11 14 15 10"/></svg>
+        <span>Audit / Xavfsizlik</span>
+      </a>
     </nav>
     <div class="sidebar-view-toggle" id="sidebar-view-toggle">
       <button class="svt-btn" data-navview="card" title="Card ko'rinishi">
@@ -961,21 +989,37 @@
           <button class="btn btn-primary btn-sm" id="btn-add-department" style="display:none;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg> Departament qo'shish</button>
         </div>
       </div>
-      <div class="tab-bar" id="org-section-tabs">
-        <button class="tab-btn active" data-orgview="users">Foydalanuvchilar</button>
-        <button class="tab-btn" data-orgview="roles">Rollar</button>
-        <button class="tab-btn" data-orgview="branches">Filiallar</button>
-        <button class="tab-btn" data-orgview="departments">Departamentlar</button>
+      <div class="org-tabs" id="org-section-tabs">
+        <button class="org-tab active" data-orgview="users">
+          <span class="org-tab-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17.5" cy="8.5" r="2.6"/><path d="M15.5 12.2c2.6.4 4.5 2.5 4.5 5.3"/></svg></span>
+          <span class="org-tab-text"><b>Foydalanuvchilar</b><small>Tizim xodimlari</small></span>
+          <span class="org-tab-count" id="org-tab-count-users">0</span>
+        </button>
+        <button class="org-tab" data-orgview="roles">
+          <span class="org-tab-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6z"/></svg></span>
+          <span class="org-tab-text"><b>Rollar</b><small>Vakolatlar spravochnigi</small></span>
+          <span class="org-tab-count" id="org-tab-count-roles">0</span>
+        </button>
+        <button class="org-tab" data-orgview="branches">
+          <span class="org-tab-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/></svg></span>
+          <span class="org-tab-text"><b>Filiallar</b><small>Hudud/manzil spravochnigi</small></span>
+          <span class="org-tab-count" id="org-tab-count-branches">0</span>
+        </button>
+        <button class="org-tab" data-orgview="departments">
+          <span class="org-tab-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg></span>
+          <span class="org-tab-text"><b>Departamentlar</b><small>Tashkiliy tuzilma</small></span>
+          <span class="org-tab-count" id="org-tab-count-departments">0</span>
+        </button>
       </div>
 
       <div id="org-users-view">
         <div class="filter-panel">
-          <div class="filter-field"><label>Qidiruv</label><input type="text" id="usr-search" placeholder="F.I.Sh. bo'yicha qidirish"/></div>
+          <div class="filter-field"><label>Qidiruv</label><input type="text" id="usr-search" placeholder="F.I.Sh., login bo'yicha qidirish"/></div>
           <div class="filter-actions"><span class="count" id="usr-count"></span></div>
         </div>
         <div class="table-wrap">
           <table class="data-table">
-            <thead><tr><th>F.I.Sh.</th><th>Rol</th><th>Telefon</th><th>Filial</th><th>Departament</th><th>Oxirgi kirish</th><th>Amallar</th></tr></thead>
+            <thead><tr><th>ID</th><th>Foydalanuvchi</th><th>Filial</th><th>Lavozim/Roli</th><th>Holat</th><th>Sessiya</th><th>Yaratuvchi</th><th>Amallar</th></tr></thead>
             <tbody id="usr-tbody"></tbody>
           </table>
         </div>
@@ -1239,6 +1283,39 @@
   <div class="modal-footer">
     <button class="btn btn-sm" data-close="user"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Bekor qilish</button>
     <button class="btn btn-primary btn-sm" id="user-save"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> Saqlash</button>
+  </div>
+</div>
+
+<!-- Drawer: User sessions -->
+<div class="overlay" id="usess-overlay"></div>
+<div class="drawer" id="usess-modal">
+  <div class="modal-header">
+    <div><h3 id="usess-name">—</h3><p id="usess-sub">—</p></div>
+    <button class="close-x" data-close="usess">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg>
+    </button>
+  </div>
+  <div class="modal-body">
+    <div class="section-h">So'nggi sessiyalar</div>
+    <div id="usess-list"></div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-sm" data-close="usess"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Yopish</button>
+  </div>
+</div>
+
+<!-- Modal: User full info -->
+<div class="overlay" id="uinfo-overlay"></div>
+<div class="modal" id="uinfo-modal">
+  <div class="modal-header">
+    <div><h3>Foydalanuvchi haqida to'liq ma'lumot</h3><p id="uinfo-name">—</p></div>
+    <button class="close-x" data-close="uinfo">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg>
+    </button>
+  </div>
+  <div class="modal-body" id="uinfo-body"></div>
+  <div class="modal-footer">
+    <button class="btn btn-sm" data-close="uinfo"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Yopish</button>
   </div>
 </div>
 
@@ -1968,14 +2045,14 @@ function toggleAdmBlock(admIdVal){
 }
 
 const USERS = [
-  {id:"u1", name:"Ismoilov Shuhrat", role:"admin", phone:"+998 90 111-22-33", filial:"Bosh ofis", department:"Boshqaruv va IT bo'limi", lastLogin:"2026-08-27 09:12"},
-  {id:"u2", name:"Yoqubova Nilufar", role:"regional_manager", phone:"+998 91 222-33-44", filial:"Samarqand filiali", department:"Mintaqaviy boshqaruv bo'limi", lastLogin:"2026-08-27 08:40"},
-  {id:"u3", name:"G'oyipov Farrux", role:"regional_manager", phone:"+998 93 333-44-55", filial:"Farg'ona filiali", department:"Mintaqaviy boshqaruv bo'limi", lastLogin:"2026-08-26 17:05"},
-  {id:"u4", name:"Aliyev Bekzod", role:"technician", phone:"+998 94 444-55-66", filial:"Toshkent shahar filiali", department:"Texnik xizmat bo'limi", lastLogin:"2026-08-27 10:50"},
-  {id:"u5", name:"Karimov Sardor", role:"technician", phone:"+998 95 555-66-77", filial:"Buxoro filiali", department:"Texnik xizmat bo'limi", lastLogin:"2026-08-27 11:02"},
-  {id:"u6", name:"Nazarov Ulug'bek", role:"technician", phone:"+998 97 666-77-88", filial:"Qashqadaryo filiali", department:"Texnik xizmat bo'limi", lastLogin:"2026-08-25 09:30"},
-  {id:"u7", name:"Tosheva Malika", role:"operator", phone:"+998 88 777-88-99", filial:"Bosh ofis", department:"Moliya va operatsion bo'lim", lastLogin:"2026-08-26 12:20"},
-  {id:"u8", name:"Rashidov Jasur", role:"operator", phone:"+998 99 888-99-00", filial:"Andijon filiali", department:"Moliya va operatsion bo'lim", lastLogin:"2026-08-27 07:55"}
+  {id:"u1", name:"Ismoilov Shuhrat", login:"sh.ismoilov", role:"admin", phone:"+998 90 111-22-33", filial:"Bosh ofis", department:"Boshqaruv va IT bo'limi", status:"active", sessionActive:true, lastLogin:"2026-08-27 09:12", createdBy:"tizim", createdAt:"2024-01-10"},
+  {id:"u2", name:"Yoqubova Nilufar", login:"n.yoqubova", role:"regional_manager", phone:"+998 91 222-33-44", filial:"Samarqand filiali", department:"Mintaqaviy boshqaruv bo'limi", status:"active", sessionActive:false, lastLogin:"2026-08-27 08:40", createdBy:"sh.ismoilov", createdAt:"2024-02-15"},
+  {id:"u3", name:"G'oyipov Farrux", login:"f.goyipov", role:"regional_manager", phone:"+998 93 333-44-55", filial:"Farg'ona filiali", department:"Mintaqaviy boshqaruv bo'limi", status:"blocked", sessionActive:false, lastLogin:"2026-08-26 17:05", createdBy:"sh.ismoilov", createdAt:"2024-03-02"},
+  {id:"u4", name:"Aliyev Bekzod", login:"b.aliyev", role:"technician", phone:"+998 94 444-55-66", filial:"Toshkent shahar filiali", department:"Texnik xizmat bo'limi", status:"active", sessionActive:true, lastLogin:"2026-08-27 10:50", createdBy:"sh.ismoilov", createdAt:"2024-01-20"},
+  {id:"u5", name:"Karimov Sardor", login:"s.karimov", role:"technician", phone:"+998 95 555-66-77", filial:"Buxoro filiali", department:"Texnik xizmat bo'limi", status:"active", sessionActive:false, lastLogin:"2026-08-27 11:02", createdBy:"sh.ismoilov", createdAt:"2024-04-11"},
+  {id:"u6", name:"Nazarov Ulug'bek", login:"u.nazarov", role:"technician", phone:"+998 97 666-77-88", filial:"Qashqadaryo filiali", department:"Texnik xizmat bo'limi", status:"blocked", sessionActive:false, lastLogin:"2026-08-25 09:30", createdBy:"n.yoqubova", createdAt:"2024-05-19"},
+  {id:"u7", name:"Tosheva Malika", login:"m.tosheva", role:"operator", phone:"+998 88 777-88-99", filial:"Bosh ofis", department:"Moliya va operatsion bo'lim", status:"active", sessionActive:false, lastLogin:"2026-08-26 12:20", createdBy:"sh.ismoilov", createdAt:"2024-02-01"},
+  {id:"u8", name:"Rashidov Jasur", login:"j.rashidov", role:"operator", phone:"+998 99 888-99-00", filial:"Andijon filiali", department:"Moliya va operatsion bo'lim", status:"active", sessionActive:false, lastLogin:"2026-08-27 07:55", createdBy:"n.yoqubova", createdAt:"2024-06-07"}
 ];
 
 let nextSettingId = 1;
@@ -2301,7 +2378,7 @@ function fillAdmOptions(sel){
 
 /* ---------- Navigation ---------- */
 const TITLES = {dashboard:"Boshqaruv paneli", map:"Xarita", transactions:"Moliyaviy operatsiyalar", sverka:"Yakuniy hisobot", inkasatsiya:"Inkasatsiya", groups:"Maxsus guruhlar", transport:"Transport", tech:"Texnik monitoring", devices:"Qurilmalar", settings:"Qurilma sozlamalari", orgsettings:"Tashkilot sozlamalari"};
-document.querySelectorAll(".nav-item").forEach(function(btn){
+document.querySelectorAll(".nav-item[data-view]").forEach(function(btn){
   btn.addEventListener("click", function(){
     document.querySelectorAll(".nav-item").forEach(function(b){ b.classList.remove("active"); });
     btn.classList.add("active");
@@ -3335,20 +3412,98 @@ function resendTx(id){
 }
 
 /* ---------- Users & roles ---------- */
+function initials(name){ return name.split(" ").filter(Boolean).slice(0,2).map(function(s){ return s[0]; }).join("").toUpperCase(); }
+function userStatusCell(u){
+  return u.status==="blocked"
+    ? '<span class="pill danger"><span class="dot"></span>Bloklangan</span>'
+    : '<span class="pill success"><span class="dot"></span>Faol</span>';
+}
+function userSessionCell(u){
+  return u.sessionActive
+    ? '<span class="pill success live"><span class="dot"></span>Hozir faol</span>'
+    : '<span class="mono">'+u.lastLogin+'</span>';
+}
+function mockUserSessions(u){
+  const base = new Date(u.lastLogin.replace(" ","T"));
+  function fmt(d){ return d.toISOString().slice(0,10)+" "+d.toISOString().slice(11,16); }
+  return [
+    {when:fmt(base), ip:"10.20."+((u.id.charCodeAt(1)||1)%9)+"."+(10+u.id.length), device:"Windows 11 · Chrome"},
+    {when:fmt(new Date(base.getTime()-26*3600*1000)), ip:"10.20."+((u.id.charCodeAt(1)||1)%9)+"."+(11+u.id.length), device:"Windows 11 · Edge"},
+    {when:fmt(new Date(base.getTime()-3*24*3600*1000)), ip:"10.44.2."+(20+u.id.length), device:"Android · Mobil ilova"}
+  ];
+}
 function renderUsers(){
   const q = document.getElementById("usr-search").value.trim().toLowerCase();
-  const list = USERS.filter(function(u){ return !q || u.name.toLowerCase().includes(q); });
+  const list = USERS.filter(function(u){ return !q || u.name.toLowerCase().includes(q) || (u.login||"").toLowerCase().includes(q); });
   document.getElementById("usr-count").textContent = list.length+" ta foydalanuvchi";
-  document.getElementById("usr-tbody").innerHTML = list.length===0 ? emptyRow(7) : list.map(function(u){
-    return '<tr><td>'+u.name+'</td><td>'+ROLE_LABELS[u.role]+'</td><td>'+u.phone+'</td><td>'+u.filial+'</td><td>'+(u.department||"—")+'</td><td>'+u.lastLogin+'</td>'
-    +'<td class="row-actions"><button class="btn btn-sm btn-icon btn-danger" data-del-user="'+u.id+'" title="O\'chirish"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg></button></td></tr>';
+  document.getElementById("usr-tbody").innerHTML = list.length===0 ? emptyRow(8) : list.map(function(u){
+    const blockIcon = u.status==="blocked"
+      ? '<button class="btn btn-sm btn-icon" data-user-toggle-block="'+u.id+'" title="Blokdan chiqarish"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V7a4 4 0 017.8-1.3"/></svg></button>'
+      : '<button class="btn btn-sm btn-icon btn-danger" data-user-toggle-block="'+u.id+'" title="Bloklash"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V7a4 4 0 018 0v4"/></svg></button>';
+    return '<tr><td class="mono">'+u.id.toUpperCase()+'</td>'
+    +'<td><div class="who"><div class="av">'+initials(u.name)+'</div><div class="meta"><b>'+u.name+'</b><span>'+(u.login||"—")+' · '+u.phone+'</span></div></div></td>'
+    +'<td>'+u.filial+'</td>'
+    +'<td>'+ROLE_LABELS[u.role]+'<br/><span style="color:var(--text-faint);font-size:11px;">'+(u.department||"—")+'</span></td>'
+    +'<td>'+userStatusCell(u)+'</td>'
+    +'<td>'+userSessionCell(u)+'</td>'
+    +'<td>'+(u.createdBy||"—")+'<br/><span style="color:var(--text-faint);font-size:11px;">'+(u.createdAt||"—")+'</span></td>'
+    +'<td class="row-actions">'
+    +'<button class="btn btn-sm btn-icon" data-user-sessions="'+u.id+'" title="Sessiyalar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg></button>'
+    +'<button class="btn btn-sm btn-icon" data-user-history="'+u.id+'" title="Tarix"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></button>'
+    +'<button class="btn btn-sm btn-icon" data-user-info="'+u.id+'" title="To\'liq ma\'lumot"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><circle cx="12" cy="7.7" r="0.9" fill="currentColor" stroke="none"/></svg></button>'
+    +'<span class="icon-divider"></span>'
+    +blockIcon
+    +'</td></tr>';
   }).join("");
+  updateOrgTabCounts();
+}
+function openUserSessionsDrawer(userId){
+  const u = USERS.find(function(x){ return x.id===userId; });
+  document.getElementById("usess-name").textContent = u.name;
+  document.getElementById("usess-sub").textContent = (u.login||"—")+' · '+ROLE_LABELS[u.role]+' · '+u.filial;
+  document.getElementById("usess-list").innerHTML = mockUserSessions(u).map(function(s,i){
+    return '<div class="sess-mini"><div class="row1"><span class="mono">'+s.when+'</span>'+(i===0 && u.sessionActive ? '<span class="pill success live"><span class="dot"></span>Hozir faol</span>' : '<span class="pill neutral">Yakunlangan</span>')+'</div>'
+    +'<div class="row2"><span>'+s.device+'</span><span class="mono">'+s.ip+'</span></div></div>';
+  }).join("");
+  openModal("usess");
+}
+function openUserInfoModal(userId){
+  const u = USERS.find(function(x){ return x.id===userId; });
+  document.getElementById("uinfo-name").textContent = u.name;
+  document.getElementById("uinfo-body").innerHTML = '<div class="kv-grid">'
+    + [["Login",u.login||"—"],["Telefon",u.phone],["Filial",u.filial],["Departament",u.department||"—"],
+       ["Rol",ROLE_LABELS[u.role]],["Holat",u.status==="blocked"?"Bloklangan":"Faol"],
+       ["Yaratuvchi",u.createdBy||"—"],["Yaratilgan sana",u.createdAt||"—"]]
+      .map(function(kv){ return '<div><div class="k">'+kv[0]+'</div><div class="v">'+kv[1]+'</div></div>'; }).join("")
+    + '</div>';
+  openModal("uinfo");
+}
+function toggleUserBlock(userId){
+  const u = USERS.find(function(x){ return x.id===userId; });
+  if(u.status==="blocked"){
+    if(!confirm('"'+u.name+'" blokdan chiqarilsinmi?')) return;
+    u.status = "active";
+    toast("Foydalanuvchi blokdan chiqarildi");
+  } else {
+    if(!confirm('"'+u.name+'" bloklansinmi? Faol sessiyasi darhol yakunlanadi.')) return;
+    u.status = "blocked";
+    u.sessionActive = false;
+    toast("Foydalanuvchi bloklandi");
+  }
+  renderUsers();
+}
+function updateOrgTabCounts(){
+  document.getElementById("org-tab-count-users").textContent = USERS.length;
+  document.getElementById("org-tab-count-roles").textContent = ROLE_DEFS.length;
+  document.getElementById("org-tab-count-branches").textContent = BRANCH_DETAILS.length;
+  document.getElementById("org-tab-count-departments").textContent = DEPARTMENTS.length;
 }
 function renderRoles(){
   document.getElementById("role-grid").innerHTML = ROLE_DEFS.map(function(r){
     return '<div class="role-card"><h4>'+r.title+'</h4><div class="cnt"><span>'+r.desc+'</span> · <span>'+USERS.filter(function(u){ return u.role===r.role; }).length+' ta foydalanuvchi</span></div><ul>'
     +r.perms.map(function(p){ return '<li>'+p+'</li>'; }).join("")+'</ul></div>';
   }).join("");
+  updateOrgTabCounts();
 }
 function renderBranches(){
   document.getElementById("branch-tbody").innerHTML = BRANCH_DETAILS.length===0 ? emptyRow(6) : BRANCH_DETAILS.map(function(b){
@@ -3356,16 +3511,29 @@ function renderBranches(){
     return '<tr><td><b>'+b.name+'</b></td><td>'+b.region+'</td><td>'+b.address+'</td><td>'+b.person+'</td><td>'+admCount+' ta</td>'
     +'<td class="row-actions"><button class="btn btn-sm btn-icon btn-danger" data-del-branch="'+b.id+'" title="O\'chirish"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg></button></td></tr>';
   }).join("");
+  updateOrgTabCounts();
 }
 function renderDepartments(){
   document.getElementById("department-grid").innerHTML = DEPARTMENTS.map(function(d){
     return '<div class="role-card"><h4>'+d.name+'</h4><div class="cnt"><span>'+d.desc+'</span> · <span>'+USERS.filter(function(u){ return u.department===d.name; }).length+' ta xodim</span></div><ul>'
     +'<li>Rahbar: '+d.head+'</li></ul></div>';
   }).join("");
+  updateOrgTabCounts();
 }
-document.querySelectorAll("#org-section-tabs .tab-btn").forEach(function(btn){
+document.getElementById("usr-tbody").addEventListener("click", function(e){
+  let el;
+  if((el = e.target.closest("[data-user-sessions]"))){ openUserSessionsDrawer(el.dataset.userSessions); return; }
+  if((el = e.target.closest("[data-user-history]"))){
+    const u = USERS.find(function(x){ return x.id===el.dataset.userHistory; });
+    toast(u.name+" uchun o'zgarishlar tarixi (mockup namoyishi)");
+    return;
+  }
+  if((el = e.target.closest("[data-user-info]"))){ openUserInfoModal(el.dataset.userInfo); return; }
+  if((el = e.target.closest("[data-user-toggle-block]"))){ toggleUserBlock(el.dataset.userToggleBlock); return; }
+});
+document.querySelectorAll("#org-section-tabs .org-tab").forEach(function(btn){
   btn.addEventListener("click", function(){
-    document.querySelectorAll("#org-section-tabs .tab-btn").forEach(function(b){ b.classList.remove("active"); });
+    document.querySelectorAll("#org-section-tabs .org-tab").forEach(function(b){ b.classList.remove("active"); });
     btn.classList.add("active");
     const view = btn.dataset.orgview;
     ["users","roles","branches","departments"].forEach(function(v){
@@ -3386,10 +3554,13 @@ document.getElementById("btn-add-user").addEventListener("click", function(){
 document.getElementById("user-save").addEventListener("click", function(){
   const name = document.getElementById("um-name").value.trim();
   if(!name){ toast("F.I.Sh. kiriting"); return; }
+  const nameParts = name.trim().split(/\s+/);
+  const login = nameParts.length>1 ? (nameParts[1][0]+"."+nameParts[0]).toLowerCase() : name.toLowerCase();
   USERS.push({
-    id:"u"+(USERS.length+1), name:name, role:document.getElementById("um-role").value,
+    id:"u"+(USERS.length+1), name:name, login:login, role:document.getElementById("um-role").value,
     phone:document.getElementById("um-phone").value.trim(), filial:document.getElementById("um-filial").value,
-    department:document.getElementById("um-department").value, lastLogin:"—"
+    department:document.getElementById("um-department").value, status:"active", sessionActive:false,
+    lastLogin:"—", createdBy:"sh.ismoilov", createdAt:TODAY_STR
   });
   toast("Foydalanuvchi qo'shildi");
   closeModal("user");
@@ -4008,15 +4179,6 @@ document.addEventListener("click", function(e){
     }
     return;
   }
-  if((el = e.target.closest("[data-del-user]"))){
-    const u = USERS.find(function(x){ return x.id===el.dataset.delUser; });
-    if(confirm('"'+u.name+'" o\'chirilsinmi?')){
-      USERS.splice(USERS.indexOf(u),1);
-      toast("Foydalanuvchi o'chirildi");
-      renderUsers(); renderRoles(); renderDepartments();
-    }
-    return;
-  }
   if((el = e.target.closest("[data-del-branch]"))){
     const b = BRANCH_DETAILS.find(function(x){ return x.id===el.dataset.delBranch; });
     const admCount = ADMS.filter(function(a){ return a.filial===b.name; }).length;
@@ -4093,7 +4255,7 @@ function closeModal(name){
   document.getElementById(name+"-modal").classList.remove("open");
 }
 document.querySelectorAll("[data-close]").forEach(function(el){ el.addEventListener("click", function(){ closeModal(el.dataset.close); }); });
-["techdetail","admtx","tx","device","setting","user","branch","department","ink","inkassign","inkdetail","inkhist","group","transport","trnsetting","mapgroupdetail","sverkadetail","rentabfull","mobile"].forEach(function(name){ document.getElementById(name+"-overlay").addEventListener("click", function(){ closeModal(name); }); });
+["techdetail","admtx","tx","device","setting","user","usess","uinfo","branch","department","ink","inkassign","inkdetail","inkhist","group","transport","trnsetting","mapgroupdetail","sverkadetail","rentabfull","mobile"].forEach(function(name){ document.getElementById(name+"-overlay").addEventListener("click", function(){ closeModal(name); }); });
 
 /* ---------- Wire filters ---------- */
 ["tech-f-region","tech-f-filial","tech-f-status"].forEach(function(id){ document.getElementById(id).addEventListener("change", renderTechGrid); });

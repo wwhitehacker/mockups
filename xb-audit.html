@@ -1,0 +1,2289 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Cash Management · Security/Audit — Mockup</title>
+<style>
+  :root{
+    --bg:#f2f6f6;
+    --surface:#ffffff;
+    --surface-2:#e9f2f1;
+    --border:#dbe7e6;
+    --text:#132224;
+    --text-dim:#5c6f70;
+    --text-faint:#8a9c9c;
+    --brand:#0e7c86;
+    --brand-strong:#0a5960;
+    --brand-soft:#dbf0ee;
+    --brand-tint:#b7e3df;
+    --danger:#ac3d34;
+    --danger-soft:#f7e6e3;
+    --warn:#a3760f;
+    --warn-soft:#f7edd6;
+    --info:#33628f;
+    --info-soft:#e2ecf4;
+    --neutral:#54626c;
+    --neutral-soft:#e9edf0;
+    --code-bg:#0c2426;
+    --code-text:#d7ecea;
+    --shadow:0 10px 30px rgba(10,30,32,0.10);
+    --sans:"Segoe UI","Helvetica Neue",Arial,sans-serif;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+    --side-bg:#0c2b2e;
+    --side-bg-active:#153f3c;
+    --side-border:#14403d;
+    --side-text:#dff2ef;
+    --side-text-dim:#8fb5b0;
+    --side-accent:#3fcabb;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0c1717;
+      --surface:#13201f;
+      --surface-2:#182726;
+      --border:#253735;
+      --text:#e5f1ef;
+      --text-dim:#93aaa8;
+      --text-faint:#5f7574;
+      --brand:#31b3ab;
+      --brand-strong:#57cec5;
+      --brand-soft:#123531;
+      --brand-tint:#1b4a43;
+      --danger:#d9847a;
+      --danger-soft:#301c19;
+      --warn:#d9ac5c;
+      --warn-soft:#2e2413;
+      --info:#7fa8d1;
+      --info-soft:#182734;
+      --neutral:#9aa7ae;
+      --neutral-soft:#232b2f;
+      --shadow:0 10px 30px rgba(0,0,0,0.45);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#0c1717; --surface:#13201f; --surface-2:#182726; --border:#253735;
+    --text:#e5f1ef; --text-dim:#93aaa8; --text-faint:#5f7574;
+    --brand:#31b3ab; --brand-strong:#57cec5; --brand-soft:#123531; --brand-tint:#1b4a43;
+    --danger:#d9847a; --danger-soft:#301c19; --warn:#d9ac5c; --warn-soft:#2e2413;
+    --info:#7fa8d1; --info-soft:#182734; --neutral:#9aa7ae; --neutral-soft:#232b2f;
+    --shadow:0 10px 30px rgba(0,0,0,0.45);
+  }
+  :root[data-theme="light"]{
+    --bg:#f2f6f6; --surface:#ffffff; --surface-2:#e9f2f1; --border:#dbe7e6;
+    --text:#132224; --text-dim:#5c6f70; --text-faint:#8a9c9c;
+    --brand:#0e7c86; --brand-strong:#0a5960; --brand-soft:#dbf0ee; --brand-tint:#b7e3df;
+    --danger:#ac3d34; --danger-soft:#f7e6e3; --warn:#a3760f; --warn-soft:#f7edd6;
+    --info:#33628f; --info-soft:#e2ecf4; --neutral:#54626c; --neutral-soft:#e9edf0;
+    --shadow:0 10px 30px rgba(10,30,32,0.10);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg); color:var(--text); font-family:var(--sans);
+    font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased;
+  }
+  button,input,select{font-family:inherit;font-size:inherit;color:inherit;}
+  ::selection{background:var(--brand-tint);}
+
+  .app-shell{display:grid; grid-template-columns:236px 1fr; min-height:100vh; transition:grid-template-columns .18s ease;}
+  .app-shell.sidebar-collapsed{grid-template-columns:64px 1fr;}
+
+  /* ---------- Sidebar (always dark teal, matching the real CashRetail header — independent of app light/dark theme) ---------- */
+  .sidebar{background:var(--side-bg); border-right:1px solid var(--side-border); display:flex; flex-direction:column; position:sticky; top:0; height:100vh;}
+  .brand{display:flex; align-items:center; gap:8px; padding:20px 14px 16px;}
+  .brand-mark{width:32px;height:32px;border-radius:8px;background:var(--side-accent);color:#04201d;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex:none;}
+  .brand-text{line-height:1.25; flex:1; min-width:0; overflow:hidden;}
+  .brand-text b{display:block;font-size:13.2px;letter-spacing:.01em;color:var(--side-text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .brand-text span{display:block;font-size:11px;color:var(--side-text-dim);letter-spacing:.06em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .sidebar-ring-toggle{width:24px;height:24px;border-radius:50%;border:1px solid var(--side-border);background:none;display:flex;align-items:center;justify-content:center;color:var(--side-text-dim);cursor:pointer;flex:none;}
+  .sidebar-ring-toggle:hover{color:var(--side-accent); border-color:var(--side-accent);}
+
+  .nav{flex:1; padding:6px 12px; display:flex; flex-direction:column; gap:2px; overflow-y:auto;}
+  .nav-item{display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:7px; color:var(--side-text-dim); cursor:pointer; border:none; background:none; text-align:left; width:100%;}
+  .nav-item:hover{background:rgba(255,255,255,.06); color:var(--side-text);}
+  .nav-item.active{background:var(--side-bg-active); color:var(--side-accent); font-weight:600;}
+  .nav-item svg{flex:none; opacity:.9;}
+  .nav-item .badge{margin-left:auto; font-size:11px; font-weight:700; background:var(--danger); color:#fff; border-radius:10px; padding:1px 6px; font-variant-numeric:tabular-nums;}
+  .nav-divider{height:1px; background:var(--side-border); margin:10px 6px;}
+  .nav-label{font-size:10.5px; text-transform:uppercase; letter-spacing:.08em; color:var(--side-text-dim); padding:10px 10px 4px; opacity:.75;}
+
+  /* ---------- Sidebar collapsed (icon-only rail) ---------- */
+  .sidebar-collapsed .brand{flex-direction:column; justify-content:center; padding:18px 0 14px; gap:10px;}
+  .sidebar-collapsed .brand-text{display:none;}
+  .sidebar-collapsed .nav-item{justify-content:center; gap:0; padding:10px 0;}
+  .sidebar-collapsed .nav-item span{display:none;}
+  .sidebar-collapsed .nav-label{display:none;}
+  .sidebar-collapsed .nav-divider{margin:10px 14px;}
+
+  /* ---------- Main ---------- */
+  .main{display:flex; flex-direction:column; min-width:0;}
+  .session-info-bar{background:#082022; color:var(--side-text-dim); font-size:11.5px; padding:6px 24px; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; border-bottom:1px solid var(--side-border);}
+  .session-info-bar b{color:var(--side-text); font-weight:600;}
+  .session-info-bar .sib-fields{display:flex; align-items:center; gap:18px; flex-wrap:wrap;}
+
+  .topbar{display:flex; align-items:center; gap:14px; padding:14px 24px; background:var(--side-bg); border-bottom:1px solid var(--side-border); position:sticky; top:0; z-index:20;}
+  .topbar .spacer{flex:1;}
+  .icon-btn{width:34px;height:34px;border-radius:7px;border:1px solid var(--border);background:var(--surface-2);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-dim);}
+  .icon-btn:hover{color:var(--text); border-color:var(--text-faint);}
+  .lang-toggle{width:auto; padding:0 10px; gap:6px; font-weight:600; font-size:12px; letter-spacing:.02em;}
+  .admin-chip{display:flex; align-items:center; gap:8px; padding:5px 10px 5px 5px; border:1px solid var(--border); border-radius:20px; background:var(--surface-2);}
+  .admin-chip .av{width:24px;height:24px;border-radius:50%;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;}
+  .admin-chip .info{line-height:1.2;}
+  .admin-chip .info b{display:block; font-size:12px;}
+  .admin-chip .info span{display:block; font-size:10.5px; color:var(--text-dim);}
+
+  /* Topbar sits on the dark side-bg, so its controls need light-on-dark overrides */
+  .topbar .icon-btn{background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.16); color:var(--side-text-dim);}
+  .topbar .icon-btn:hover{color:var(--side-text); border-color:rgba(255,255,255,.32);}
+  .topbar .admin-chip{background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.16);}
+  .topbar .admin-chip .info b{color:var(--side-text);}
+  .topbar .admin-chip .info span{color:var(--side-text-dim);}
+
+  .view{padding:22px 26px 60px; display:none;}
+  .view.active{display:block;}
+  .view-head{display:flex; align-items:baseline; justify-content:space-between; margin-bottom:16px; gap:12px; flex-wrap:wrap;}
+  .view-head h2{margin:0; font-size:20px;}
+  .view-head p{margin:2px 0 0; color:var(--text-dim); font-size:12.5px;}
+  .view-actions{display:flex; gap:8px;}
+
+  /* ---------- Buttons ---------- */
+  .btn{display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border-radius:7px; border:1px solid var(--border); background:var(--surface); cursor:pointer; font-weight:600; font-size:12.5px; color:var(--text);}
+  .btn:hover{border-color:var(--text-faint);}
+  .btn-primary{background:var(--brand); border-color:var(--brand); color:#fff;}
+  .btn-primary:hover{background:var(--brand-strong); border-color:var(--brand-strong);}
+  .btn-danger{background:var(--surface); border-color:var(--danger); color:var(--danger);}
+  .btn-danger:hover{background:var(--danger-soft);}
+  .btn-ghost{background:none; border-color:transparent;}
+  .btn-ghost:hover{background:var(--surface-2);}
+  .btn-sm{padding:5px 10px; font-size:11.5px;}
+  .btn[disabled]{opacity:.45; cursor:not-allowed;}
+
+  /* ---------- Stat tiles ---------- */
+  .stats-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-bottom:20px;}
+  .stat-tile{background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:16px 18px;}
+  .stat-tile .label{font-size:11.5px; color:var(--text-dim); text-transform:uppercase; letter-spacing:.05em;}
+  .stat-tile .value{font-size:27px; font-weight:700; margin-top:6px; font-variant-numeric:tabular-nums;}
+  .stat-tile .value.c-danger{color:var(--danger);}
+  .stat-tile .value.c-warn{color:var(--warn);}
+  .stat-tile .value.c-brand{color:var(--brand-strong);}
+  .stat-tile .sub{font-size:11.5px; color:var(--text-faint); margin-top:3px;}
+
+  .grid-2{display:grid; grid-template-columns:1.3fr 1fr; gap:16px;}
+  @media (max-width:980px){ .grid-2{grid-template-columns:1fr;} }
+  .card{background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:18px 20px;}
+  .card h3{margin:0 0 12px; font-size:14px;}
+  .card h3 small{display:block; font-weight:400; color:var(--text-dim); font-size:11.5px; margin-top:2px;}
+
+  .bar-row{display:flex; align-items:center; gap:10px; padding:7px 0;}
+  .bar-row .name{width:150px; flex:none; font-size:12.5px; color:var(--text-dim);}
+  .bar-track{flex:1; height:8px; background:var(--surface-2); border-radius:4px; overflow:hidden;}
+  .bar-fill{height:100%; background:var(--brand); border-radius:4px;}
+  .bar-row .count{width:78px; text-align:right; font-variant-numeric:tabular-nums; font-weight:700; font-size:12.5px; flex:none;}
+
+  .feed{display:flex; flex-direction:column;}
+  .feed-item{display:flex; gap:10px; padding:8px 0; border-bottom:1px solid var(--border); font-size:12.5px; align-items:flex-start;}
+  .feed-item:last-child{border-bottom:none;}
+  .feed-item time{font-family:var(--mono); color:var(--text-faint); flex:none; width:52px; padding-top:1px;}
+  .feed-item .txt b{color:var(--text);}
+  .feed-item .txt{color:var(--text-dim);}
+  .feed-new{animation:flashin .9s ease;}
+  @keyframes flashin{ from{background:var(--brand-soft);} to{background:transparent;} }
+
+  /* ---------- Pills ---------- */
+  .pill{display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:20px; font-size:11px; font-weight:700; white-space:nowrap;}
+  .pill .dot{width:6px; height:6px; border-radius:50%; background:currentColor; flex:none;}
+  .pill.success{background:var(--brand-soft); color:var(--brand-strong);}
+  .pill.danger{background:var(--danger-soft); color:var(--danger);}
+  .pill.warn{background:var(--warn-soft); color:var(--warn);}
+  .pill.info{background:var(--info-soft); color:var(--info);}
+  .pill.neutral{background:var(--neutral-soft); color:var(--neutral);}
+  .pill.live .dot{animation:pulse 1.4s infinite;}
+  @keyframes pulse{ 0%{box-shadow:0 0 0 0 currentColor;opacity:1;} 70%{box-shadow:0 0 0 5px transparent;opacity:.4;} 100%{opacity:1;} }
+  @media (prefers-reduced-motion: reduce){ .pill.live .dot{animation:none;} .feed-new{animation:none;} }
+
+  /* ---------- Filters ---------- */
+  .filters{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:14px;}
+  .filters input[type="text"], .filters select{padding:7px 10px; border:1px solid var(--border); border-radius:7px; background:var(--surface); color:var(--text); font-size:12.5px;}
+  .filters label.chk{display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--text-dim); padding:7px 10px; border:1px solid var(--border); border-radius:7px; background:var(--surface); cursor:pointer;}
+  .filters .count{margin-left:auto; font-size:12px; color:var(--text-faint);}
+
+  /* ---------- Filter panel (label-above-control, matching the reference GetList screens) ---------- */
+  .filter-panel{display:flex; flex-wrap:wrap; gap:14px 18px; align-items:flex-end; background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:14px 16px; margin-bottom:14px;}
+  .filter-field{display:flex; flex-direction:column; gap:5px; min-width:160px;}
+  .filter-field > label{font-size:10.8px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--text-faint);}
+  .filter-field input[type="text"], .filter-field input[type="date"], .filter-field input[type="number"], .filter-field select{padding:8px 10px; border:1px solid var(--border); border-radius:7px; background:var(--surface); color:var(--text); font-size:12.5px; width:100%; box-sizing:border-box;}
+  .filter-field.checks{flex-direction:row; gap:16px; align-items:center; padding-bottom:3px;}
+  .filter-field .range-pair{display:flex; align-items:center; gap:6px;}
+  .filter-field .range-pair input{width:118px;}
+  .filter-panel .filter-actions{margin-left:auto; display:flex; align-items:center; gap:12px;}
+  .filter-panel .count{font-size:12px; color:var(--text-faint); white-space:nowrap;}
+  .tab-bar{display:flex; gap:6px; margin-bottom:14px;}
+  .tab-btn{padding:7px 14px; border-radius:7px; border:1px solid var(--border); background:var(--surface); color:var(--text-dim); font-size:12.5px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:6px;}
+  .tab-btn:hover{border-color:var(--text-faint);}
+  .tab-btn.active{background:var(--brand-soft); border-color:var(--brand); color:var(--brand-strong);}
+  .date-range{display:flex; align-items:center; gap:6px; font-size:12px; color:var(--text-dim); padding:0 2px;}
+  .date-range input[type="date"]{padding:6px 8px; border:1px solid var(--border); border-radius:7px; background:var(--surface); color:var(--text); font-size:12px;}
+  .drawer-filter-row{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;}
+
+  /* ---------- Table ---------- */
+  .table-wrap{background:var(--surface); border:1px solid var(--border); border-radius:10px; overflow:hidden;}
+  table.data-table{width:100%; border-collapse:collapse; font-size:12.8px;}
+  .data-table th{text-align:left; font-size:10.8px; text-transform:uppercase; letter-spacing:.05em; color:var(--text-faint); padding:10px 12px; border-bottom:1px solid var(--border); background:var(--surface-2); white-space:nowrap;}
+  .data-table td{padding:11px 12px; border-bottom:1px solid var(--border); vertical-align:middle;}
+  .data-table tbody tr:last-child td{border-bottom:none;}
+  .data-table tbody tr.clickable{cursor:pointer;}
+  .data-table tbody tr.clickable:hover td{background:var(--surface-2);}
+  .mono{font-family:var(--mono); font-variant-numeric:tabular-nums; font-size:12px;}
+  .who{display:flex;align-items:center;gap:8px;}
+  .who .av{width:26px;height:26px;border-radius:50%;background:var(--brand-soft);color:var(--brand-strong);display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;flex:none;}
+  .who .meta{line-height:1.25;}
+  .who .meta b{display:block;font-size:12.6px;}
+  .who .meta span{display:block;font-size:11px;color:var(--text-dim);}
+  .device-cell{position:relative; display:inline-flex;}
+  .table-empty{padding:40px 20px; text-align:center; color:var(--text-faint); font-size:13px;}
+
+  .device-pop{position:absolute; top:calc(100% + 6px); left:0; z-index:40; width:230px; background:var(--surface); border:1px solid var(--border); border-radius:8px; box-shadow:var(--shadow); padding:12px 14px; display:none;}
+  .device-pop.open{display:block;}
+  .device-pop dl{margin:0; display:grid; grid-template-columns:auto 1fr; gap:4px 10px; font-size:11.8px;}
+  .device-pop dt{color:var(--text-faint);}
+  .device-pop dd{margin:0; font-family:var(--mono); word-break:break-all;}
+
+  .block-info-pop{width:250px !important; padding:12px !important;}
+  .block-info-head{display:flex; align-items:center; gap:6px; font-weight:700; font-size:12px; color:var(--danger); margin-bottom:8px; padding-bottom:8px; border-bottom:1px solid var(--border);}
+  .block-info-row{display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding:5px 0; font-size:11.8px;}
+  .block-info-row + .block-info-row{border-top:1px dashed var(--border);}
+  .block-info-row .k{color:var(--text-faint); flex:none;}
+  .block-info-row .v{font-weight:600; text-align:right;}
+
+  .icon-divider{width:1px; align-self:stretch; background:var(--border); margin:0 3px;}
+  .icon-btn.tint-warn{border-color:var(--warn); color:var(--warn); background:var(--warn-soft);}
+  .icon-btn.tint-warn:hover{background:var(--warn); color:#fff;}
+  .icon-btn.tint-danger{border-color:var(--danger); color:var(--danger); background:var(--danger-soft);}
+  .icon-btn.tint-danger:hover{background:var(--danger); color:#fff;}
+  .icon-btn.tint-brand{border-color:var(--brand); color:var(--brand); background:var(--brand-soft);}
+  .icon-btn.tint-brand:hover{background:var(--brand); color:#fff;}
+
+  .chk-mini{display:flex; align-items:center; gap:4px; font-size:11px; color:var(--text-dim); white-space:nowrap;}
+  .chk-mini input{width:13px; height:13px; flex:none;}
+
+  /* ---------- Drawer ---------- */
+  .overlay{position:fixed; inset:0; background:rgba(10,20,15,0.4); opacity:0; pointer-events:none; transition:opacity .18s ease; z-index:50;}
+  .overlay.open{opacity:1; pointer-events:auto;}
+  .drawer{position:fixed; top:0; right:0; height:100vh; width:480px; max-width:94vw; background:var(--surface); box-shadow:var(--shadow); transform:translateX(105%); transition:transform .22s ease; display:flex; flex-direction:column; z-index:60;}
+  .drawer.open{transform:translateX(0);}
+  .drawer-header{padding:18px 20px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:flex-start; gap:10px;}
+  .drawer-header h3{margin:0 0 3px; font-size:16px;}
+  .drawer-header p{margin:0; font-size:12px; color:var(--text-dim);}
+  .drawer-body{padding:18px 20px; overflow-y:auto; flex:1;}
+  .drawer-body h4{font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--text-faint); margin:18px 0 8px;}
+  .drawer-body h4:first-child{margin-top:0;}
+  .kv-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px 14px; font-size:12.5px;}
+  .kv-grid div span{display:block; color:var(--text-faint); font-size:11px;}
+  .kv-grid div b{font-weight:600;}
+  .close-x{width:30px;height:30px;border-radius:7px;border:1px solid var(--border);background:var(--surface-2);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-dim);flex:none;}
+
+  .sess-mini{border:1px solid var(--border); border-radius:8px; padding:10px 12px; margin-bottom:8px; cursor:pointer;}
+  .sess-mini:hover{border-color:var(--text-faint);}
+  .sess-mini .row1{display:flex; justify-content:space-between; align-items:center; font-size:12.5px; margin-bottom:4px;}
+  .sess-mini .row2{display:flex; justify-content:space-between; align-items:center; font-size:11.3px; color:var(--text-dim);}
+
+  /* ---------- Modal ---------- */
+  .modal{position:fixed; top:50%; left:50%; transform:translate(-50%,-48%); width:660px; max-width:94vw; max-height:88vh; background:var(--surface); border-radius:12px; box-shadow:var(--shadow); z-index:61; display:flex; flex-direction:column; overflow:hidden; opacity:0; pointer-events:none; transition:opacity .18s ease, transform .18s ease;}
+  .modal.open{opacity:1; pointer-events:auto; transform:translate(-50%,-50%);}
+  .modal.confirm{width:400px;}
+  .modal-header{padding:16px 20px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:flex-start; gap:10px;}
+  .modal-header h3{margin:0 0 8px; font-size:15.5px;}
+  .modal-body{padding:16px 20px; overflow-y:auto; flex:1;}
+  .modal-footer{padding:14px 20px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:8px;}
+
+  .timeline{display:flex; flex-direction:column;}
+  .tl-item{border:1px solid var(--border); border-radius:8px; margin-bottom:8px; overflow:hidden;}
+  .tl-head{display:flex; align-items:center; gap:10px; padding:10px 12px; cursor:pointer; background:var(--surface-2); border:none; width:100%; text-align:left; color:var(--text); font-size:12.6px;}
+  .tl-head time{font-family:var(--mono); font-size:11px; color:var(--text-faint); width:50px; flex:none;}
+  .tl-head .mod{font-size:10.3px; padding:2px 7px; border-radius:4px; background:var(--brand-soft); color:var(--brand-strong); flex:none; font-weight:700; text-transform:uppercase; letter-spacing:.03em;}
+  .tl-head .act{font-weight:600; flex:1;}
+  .tl-head .chev{transition:transform .15s; color:var(--text-faint); flex:none;}
+  .tl-item.open .chev{transform:rotate(90deg);}
+  .tl-body{display:none; padding:12px;}
+  .tl-item.open .tl-body{display:block;}
+  .tl-endpoint{font-family:var(--mono); font-size:11.5px; color:var(--text-dim); margin-bottom:10px;}
+  .json-cols{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  @media (max-width:560px){ .json-cols{grid-template-columns:1fr;} }
+  .json-block h5{font-size:10.3px; text-transform:uppercase; letter-spacing:.05em; color:var(--text-faint); margin:0 0 6px;}
+  .json-pre{background:var(--code-bg); color:var(--code-text); padding:10px 11px; border-radius:7px; font-family:var(--mono); font-size:11.3px; line-height:1.55; overflow-x:auto; white-space:pre; margin:0;}
+  .jk{color:#7fd7a8;} .js{color:#e8c98a;} .jn{color:#8ab4e8;} .jb{color:#d98a8a;}
+
+  /* ---------- Toast ---------- */
+  .toast-container{position:fixed; bottom:20px; right:20px; display:flex; flex-direction:column; gap:8px; z-index:100;}
+  .toast{background:var(--text); color:var(--bg); padding:10px 16px; border-radius:8px; font-size:12.8px; box-shadow:var(--shadow); animation:toastin .18s ease;}
+  @keyframes toastin{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+
+  /* ---------- Settings ---------- */
+  .settings-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:16px;}
+  .field{display:flex; flex-direction:column; gap:5px; margin-bottom:14px;}
+  .field:last-child{margin-bottom:0;}
+  .field label{font-size:11.8px; color:var(--text-dim); display:flex; justify-content:space-between;}
+  .field input[type="text"], .field input[type="number"], .field select{padding:8px 10px; border:1px solid var(--border); border-radius:7px; background:var(--surface-2); color:var(--text);}
+  .field .help{font-size:11px; color:var(--text-faint);}
+  .field-grid{display:grid; grid-template-columns:1fr 1fr; gap:0 16px;}
+  .field-section-label{font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--text-faint); margin:18px 0 10px; padding-bottom:6px; border-bottom:1px solid var(--border);}
+  .field-section-label:first-child{margin-top:0;}
+  .toggle-row{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px;}
+  .toggle-row .lbl{font-size:12.6px;}
+  .toggle-row .help{font-size:11px; color:var(--text-faint); margin-top:2px;}
+  .switch{position:relative; width:38px; height:22px; flex:none;}
+  .switch input{opacity:0; width:0; height:0;}
+  .switch .track{position:absolute; inset:0; background:var(--surface-2); border:1px solid var(--border); border-radius:20px; cursor:pointer; transition:.15s;}
+  .switch .track:before{content:""; position:absolute; width:16px; height:16px; left:2px; top:2px; background:var(--text-faint); border-radius:50%; transition:.15s;}
+  .switch input:checked + .track{background:var(--brand-soft); border-color:var(--brand);}
+  .switch input:checked + .track:before{transform:translateX(16px); background:var(--brand);}
+  .readonly-box{padding:9px 11px; background:var(--surface-2); border:1px dashed var(--border); border-radius:7px; font-size:12px; color:var(--text-dim);}
+  .card-foot{display:flex; justify-content:flex-end; margin-top:14px;}
+
+  .lock-note{display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text-dim); background:var(--surface-2); border:1px solid var(--border); border-radius:8px; padding:8px 12px; margin-bottom:14px;}
+
+  :focus-visible{outline:2px solid var(--brand); outline-offset:2px;}
+  a{color:var(--brand-strong);}
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">XB</div>
+      <div class="brand-text"><b>Cash Management</b><span>security/audit</span></div>
+      <button class="sidebar-ring-toggle" id="sidebar-toggle">
+        <svg id="sidebar-toggle-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="15 6 9 12 15 18"/></svg>
+      </button>
+    </div>
+    <nav class="nav" id="nav">
+      <button class="nav-item active" data-view="dashboard" data-i18n-title="navDashboard">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="11" width="8" height="10" rx="1.5"/><rect x="3" y="14" width="8" height="7" rx="1.5"/></svg>
+        <span data-i18n="navDashboard">Boshqaruv paneli</span>
+      </button>
+      <div class="nav-divider"></div>
+      <div class="nav-label" data-i18n="navSecurityLabel">Xavfsizlik</div>
+      <button class="nav-item" data-view="users" data-i18n-title="navUsers">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17.5" cy="8.5" r="2.6"/><path d="M15.5 12.2c2.6.4 4.5 2.5 4.5 5.3"/></svg>
+        <span data-i18n="navUsers">Foydalanuvchilar</span>
+      </button>
+      <button class="nav-item" data-view="sessions" data-i18n-title="navSessions">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>
+        <span data-i18n="navSessions">Sessiyalar</span>
+        <span class="badge" id="nav-active-count">4</span>
+      </button>
+      <button class="nav-item" data-view="macs" data-i18n-title="navMacs">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="16" r="3.3"/><circle cx="16" cy="8" r="3.3"/><path d="M10.3 13.7l3.4-3.4"/></svg>
+        <span data-i18n="navMacs">MAC manzillar</span>
+      </button>
+      <button class="nav-item" data-view="loginsettings" data-i18n-title="navLoginSettings">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        <span data-i18n="navLoginSettings">Login sozlamalar</span>
+      </button>
+      <div class="nav-divider"></div>
+      <button class="nav-item" data-view="journal" data-i18n-title="navJournal">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+        <span data-i18n="navJournal">Audit jurnali</span>
+      </button>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <div class="session-info-bar">
+      <span class="sib-branch"><b data-i18n="infoStripBranch">Filial</b>: <span data-i18n="infoStripBranchVal">10021 - Toshkent sh., Xavfsizlik va audit boshqarmasi</span></span>
+      <span class="sib-fields">
+        <span><b data-i18n="infoStripUser">Foydalanuvchi</b>: <span data-i18n="infoStripUserVal">m.nazarova</span></span>
+        <span><b data-i18n="infoStripDept">Bo'lim</b>: <span data-i18n="infoStripDeptVal">AXD</span></span>
+        <span><b data-i18n="infoStripPosition">Lavozim</b>: <span data-i18n="adminRole">AXD nazoratchisi</span></span>
+        <span><b data-i18n="infoStripDate">Bank kuni</b>: <span id="clock" class="mono"></span></span>
+      </span>
+    </div>
+    <div class="topbar">
+      <div class="spacer"></div>
+      <button class="icon-btn" id="theme-toggle" data-i18n-title="themeToggleTitle" title="Mavzuni almashtirish">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.4M12 19.6V22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M2 12h2.4M19.6 12H22M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7"/></svg>
+      </button>
+      <button class="icon-btn lang-toggle" id="lang-toggle" data-i18n-title="langToggleTitle" title="Tilni almashtirish">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.7 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.7-3.8-9s1.3-6.5 3.8-9z"/></svg>
+        <span id="lang-toggle-label">O'z</span>
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="admin-chip">
+        <div class="av">MN</div>
+        <div class="info"><b data-i18n="adminName">Nazarova M.</b><span data-i18n="adminRole">AXD nazoratchisi</span></div>
+      </div>
+    </div>
+
+    <!-- ============ DASHBOARD ============ -->
+    <section class="view active" data-view="dashboard">
+      <div class="view-head">
+        <div><h2 data-i18n="dashTitle">Boshqaruv paneli</h2><p data-i18n="dashSubtitle">Tizim bo'yicha real vaqtdagi xavfsizlik va faollik ko'rsatkichlari</p></div>
+        <span class="pill success live"><span class="dot"></span><span data-i18n="liveMonitoring">Jonli monitoring</span></span>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-tile"><div class="label" data-i18n="statActiveSessions">Faol sessiyalar</div><div class="value c-brand" id="stat-active-sessions">4</div><div class="sub" data-i18n="statActiveSessionsSub">hozirgi vaqtda tizimda</div></div>
+        <div class="stat-tile"><div class="label" data-i18n="statFailedToday">Bugungi muvaffaqiyatsiz urinish</div><div class="value c-warn">11</div><div class="sub" data-i18n="statFailedTodaySub">parol / login xatoliklari</div></div>
+        <div class="stat-tile"><div class="label" data-i18n="statBlockedUsers">Bloklangan foydalanuvchi</div><div class="value c-danger" id="stat-blocked-users">2</div><div class="sub" data-i18n="statBlockedUsersSub">urinishlar chegarasidan oshgan</div></div>
+        <div class="stat-tile"><div class="label" data-i18n="statBlockedMacs">Bloklangan MAC manzil</div><div class="value c-danger" id="stat-blocked-macs">3</div><div class="sub" data-i18n="statBlockedMacsSub">ruxsatsiz qurilmalar</div></div>
+        <div class="stat-tile"><div class="label" data-i18n="statTotalActions">Bugungi harakatlar</div><div class="value" id="stat-total-actions">1 284</div><div class="sub" data-i18n="statTotalActionsSub">barcha modullar bo'yicha</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3><span data-i18n="orgActivityTitle">Filiallar bo'yicha faollik</span> <small data-i18n="orgActivitySub">Respublika bo'yicha — bugungi harakatlarning filiallar kesimidagi taqsimoti</small></h3>
+          <div id="org-bars"></div>
+        </div>
+        <div class="card">
+          <h3><span data-i18n="recentActivityTitle">So'nggi harakatlar</span> <small data-i18n="recentActivitySub">Jurnalga tushgan so'nggi voqealar</small></h3>
+          <div class="feed" id="dashboard-feed"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ USERS ============ -->
+    <section class="view" data-view="users">
+      <div class="view-head">
+        <div><h2 data-i18n="usersTitle">Foydalanuvchilar</h2><p data-i18n="usersSubtitle">Hisob yaratilishi, o'zgarishi va sessiyalari shu yerdan kuzatiladi (TZ 3.1, 3.6)</p></div>
+      </div>
+      <div class="tab-bar" id="users-status-tabs">
+        <button class="tab-btn active" data-status=""><span data-i18n="filterStatusAll">Barchasi</span></button>
+        <button class="tab-btn" data-status="blocked"><span data-i18n="filterStatusBlocked">Bloklangan</span></button>
+        <button class="tab-btn" data-status="active"><span data-i18n="filterStatusUnblocked">Blokdan chiqarilgan</span></button>
+      </div>
+      <div class="filter-panel">
+        <div class="filter-field">
+          <label data-i18n="thSearch">Qidiruv</label>
+          <input type="text" id="users-search" data-i18n-ph="usersSearchPh" placeholder="Ism, login bo'yicha qidirish"/>
+        </div>
+        <div class="filter-field">
+          <label data-i18n="thRegion">Hudud</label>
+          <select id="users-region-filter"><option value="" data-i18n="allRegions">Barcha viloyatlar</option></select>
+        </div>
+        <div class="filter-field">
+          <label data-i18n="thOrg">Tashkilot</label>
+          <select id="users-branch-filter"><option value="" data-i18n="orgAll">Barcha filiallar</option></select>
+        </div>
+        <div class="filter-field">
+          <label data-i18n="thPosition">Lavozim</label>
+          <select id="users-position-filter"><option value="" data-i18n="allPositions">Barcha lavozimlar</option></select>
+        </div>
+        <div class="filter-field checks">
+          <label class="chk-mini"><input type="checkbox" id="users-esp-verified-filter"/> <span data-i18n="filterEspVerified">Faqat kalit tekshirilganlar</span></label>
+          <label class="chk-mini"><input type="checkbox" id="users-esp-disabled-filter"/> <span data-i18n="filterEspDisabled">Kalit talabi o'chirilgan</span></label>
+        </div>
+        <div class="filter-field">
+          <label data-i18n="pageSizeLabel">Yozuvlar</label>
+          <select id="users-page-size">
+            <option value="10">10</option>
+            <option value="20" selected>20</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+        </div>
+        <div class="filter-actions">
+          <span class="count" id="users-count"></span>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th data-i18n="thTabelCode">ID</th>
+              <th data-i18n="thFullName">Foydalanuvchi (Login)</th>
+              <th data-i18n="thOrg">Tashkilot</th>
+              <th data-i18n="thPosition">Lavozim / Roli</th>
+              <th data-i18n="thEspCheck">Kalit tekshiruvi</th>
+              <th data-i18n="thStatus">Holat</th>
+              <th data-i18n="thSession">Sessiya</th>
+              <th data-i18n="thCreatedBy">Yaratuvchi</th>
+              <th data-i18n="thActions">Amallar</th>
+            </tr>
+          </thead>
+          <tbody id="users-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ SESSIONS ============ -->
+    <section class="view" data-view="sessions">
+      <div class="view-head">
+        <div><h2 data-i18n="sessionsTitle">Sessiyalar</h2><p data-i18n="sessionsSubtitle">Barcha ulanishlar — eng so'nggisi tepada (TZ 3.2, 3.10)</p></div>
+      </div>
+      <div class="tab-bar" id="sessions-tabs">
+        <button class="tab-btn active" data-channel="desktop">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="12" rx="1.5"/><line x1="8" y1="20" x2="16" y2="20"/><line x1="12" y1="16" x2="12" y2="20"/></svg>
+          <span data-i18n="channelDesktop">Ish stantsiyasi (Desktop)</span>
+        </button>
+        <button class="tab-btn" data-channel="mobile">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="2" width="10" height="20" rx="2"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
+          <span data-i18n="channelMobile">Mobil qurilma</span>
+        </button>
+      </div>
+      <div class="filter-panel">
+        <div class="filter-field">
+          <label data-i18n="thSearch">Qidiruv</label>
+          <input type="text" id="sessions-search" data-i18n-ph="sessionsSearchPh" placeholder="Foydalanuvchi, IP, MAC bo'yicha qidirish"/>
+        </div>
+        <div class="filter-field">
+          <label data-i18n="thUser">Foydalanuvchi</label>
+          <select id="sessions-user-filter"><option value="" data-i18n="allUsers">Barcha foydalanuvchilar</option></select>
+        </div>
+        <div class="filter-field">
+          <label data-i18n="thPeriod">Davr</label>
+          <div class="range-pair">
+            <input type="date" id="sessions-date-from"/>
+            <span>–</span>
+            <input type="date" id="sessions-date-to"/>
+          </div>
+        </div>
+        <div class="filter-field checks">
+          <label class="chk-mini"><input type="checkbox" id="sessions-active-only"/> <span data-i18n="activeOnly">Faqat faol sessiyalar</span></label>
+          <label class="chk-mini"><input type="checkbox" id="sessions-blocked-only"/> <span data-i18n="blockedOnly">Faqat bloklangan foydalanuvchilar</span></label>
+        </div>
+        <div class="filter-actions">
+          <button class="btn btn-sm btn-ghost" id="sessions-filter-clear" data-i18n="clearFilters">Tozalash</button>
+          <span class="count" id="sessions-count"></span>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th data-i18n="thUser">Foydalanuvchi</th><th data-i18n="thStart">Boshlangan</th><th data-i18n="thEnd">Tugagan</th><th data-i18n="thDuration">Davomiyligi</th><th data-i18n="thApp">Ilova</th><th data-i18n="thDevice">IP / Qurilma</th><th data-i18n="thStatus">Holat</th><th></th></tr></thead>
+          <tbody id="sessions-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ MACS (ruxsat etilgan + bloklangan, bitta oynada) ============ -->
+    <section class="view" data-view="macs">
+      <div class="view-head">
+        <div><h2 data-i18n="macsTitle">MAC manzillar</h2><p data-i18n="macsSubtitle">Ruxsat etilgan va bloklangan qurilmalar - qurilmalarni oldindan ro'yxatga olish, foydalanuvchini MAC'ga bog'lash va ruxsatsiz qurilmalarni bloklash (TZ 3.2, 3.10, 5-band)</p></div>
+        <div class="view-actions">
+          <button class="btn btn-sm" id="btn-add-allowed-mac" data-i18n="btnAddAllowedMac">+ Yangi MAC qo'shish</button>
+          <button class="btn btn-primary btn-sm" id="btn-add-mac" data-i18n="btnAddBlockedMac">+ MAC bloklash</button>
+        </div>
+      </div>
+      <div class="filter-panel">
+        <div class="filter-field">
+          <label data-i18n="thSearch">Qidiruv</label>
+          <input type="text" id="macs-search" data-i18n-ph="allowedMacsSearchPh" placeholder="MAC, foydalanuvchi, qurilma bo'yicha qidirish"/>
+        </div>
+        <div class="filter-field">
+          <label data-i18n="thStatus">Holat</label>
+          <select id="macs-status-filter">
+            <option value="" data-i18n="filterAll">Barchasi</option>
+            <option value="allowed" data-i18n="macStatusAllowed">Ruxsat etilgan</option>
+            <option value="blocked" data-i18n="macStatusBlocked">Bloklangan</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label data-i18n="thRegion">Hudud</label>
+          <select id="macs-region-filter"><option value="" data-i18n="allRegions">Barcha viloyatlar</option></select>
+        </div>
+        <div class="filter-field">
+          <label data-i18n="thOrg">Tashkilot</label>
+          <select id="macs-branch-filter"><option value="" data-i18n="orgAll">Barcha filiallar</option></select>
+        </div>
+        <div class="filter-actions">
+          <span class="count" id="macs-count"></span>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th data-i18n="thMac">MAC manzil</th><th data-i18n="thStatus">Holat</th><th data-i18n="thMacDetail">Foydalanuvchi / Sabab</th><th data-i18n="thDeviceCol">Qurilma</th><th data-i18n="thBranch">Bo'linma</th><th data-i18n="thAdded">Sana</th><th></th></tr></thead>
+          <tbody id="macs-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ LOGIN SETTINGS ============ -->
+    <section class="view" data-view="loginsettings">
+      <div class="view-head">
+        <div><h2 data-i18n="loginSettingsTitle">Login sozlamalar</h2><p data-i18n="loginSettingsSubtitle">Tashkilot + kanal (WEB/MOBILE) bo'yicha standart sessiya, idle-timeout va blokировка siyosati</p></div>
+        <div class="view-actions">
+          <button class="btn btn-primary btn-sm" id="btn-add-login-setting" data-i18n="btnAddLoginSetting">+ Yangi sozlama</button>
+        </div>
+      </div>
+      <div class="filters">
+        <span class="count" id="login-settings-count"></span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr>
+            <th data-i18n="thId">ID</th>
+            <th data-i18n="thChannel">Kanal</th>
+            <th data-i18n="thIdleTimeout">Harakatsizlik (daq)</th>
+            <th data-i18n="thMaxAttempts">Max urinish</th>
+            <th data-i18n="thBlockDuration">Vaqtinchalik blok (daq)</th>
+            <th data-i18n="thApplyAll">Barcha uchun</th>
+            <th data-i18n="thOtpExpire">OTP muddati</th>
+            <th data-i18n="thOtpAttempts">OTP urinish</th>
+            <th data-i18n="thSessionPolicy">Sessiya siyosati</th>
+            <th data-i18n="thMaxSessions">Max sessiya</th>
+            <th data-i18n="thActions">Amallar</th>
+          </tr></thead>
+          <tbody id="login-settings-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ JOURNAL ============ -->
+    <section class="view" data-view="journal">
+      <div class="view-head">
+        <div><h2 data-i18n="journalTitle">Audit jurnali</h2><p data-i18n="journalSubtitle">Foydalanuvchi harakatlari — modul, obyekt, natija bo'yicha (TZ 3.3, 3.4)</p></div>
+        <div class="view-actions">
+          <button class="btn btn-sm" id="export-pdf">PDF</button>
+          <button class="btn btn-sm" id="export-xlsx">XLSX</button>
+          <button class="btn btn-sm" id="export-csv">CSV</button>
+        </div>
+      </div>
+      <div class="lock-note">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>
+        <span data-i18n="journalLockNote">Jurnal yozuvlarini o'zgartirish yoki o'chirish imkonsiz — faqat qo'shish (append-only), TZ 5-band talabi.</span>
+      </div>
+      <div class="filter-panel">
+        <div class="filter-field">
+          <label data-i18n="thSearch">Qidiruv</label>
+          <input type="text" id="journal-search" data-i18n-ph="journalSearchPh" placeholder="Foydalanuvchi, obyekt bo'yicha qidirish"/>
+        </div>
+        <div class="filter-field">
+          <label data-i18n="thModule">Modul</label>
+          <select id="journal-module-filter">
+            <option value="" data-i18n="moduleAll">Barcha modullar</option>
+            <option value="auth" data-i18n="moduleAuth">Auth</option>
+            <option value="client" data-i18n="moduleClient">Client</option>
+            <option value="cashretail" data-i18n="moduleCashRetail">CashRetail</option>
+            <option value="doc" data-i18n="moduleDoc">Doc</option>
+            <option value="security" data-i18n="moduleSecurity">Xavfsizlik</option>
+            <option value="users" data-i18n="moduleUsers">Foydalanuvchilar</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label data-i18n="thResult">Natija</label>
+          <select id="journal-result-filter">
+            <option value="" data-i18n="resultAll">Barcha natijalar</option>
+            <option value="success" data-i18n="resultSuccess">Muvaffaqiyatli</option>
+            <option value="fail" data-i18n="resultFail">Muvaffaqiyatsiz</option>
+          </select>
+        </div>
+        <div class="filter-actions">
+          <span class="pill success live"><span class="dot"></span><span data-i18n="liveLabel">Jonli</span></span>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th data-i18n="thTime">Vaqt</th><th data-i18n="thUser">Foydalanuvchi</th><th data-i18n="thModule">Modul</th><th data-i18n="thAction">Harakat</th><th data-i18n="thObject">Obyekt</th><th data-i18n="thResult">Natija</th><th>IP</th></tr></thead>
+          <tbody id="journal-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<!-- Drawer: user detail -->
+<div class="overlay" id="drawer-overlay"></div>
+<aside class="drawer" id="user-drawer">
+  <div class="drawer-header">
+    <div><h3 id="ud-name">—</h3><p id="ud-sub">—</p></div>
+    <button class="close-x" id="ud-close">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg>
+    </button>
+  </div>
+  <div class="drawer-body">
+    <h4 data-i18n="drawerAccountInfo">Hisob ma'lumoti</h4>
+    <div class="kv-grid" id="ud-info"></div>
+    <h4><span data-i18n="drawerSessionsTitle">Sessiyalar</span> <span id="ud-sess-count" style="color:var(--text-faint);font-weight:400;"></span></h4>
+    <div class="drawer-filter-row">
+      <div class="date-range"><label for="ud-date-from" data-i18n="dateFrom">Dan</label><input type="date" id="ud-date-from"/></div>
+      <div class="date-range"><label for="ud-date-to" data-i18n="dateTo">Gacha</label><input type="date" id="ud-date-to"/></div>
+      <button class="btn btn-sm btn-ghost" id="ud-date-clear" data-i18n="clearFilters">Tozalash</button>
+    </div>
+    <div id="ud-sessions"></div>
+    <h4 style="display:flex;justify-content:space-between;align-items:center;">
+      <span data-i18n="drawerAllowedMacsTitle">Ruxsat etilgan MAC manzillar</span>
+      <button class="btn btn-sm btn-ghost" id="ud-add-mac" data-i18n="drawerBindMac" style="text-transform:none;letter-spacing:0;font-size:11.5px;">+ MAC bog'lash</button>
+    </h4>
+    <div id="ud-macs"></div>
+  </div>
+</aside>
+
+<!-- Modal: session detail -->
+<div class="overlay" id="modal-overlay"></div>
+<div class="modal" id="session-modal">
+  <div class="modal-header">
+    <div>
+      <h3 id="sm-title">Sessiya tafsilotlari</h3>
+      <div id="sm-meta" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+    </div>
+    <button class="close-x" id="sm-close">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg>
+    </button>
+  </div>
+  <div class="modal-body">
+    <div class="kv-grid" id="sm-info" style="margin-bottom:16px;"></div>
+    <h4 data-i18n="smReqResTitle" style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-faint);margin:0 0 8px;">Login'dan boshlab so'rov / javob (JSON)</h4>
+    <div class="timeline" id="sm-timeline"></div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-danger btn-sm" id="sm-end-session" data-i18n="btnEndSession">Sessiyani tugatish</button>
+    <button class="btn btn-sm" id="sm-close2" data-i18n="btnClose">Yopish</button>
+  </div>
+</div>
+
+<!-- Confirm modal -->
+<div class="overlay" id="confirm-overlay"></div>
+<div class="modal confirm" id="confirm-modal">
+  <div class="modal-header"><h3 id="cm-title" data-i18n="confirmTitle">Tasdiqlash</h3></div>
+  <div class="modal-body"><p id="cm-text" style="margin:0;font-size:13px;color:var(--text-dim);"></p></div>
+  <div class="modal-footer">
+    <button class="btn btn-sm" id="cm-cancel" data-i18n="btnCancel">Bekor qilish</button>
+    <button class="btn btn-danger btn-sm" id="cm-ok" data-i18n="btnConfirm">Tasdiqlash</button>
+  </div>
+</div>
+
+<!-- Bind MAC modal -->
+<div class="overlay" id="bind-mac-overlay"></div>
+<div class="modal confirm" id="bind-mac-modal">
+  <div class="modal-header">
+    <h3 id="bm-title" data-i18n="bmTitleNew">Yangi MAC qo'shish</h3>
+    <button class="close-x" id="bm-close">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg>
+    </button>
+  </div>
+  <div class="modal-body">
+    <div class="field"><label data-i18n="bmMacLabel">MAC manzil</label><input type="text" id="bm-mac" placeholder="AA-BB-CC-DD-EE-FF"/></div>
+    <div class="field">
+      <label data-i18n="bmUserLabel">Foydalanuvchiga bog'lash</label>
+      <select id="bm-user"><option value="" data-i18n="bmUserSharedOption">— Umumiy (istalgan xodim) —</option></select>
+      <span class="help" data-i18n="bmUserHelp">Bog'lansa — shu MAC faqat shu foydalanuvchi uchun ishlaydi. Bo'sh qoldirilsa — umumiy (kiosk/nav qurilma) hisoblanadi.</span>
+    </div>
+    <div class="field"><label data-i18n="bmHostnameLabel">Qurilma nomi (Hostname)</label><input type="text" id="bm-hostname" placeholder="Masalan: TSH-KASSA-020"/></div>
+    <div class="field"><label data-i18n="bmBranchLabel">Bo'linma</label><input type="text" id="bm-branch" placeholder="Filial / bo'linma nomi"/></div>
+    <div class="field"><label data-i18n="bmNoteLabel">Izoh (ixtiyoriy)</label><input type="text" id="bm-note" placeholder="Masalan: yangi kassa kompyuteri"/></div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-sm" id="bm-cancel" data-i18n="btnCancel">Bekor qilish</button>
+    <button class="btn btn-primary btn-sm" id="bm-save" data-i18n="saveBtn">Saqlash</button>
+  </div>
+</div>
+
+<!-- Login setting modal -->
+<div class="overlay" id="login-setting-overlay"></div>
+<div class="modal" id="login-setting-modal" style="width:640px;">
+  <div class="modal-header">
+    <h3 id="lsm-title" data-i18n="lsmTitleNew">Yangi login sozlama</h3>
+    <button class="close-x" id="lsm-close">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg>
+    </button>
+  </div>
+  <div class="modal-body">
+    <div class="field-section-label" data-i18n="lsmSectionChannel">Kanal</div>
+    <div class="field">
+      <label data-i18n="lsmChannelLabel">Kanal</label>
+      <select id="lsm-channel">
+        <option value="1" data-i18n="channelWebShort">WEB (desktop)</option>
+        <option value="2" data-i18n="channelMobileShort">MOBILE</option>
+      </select>
+    </div>
+
+    <div class="field-section-label" data-i18n="lsmSectionSecurity">Login xavfsizligi</div>
+    <div class="field-grid">
+      <div class="field"><label data-i18n="lsmIdleLabel">Harakatsizlik muddati (daqiqa)</label><input type="number" id="lsm-idle" min="1" value="15"/></div>
+      <div class="field"><label data-i18n="lsmMaxAttemptsLabel">Muvaffaqiyatsiz urinishlar chegarasi</label><input type="number" id="lsm-max-attempts" min="1" value="5"/></div>
+      <div class="field"><label data-i18n="lsmBlockDurationLabel">Vaqtinchalik blok davomiyligi (daqiqa)</label><input type="number" id="lsm-block-duration" min="1" value="30"/></div>
+      <div class="field">
+        <label data-i18n="lsmApplyAllLabel">Barcha foydalanuvchilarga qo'llash</label>
+        <div class="toggle-row" style="margin-bottom:0;">
+          <div class="help" id="lsm-apply-all-lbl">Yo'q — faqat "ozod" (exempt) foydalanuvchilarga</div>
+          <label class="switch">
+            <input type="checkbox" id="lsm-apply-all"/>
+            <span class="track"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="field-section-label" data-i18n="lsmSectionOtp">OTP (bir martalik kod) sozlamalari</div>
+    <div class="field-grid">
+      <div class="field"><label data-i18n="lsmOtpExpireLabel">Kod amal qilish muddati (daqiqa)</label><input type="number" id="lsm-otp-expire" min="1" value="10"/></div>
+      <div class="field"><label data-i18n="lsmOtpAttemptsLabel">Max noto'g'ri urinish</label><input type="number" id="lsm-otp-attempts" min="1" value="3"/></div>
+    </div>
+
+    <div class="field-section-label" data-i18n="lsmSectionSessions">Sessiyalar soni siyosati</div>
+    <div class="field-grid">
+      <div class="field">
+        <label data-i18n="lsmPolicyLabel">Siyosat turi</label>
+        <select id="lsm-policy">
+          <option value="1" data-i18n="policyUnlimited">Cheksiz</option>
+          <option value="2" data-i18n="policyTerminateOldest">Eskisini tugatish</option>
+          <option value="3" data-i18n="policyBlockNew">Yangisini rad etish</option>
+        </select>
+      </div>
+      <div class="field"><label data-i18n="lsmMaxSessionsLabel">Max parallel sessiya soni</label><input type="number" id="lsm-max-sessions" min="1" value="1"/></div>
+    </div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-sm" id="lsm-cancel" data-i18n="btnCancel">Bekor qilish</button>
+    <button class="btn btn-primary btn-sm" id="lsm-save" data-i18n="saveBtn">Saqlash</button>
+  </div>
+</div>
+
+<!-- Operation detail modal -->
+<div class="overlay" id="op-modal-overlay"></div>
+<div class="modal" id="op-modal" style="width:560px;">
+  <div class="modal-header">
+    <div>
+      <h3 id="op-title">—</h3>
+      <div id="op-meta" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+    </div>
+    <button class="close-x" id="op-close">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg>
+    </button>
+  </div>
+  <div class="modal-body">
+    <div class="kv-grid" id="op-info" style="margin-bottom:16px;"></div>
+    <div id="op-json-wrap"></div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-sm" id="op-close2" data-i18n="btnClose">Yopish</button>
+  </div>
+</div>
+
+<!-- User full-info card -->
+<div class="overlay" id="uinfo-overlay"></div>
+<div class="modal" id="uinfo-modal" style="width:560px;">
+  <div class="modal-header">
+    <div>
+      <h3 data-i18n="infoCardTitle">Foydalanuvchi haqida to'liq ma'lumot</h3>
+      <div id="uinfo-title" style="font-size:13px;color:var(--text-faint);margin-top:2px;"></div>
+    </div>
+    <button class="close-x" id="uinfo-close">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg>
+    </button>
+  </div>
+  <div class="modal-body">
+    <div id="uinfo-body"></div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-sm" id="uinfo-close2" data-i18n="btnClose">Yopish</button>
+  </div>
+</div>
+
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+/* ============================= I18N ============================= */
+let LANG = "uz";
+const I18N = {
+  uz: {
+    navDashboard:"Boshqaruv paneli", navUsers:"Foydalanuvchilar", navSessions:"Sessiyalar",
+    navSecurityLabel:"Xavfsizlik",
+    navMacs:"MAC manzillar",
+    navJournal:"Audit jurnali", navMatrix:"Ruxsatlar matritsasi", navSettings:"Sozlamalar",
+    collapseSidebar:"Yig'ish", expandSidebar:"Yoyish",
+    orgAll:"Barcha filiallar",
+    allRegions:"Barcha viloyatlar", regionMarkaziy:"Markaziy apparat", regionTashkent:"Toshkent shahri",
+    regionAndijon:"Andijon viloyati", regionFergana:"Farg'ona viloyati", regionNamangan:"Namangan viloyati", regionSamarqand:"Samarqand viloyati",
+    themeToggleTitle:"Mavzuni almashtirish", langToggleTitle:"Tilni almashtirish",
+    adminName:"Nazarova M.", adminRole:"AXD nazoratchisi",
+    infoStripBranch:"Filial", infoStripBranchVal:"10021 - Toshkent sh., Xavfsizlik va audit boshqarmasi",
+    infoStripUser:"Foydalanuvchi", infoStripUserVal:"m.nazarova", infoStripDept:"Bo'lim", infoStripDeptVal:"AXD", infoStripPosition:"Lavozim", infoStripDate:"Bank kuni",
+    dashTitle:"Boshqaruv paneli", dashSubtitle:"Tizim bo'yicha real vaqtdagi xavfsizlik va faollik ko'rsatkichlari",
+    liveMonitoring:"Jonli monitoring",
+    statActiveSessions:"Faol sessiyalar", statActiveSessionsSub:"hozirgi vaqtda tizimda",
+    statFailedToday:"Bugungi muvaffaqiyatsiz urinish", statFailedTodaySub:"parol / login xatoliklari",
+    statBlockedUsers:"Bloklangan foydalanuvchi", statBlockedUsersSub:"urinishlar chegarasidan oshgan",
+    statBlockedMacs:"Bloklangan MAC manzil", statBlockedMacsSub:"ruxsatsiz qurilmalar",
+    statTotalActions:"Bugungi harakatlar", statTotalActionsSub:"barcha modullar bo'yicha",
+    orgActivityTitle:"Filiallar bo'yicha faollik", orgActivitySub:"Respublika bo'yicha — bugungi harakatlarning filiallar kesimidagi taqsimoti",
+    recentActivityTitle:"So'nggi harakatlar", recentActivitySub:"Jurnalga tushgan so'nggi voqealar",
+    usersTitle:"Foydalanuvchilar", usersSubtitle:"Hisob yaratilishi, o'zgarishi va sessiyalari shu yerdan kuzatiladi (TZ 3.1, 3.6)",
+    usersSearchPh:"Ism, login bo'yicha qidirish", statusAll:"Barcha holatlar", statusActive:"Faol", statusBlocked:"Bloklangan",
+    usersCount:"{{n}} ta foydalanuvchi", thFullName:"F.I.Sh.", thLogin:"Login", thPosition:"Lavozim", thBranch:"Bo'linma",
+    thStatus:"Holat", thLastSession:"Oxirgi sessiya", thCreatedBy:"Yaratuvchi", btnSessions:"Sessiyalar", emptyGeneric:"Hech narsa topilmadi",
+    thChannel:"Kanal",
+    drawerAccountInfo:"Hisob ma'lumoti", drawerStatus:"Holat", drawerBranch:"Bo'linma", drawerCreatedBy:"Kim yaratdi",
+    drawerCreatedAt:"Yaratilgan sana", drawerSessionsTitle:"Sessiyalar", dateFrom:"Dan", dateTo:"Gacha", clearFilters:"Tozalash",
+    drawerNoSessionsRange:"Tanlangan davrda sessiya topilmadi", drawerAllowedMacsTitle:"Ruxsat etilgan MAC manzillar",
+    drawerBindMac:"+ MAC bog'lash", drawerNoMacs:"Ushbu foydalanuvchiga bog'langan MAC yo'q", editBtn:"O'zgartirish",
+    endedAtPrefix:"Tugadi: ", ongoingSuffix:" davom etmoqda",
+    sessionsTitle:"Sessiyalar", sessionsSubtitle:"Barcha ulanishlar — eng so'nggisi tepada (TZ 3.2, 3.10)",
+    sessionsSearchPh:"Foydalanuvchi, IP, MAC bo'yicha qidirish", allUsers:"Barcha foydalanuvchilar",
+    activeOnly:"Faqat faol sessiyalar", blockedOnly:"Faqat bloklangan foydalanuvchilar", sessionsCount:"{{n}} ta sessiya",
+    thUser:"Foydalanuvchi", thStart:"Boshlangan", thEnd:"Tugagan", thDuration:"Davomiyligi", thDevice:"IP / Qurilma",
+    thAction:"Harakat", btnEnd:"Tugatish",
+    deviceIconTitle:"Qurilma ma'lumoti", deviceIp:"IP", deviceMac:"MAC", deviceHostname:"Hostname", deviceOs:"OS", deviceBrowser:"Brauzer", thDeviceCol:"Qurilma",
+    deviceApp:"Ilova / server", channelDesktop:"Ish stantsiyasi (Desktop)", channelMobile:"Mobil qurilma",
+    thApp:"Ilova", smApp:"Ilova / server",
+    thFailedAttempts:"Muvaffaqiyatsiz urinish", thBlockedAt:"Bloklangan vaqti", thReason:"Sabab", btnUnblock:"Blokdan chiqarish",
+    timesSuffix:" marta",
+    pageSizeLabel:"Yozuvlar", filterEspVerified:"Faqat kalit tekshirilganlar", filterEspDisabled:"Kalit talabi o'chirilgan",
+    thTabelCode:"ID", thEmail:"Email", thOrg:"Tashkilot", thEspCheck:"Kalit tekshiruvi", thSession:"Sessiya",
+    espYes:"Ha", espNo:"Yo'q", espDisabledBadge:"Talab qilinmaydi", sessionActiveNow:"Hozir faol", exemptLabel:"Exempt",
+    iconEspSettingsTitle:"Kalit sozlamalari", iconHistoryTitle:"O'zgarishlar tarixi",
+    toastEspSettings:"Kalit sozlamalari (mockup namoyishi)", toastHistory:"O'zgarishlar tarixi (mockup namoyishi)",
+    filterStatusAll:"Barchasi", filterStatusBlocked:"Bloklangan", filterStatusUnblocked:"Blokdan chiqarilgan", thActions:"Amallar",
+    iconInfoTitle:"To'liq ma'lumot", iconSessionsTitle:"Sessiyalarni ko'rish", iconBlockTitle:"Bloklash", iconUnblockTitle:"Blokdan chiqarish", iconBlockInfoTitle:"Bloklanish sababi",
+    blockInfoTitle:"Bloklanish tafsilotlari", allPositions:"Barcha lavozimlar", thSearch:"Qidiruv", thRegion:"Hudud", thPeriod:"Davr",
+    infoCardTitle:"Foydalanuvchi haqida to'liq ma'lumot", infoFilial:"Filial", infoIabsId:"iABS ID", infoFio:"F.I.Sh.",
+    infoPhone:"Telefon raqami", infoLogin:"Login", infoDepartment:"Bo'lim", infoCashbox:"Kassa", infoPosition:"Lavozim",
+    infoInn:"ИНН", infoPinfl:"ПИНФЛ", infoRoles:"Rollar", infoApps:"Foydalanuvchi ilovalari", infoEmail:"Email", infoStatus:"Holat",
+    macsTitle:"MAC manzillar", macsSubtitle:"Ruxsat etilgan va bloklangan qurilmalar - qurilmalarni oldindan ro'yxatga olish, foydalanuvchini MAC'ga bog'lash va ruxsatsiz qurilmalarni bloklash (TZ 3.2, 3.10, 5-band)",
+    macStatusAllowed:"Ruxsat etilgan", macStatusBlocked:"Bloklangan", macsCount:"{{n}} ta MAC manzil", thMacDetail:"Foydalanuvchi / Sabab", emptyMacs:"MAC manzil topilmadi",
+    btnAddAllowedMac:"+ Yangi MAC qo'shish", allowedMacsSearchPh:"MAC, foydalanuvchi, qurilma bo'yicha qidirish",
+    filterAll:"Barchasi",
+    thMac:"MAC manzil", thAdded:"Qo'shildi",
+    btnRemove:"Olib tashlash", emptyAllowedMacs:"Ruxsat etilgan MAC topilmadi", sharedLabel:"Umumiy (bog'lanmagan)",
+    btnAddBlockedMac:"+ MAC bloklash", thBlockedBy:"Kim tomonidan", emptyBlockedMacs:"Bloklangan MAC yo'q",
+    navLoginSettings:"Login sozlamalar",
+    loginSettingsTitle:"Login sozlamalar", loginSettingsSubtitle:"Tashkilot + kanal (WEB/MOBILE) bo'yicha standart sessiya, idle-timeout va blokировка siyosati",
+    btnAddLoginSetting:"+ Yangi sozlama", loginSettingsCount:"{{n}} ta sozlama",
+    thId:"ID", thIdleTimeout:"Harakatsizlik (daq)", thMaxAttempts:"Max urinish", thBlockDuration:"Vaqtinchalik blok (daq)",
+    thApplyAll:"Barcha uchun", thOtpExpire:"OTP muddati", thOtpAttempts:"OTP urinish", thSessionPolicy:"Sessiya siyosati", thMaxSessions:"Max sessiya",
+    channelWebShort:"WEB (desktop)", channelMobileShort:"MOBILE",
+    policyUnlimited:"Cheksiz", policyTerminateOldest:"Eskisini tugatish", policyBlockNew:"Yangisini rad etish",
+    lsmTitleNew:"Yangi login sozlama", lsmTitleEdit:"Login sozlamani tahrirlash",
+    lsmSectionChannel:"Kanal", lsmChannelLabel:"Kanal",
+    lsmSectionSecurity:"Login xavfsizligi", lsmIdleLabel:"Harakatsizlik muddati (daqiqa)", lsmMaxAttemptsLabel:"Muvaffaqiyatsiz urinishlar chegarasi",
+    lsmBlockDurationLabel:"Vaqtinchalik blok davomiyligi (daqiqa)", lsmApplyAllLabel:"Barcha foydalanuvchilarga qo'llash",
+    lsmApplyAllNo:"Yo'q — faqat \"ozod\" (exempt) foydalanuvchilarga", lsmApplyAllYes:"Ha — barcha foydalanuvchilar uchun",
+    lsmSectionOtp:"OTP (bir martalik kod) sozlamalari", lsmOtpExpireLabel:"Kod amal qilish muddati (daqiqa)", lsmOtpAttemptsLabel:"Max noto'g'ri urinish",
+    lsmSectionSessions:"Sessiyalar soni siyosati", lsmPolicyLabel:"Siyosat turi", lsmMaxSessionsLabel:"Max parallel sessiya soni",
+    toastLoginSettingAdded:"Login sozlama qo'shildi", toastLoginSettingUpdated:"Login sozlama yangilandi",
+    journalTitle:"Audit jurnali", journalSubtitle:"Foydalanuvchi harakatlari — modul, obyekt, natija bo'yicha (TZ 3.3, 3.4)",
+    journalLockNote:"Jurnal yozuvlarini o'zgartirish yoki o'chirish imkonsiz — faqat qo'shish (append-only), TZ 5-band talabi.",
+    journalSearchPh:"Foydalanuvchi, obyekt bo'yicha qidirish", moduleAll:"Barcha modullar", resultAll:"Barcha natijalar",
+    resultSuccess:"Muvaffaqiyatli", resultFail:"Muvaffaqiyatsiz", liveLabel:"Jonli",
+    thTime:"Vaqt", thModule:"Modul", thObject:"Obyekt", thResult:"Natija",
+    matrixTitle:"Ruxsatlar matritsasi", matrixSubtitle:"Lavozimga bog'liq huquqlar — IABS orqali avtomatik yangilanadi (TZ 3.7)",
+    thPositionCol:"Lavozim", thRoleCol:"Rol", thPermsCol:"Modul huquqlari", thIabsSync:"IABS sinxronizatsiya",
+    syncAuto:"Avtomatik", syncManual:"Qo'lda tayinlangan",
+    settingsTitle:"Sozlamalar", settingsSubtitle:"Xavfsizlik siyosati va tizim parametrlari",
+    cardSessionTitle:"Sessiya va kirish siyosati", idleLabel:"Harakatsizlik vaqtida avtomatik chiqish (daqiqa)",
+    idleHelp:"Belgilangan vaqt davomida harakat bo'lmasa, sessiya avtomatik yakunlanadi",
+    thresholdLabel:"Muvaffaqiyatsiz urinishlar chegarasi", thresholdHelp:"Chegaradan oshsa, hisob avtomatik bloklanadi",
+    singleSessionLabel:"Bitta faol sessiya siyosati", singleSessionHelp:"Yangi qurilmadan kirishda tanlangan siyosatga ko'ra amal qilinadi",
+    sessionPolicyTerminate:"Eski sessiyani avtomatik tugatish", sessionPolicyBlock:"Yangi kirishni bloklash",
+    saveBtn:"Saqlash", cardPasswordTitle:"Parolni tiklash", domainLabel:"Korporativ email domeni",
+    iabsLabel:"IABS ID orqali foydalanuvchini aniqlash", iabsHelp:"So'rov yuborilganda IABS ID bilan tasdiqlanadi",
+    expiryLabel:"Havola amal qilish muddati (daqiqa)",
+    emailUnblockLabel:"Email orqali blokdan chiqarishga ruxsat berish",
+    emailUnblockHelp:"Bloklangan foydalanuvchi mail.xb.uz orqali o'zini blokdan chiqarish havolasini so'rashi mumkin",
+    cardRetentionTitle:"Log saqlash va arxiv",
+    retentionLabel:"Faol saqlash muddati (oy)", archiveLabel:"Muddati o'tgan loglarni arxivga o'tkazish",
+    backupLabel:"Zaxira nusxalash", backupValue:"Har kuni soat 03:00 da, alohida audit-serverga",
+    cardSiemTitle:"SIEM integratsiyasi", siemEnableLabel:"Tashqi SIEM tizimiga uzatish", formatLabel:"Format", endpointLabel:"Endpoint URL",
+    sessionTitleSuffix:" — sessiya", smStart:"Boshlangan", smEnd:"Tugagan", smDuration:"Davomiyligi", smIp:"IP manzil",
+    smMac:"MAC manzil", smDevice:"Qurilma", smBrowser:"Brauzer", smUser:"Foydalanuvchi", smEndedBy:"Yakunladi: ",
+    smReqResTitle:"Login'dan boshlab so'rov / javob (JSON)", smRequest:"So'rov (Request)", smResponse:"Javob (Response)",
+    opNoDetails:"Qo'shimcha ma'lumot yo'q", opJsonTitle:"So'rov / javob (JSON)",
+    btnEndSession:"Sessiyani tugatish", btnClose:"Yopish", okBadge:"OK", failBadge:"Xato",
+    confirmTitle:"Tasdiqlash", btnCancel:"Bekor qilish", btnConfirm:"Tasdiqlash",
+    bmTitleNew:"Yangi MAC qo'shish", bmTitleEdit:"MAC bog'lanishini tahrirlash", bmMacLabel:"MAC manzil",
+    bmUserLabel:"Foydalanuvchiga bog'lash", bmUserSharedOption:"— Umumiy (istalgan xodim) —",
+    bmUserHelp:"Bog'lansa — shu MAC faqat shu foydalanuvchi uchun ishlaydi. Bo'sh qoldirilsa — umumiy (kiosk/nav qurilma) hisoblanadi.",
+    bmHostnameLabel:"Qurilma nomi (Hostname)", bmBranchLabel:"Bo'linma", bmNoteLabel:"Izoh (ixtiyoriy)",
+    toastSettingsSaved:"Sozlamalar saqlandi (mockup)", toastSessionEnded:"Sessiya yakunlandi: {{login}}",
+    toastUserUnblocked:"Foydalanuvchi blokdan chiqarildi: {{login}}", toastUserBlocked:"Foydalanuvchi bloklandi: {{login}}", toastMacUnblocked:"MAC blokdan chiqarildi: {{mac}}",
+    toastMacBlockedNew:"Yangi MAC bloklandi", toastMacAlreadyExists:"Bu MAC allaqachon ro'yxatda mavjud",
+    toastMacBindingUpdated:"Bog'lanish yangilandi: {{mac}}", toastMacAdded:"Yangi MAC qo'shildi: {{mac}}",
+    toastMacRemoved:"Olib tashlandi: {{mac}}", toastMacRequired:"MAC manzilni kiriting",
+    toastExportPreparing:"{{fmt}} fayl tayyorlanmoqda... (mockup namoyishi)",
+    confirmEndSessionTitle:"Sessiyani tugatish", confirmEndSessionText:"{{name}} ({{login}}) uchun faol sessiya yakunlansinmi? Foydalanuvchi tizimdan chiqariladi.",
+    confirmUnblockUserTitle:"Blokdan chiqarish", confirmUnblockUserText:"{{name}} ({{login}}) blokdan chiqarilsinmi?",
+    confirmBlockUserTitle:"Foydalanuvchini bloklash", confirmBlockUserText:"{{name}} ({{login}}) bloklansinmi? Faol sessiyalari darhol tugatiladi.",
+    confirmUnblockMacTitle:"MAC manzilni blokdan chiqarish", confirmUnblockMacText:"{{mac}} ({{hostname}}) blokdan chiqarilsinmi?",
+    confirmRemoveMacTitle:"MAC bog'lanishini olib tashlash", confirmRemoveMacText:"{{mac}} ruxsat etilganlar ro'yxatidan olib tashlansinmi?",
+    statusEnded:"Yakunlangan", statusTerminated:"Admin tomonidan yakunlangan",
+    moduleAuth:"Auth", moduleClient:"Client", moduleCashRetail:"CashRetail", moduleDoc:"Doc",
+    moduleUsers:"Foydalanuvchilar", moduleSecurity:"Xavfsizlik",
+    actionLogin:"Kirish (Login)", actionLogout:"Chiqish (Logout)", actionView:"Ko'rish", actionCreate:"Yaratish",
+    actionUpdate:"O'zgartirish", actionBlockUser:"O'zgartirish (bloklash)", actionUnblock:"Blokdan chiqarish",
+    actionExport:"Eksport", actionConfirm:"Tasdiqlash", actionForceLogout:"Admin tomonidan yakunlandi",
+    actionAutoBlock:"Avtomatik bloklash", actionMacBlock:"MAC bloklash", actionLoginAttempt:"Kirish urinishi",
+    actionForceEnd:"Sessiyani majburiy yakunlash",
+    labelSystemAuto:"Tizim (avtomatik)", labelUnknown:"noma'lum",
+    branchTashkentCity:"Toshkent shahar filiali", branchAndijonRegion:"Andijon viloyat boshqarmasi",
+    branchCentralOffice:"Markaziy apparat", branchFergana:"Farg'ona filiali", branchNamangan:"Namangan filiali",
+    branchSamarqandRegion:"Samarqand viloyat boshqarmasi",
+    posCashier:"Kassir", posDeptHead:"Bo'lim boshlig'i", posItAdmin:"IT administrator",
+    posOpsManager:"Operatsion menejer", posLegal:"Yuridik bo'lim mutaxassisi",
+    roleCashierStd:"Kassir-standart", roleHead:"Boshliq", roleSuperAdmin:"Super-admin", roleOperator:"Operator", roleLawyer:"Huquqshunos",
+    permsCashier:"CashRetail (to'liq), Client (ko'rish)", permsHead:"CashRetail (to'liq), Client (to'liq), Doc (tasdiqlash)",
+    permsAll:"Barcha modullar (to'liq)", permsOps:"Doc (to'liq), Client (o'zgartirish)", permsLegal:"Doc (ko'rish, tasdiqlash)",
+    reasonFailed5:"5 marta ketma-ket noto'g'ri parol kiritildi", reasonFailed6:"6 marta ketma-ket noto'g'ri parol kiritildi",
+    reasonUnauthDevice:"Ruxsatsiz qurilmadan kirish urinishi", reasonExEmployee:"Ishdan bo'shatilgan xodim kompyuteri",
+    reasonTestDevice:"Test / noma'lum qurilma", reasonManualAdd:"Qo'lda qo'shildi (mockup)", noteSharedTerminal:"Umumiy kassa terminali",
+    reasonManualBlock:"Administrator tomonidan qo'lda bloklangan",
+    objXlsxReport:"XLSX hisobot (Andijon)", objClientList:"Mijozlar ro'yxati", objOperation552391:"Operatsiya #552391",
+    objCashBalance:"Kassa balansi", objWithdrawOp:"Operatsiya (withdraw)", objNewAccount:"Yangi hisob: d.ergasheva",
+    objNewDoc:"Yangi hujjat", objUsersList:"Foydalanuvchilar ro'yxati", objClientCard:"Mijoz kartochkasi",
+  },
+  ru: {
+    navDashboard:"Панель управления", navUsers:"Пользователи", navSessions:"Сессии",
+    navSecurityLabel:"Безопасность",
+    navMacs:"MAC-адреса",
+    navJournal:"Журнал аудита", navMatrix:"Матрица прав доступа", navSettings:"Настройки",
+    collapseSidebar:"Свернуть", expandSidebar:"Развернуть",
+    orgAll:"Все филиалы",
+    allRegions:"Все области", regionMarkaziy:"Центральный аппарат", regionTashkent:"город Ташкент",
+    regionAndijon:"Андижанская область", regionFergana:"Ферганская область", regionNamangan:"Наманганская область", regionSamarqand:"Самаркандская область",
+    themeToggleTitle:"Переключить тему", langToggleTitle:"Переключить язык",
+    adminName:"Назарова М.", adminRole:"Куратор ДИБ",
+    infoStripBranch:"Филиал", infoStripBranchVal:"10021 - г.Ташкент, Управление безопасности и аудита",
+    infoStripUser:"Пользователь", infoStripUserVal:"m.nazarova", infoStripDept:"Отдел", infoStripDeptVal:"ДИБ", infoStripPosition:"Должность", infoStripDate:"Банковский день",
+    dashTitle:"Панель управления", dashSubtitle:"Показатели безопасности и активности системы в реальном времени",
+    liveMonitoring:"Мониторинг в реальном времени",
+    statActiveSessions:"Активные сессии", statActiveSessionsSub:"в системе сейчас",
+    statFailedToday:"Неудачные попытки сегодня", statFailedTodaySub:"ошибки пароля / входа",
+    statBlockedUsers:"Заблокированные пользователи", statBlockedUsersSub:"превышен лимит попыток",
+    statBlockedMacs:"Заблокированные MAC-адреса", statBlockedMacsSub:"несанкционированные устройства",
+    statTotalActions:"Действия за сегодня", statTotalActionsSub:"по всем модулям",
+    orgActivityTitle:"Активность по филиалам", orgActivitySub:"Республика в целом — распределение сегодняшних действий по филиалам",
+    recentActivityTitle:"Последние действия", recentActivitySub:"Последние события в журнале",
+    usersTitle:"Пользователи", usersSubtitle:"Создание, изменение учётных записей и сессии отслеживаются здесь (ТЗ 3.1, 3.6)",
+    usersSearchPh:"Поиск по ФИО, логину", statusAll:"Все статусы", statusActive:"Активен", statusBlocked:"Заблокирован",
+    usersCount:"Пользователей: {{n}}", thFullName:"Ф.И.О.", thLogin:"Логин", thPosition:"Должность", thBranch:"Подразделение",
+    thStatus:"Статус", thLastSession:"Последняя сессия", thCreatedBy:"Создал", btnSessions:"Сессии", emptyGeneric:"Ничего не найдено",
+    thChannel:"Канал",
+    drawerAccountInfo:"Информация об учётной записи", drawerStatus:"Статус", drawerBranch:"Подразделение", drawerCreatedBy:"Кто создал",
+    drawerCreatedAt:"Дата создания", drawerSessionsTitle:"Сессии", dateFrom:"От", dateTo:"До", clearFilters:"Сбросить",
+    drawerNoSessionsRange:"За выбранный период сессий не найдено", drawerAllowedMacsTitle:"Разрешённые MAC-адреса",
+    drawerBindMac:"+ Привязать MAC", drawerNoMacs:"К этому пользователю не привязан ни один MAC-адрес", editBtn:"Изменить",
+    endedAtPrefix:"Завершена: ", ongoingSuffix:" — продолжается",
+    sessionsTitle:"Сессии", sessionsSubtitle:"Все подключения — сначала новые (ТЗ 3.2, 3.10)",
+    sessionsSearchPh:"Поиск по пользователю, IP, MAC", allUsers:"Все пользователи",
+    activeOnly:"Только активные сессии", blockedOnly:"Только заблокированные пользователи", sessionsCount:"Сессий: {{n}}",
+    thUser:"Пользователь", thStart:"Начало", thEnd:"Окончание", thDuration:"Длительность", thDevice:"IP / устройство",
+    thAction:"Действие", btnEnd:"Завершить",
+    deviceIconTitle:"Информация об устройстве", deviceIp:"IP", deviceMac:"MAC", deviceHostname:"Hostname", deviceOs:"ОС", deviceBrowser:"Браузер", thDeviceCol:"Устройство",
+    deviceApp:"Приложение / сервер", channelDesktop:"Рабочая станция (Desktop)", channelMobile:"Мобильное устройство",
+    thApp:"Приложение", smApp:"Приложение / сервер",
+    thFailedAttempts:"Неудачных попыток", thBlockedAt:"Время блокировки", thReason:"Причина", btnUnblock:"Разблокировать",
+    timesSuffix:" раз",
+    pageSizeLabel:"Записи", filterEspVerified:"Только с проверенным ключом", filterEspDisabled:"Требование ключа отключено",
+    thTabelCode:"ID", thEmail:"Email", thOrg:"Организация", thEspCheck:"Проверка ключа", thSession:"Сессия",
+    espYes:"Да", espNo:"Нет", espDisabledBadge:"Не требуется", sessionActiveNow:"Сейчас активна", exemptLabel:"Exempt",
+    iconEspSettingsTitle:"Настройки ключа", iconHistoryTitle:"История изменений",
+    toastEspSettings:"Настройки ключа (демонстрация mockup)", toastHistory:"История изменений (демонстрация mockup)",
+    filterStatusAll:"Все", filterStatusBlocked:"Заблокированные", filterStatusUnblocked:"Разблокированные", thActions:"Действия",
+    iconInfoTitle:"Полная информация", iconSessionsTitle:"Просмотр сессий", iconBlockTitle:"Заблокировать", iconUnblockTitle:"Разблокировать", iconBlockInfoTitle:"Причина блокировки",
+    blockInfoTitle:"Детали блокировки", allPositions:"Все должности", thSearch:"Поиск", thRegion:"Область", thPeriod:"Период",
+    infoCardTitle:"Полная информация о пользователе", infoFilial:"Филиал", infoIabsId:"iABS ID", infoFio:"Ф.И.О.",
+    infoPhone:"Номер телефона", infoLogin:"Логин", infoDepartment:"Отдел", infoCashbox:"Касса", infoPosition:"Должность",
+    infoInn:"ИНН", infoPinfl:"ПИНФЛ", infoRoles:"Роли", infoApps:"Приложения пользователя", infoEmail:"Email", infoStatus:"Статус",
+    macsTitle:"MAC-адреса", macsSubtitle:"Разрешённые и заблокированные устройства - предварительная регистрация устройств, привязка пользователя к MAC и блокировка несанкционированных устройств (ТЗ 3.2, 3.10, п.5)",
+    macStatusAllowed:"Разрешён", macStatusBlocked:"Заблокирован", macsCount:"MAC-адресов: {{n}}", thMacDetail:"Пользователь / Причина", emptyMacs:"MAC-адрес не найден",
+    btnAddAllowedMac:"+ Добавить MAC", allowedMacsSearchPh:"Поиск: MAC, пользователь, устройство",
+    filterAll:"Все",
+    thMac:"MAC-адрес", thAdded:"Добавлен",
+    btnRemove:"Удалить", emptyAllowedMacs:"Разрешённые MAC-адреса не найдены", sharedLabel:"Общий (не привязан)",
+    btnAddBlockedMac:"+ Заблокировать MAC", thBlockedBy:"Кем заблокирован", emptyBlockedMacs:"Заблокированных MAC-адресов нет",
+    navLoginSettings:"Настройки входа",
+    loginSettingsTitle:"Настройки входа", loginSettingsSubtitle:"Стандартная политика сессий, idle-timeout и блокировки по организации + каналу (WEB/MOBILE)",
+    btnAddLoginSetting:"+ Новая настройка", loginSettingsCount:"Настроек: {{n}}",
+    thId:"ID", thIdleTimeout:"Бездействие (мин)", thMaxAttempts:"Макс. попыток", thBlockDuration:"Врем. блок (мин)",
+    thApplyAll:"Для всех", thOtpExpire:"Срок OTP", thOtpAttempts:"Попыток OTP", thSessionPolicy:"Политика сессий", thMaxSessions:"Макс. сессий",
+    channelWebShort:"WEB (десктоп)", channelMobileShort:"MOBILE",
+    policyUnlimited:"Неограниченно", policyTerminateOldest:"Завершать старую", policyBlockNew:"Отклонять новую",
+    lsmTitleNew:"Новая настройка входа", lsmTitleEdit:"Редактирование настройки входа",
+    lsmSectionChannel:"Канал", lsmChannelLabel:"Канал",
+    lsmSectionSecurity:"Безопасность входа", lsmIdleLabel:"Время бездействия (минуты)", lsmMaxAttemptsLabel:"Лимит неудачных попыток",
+    lsmBlockDurationLabel:"Длительность временной блокировки (минуты)", lsmApplyAllLabel:"Применить ко всем пользователям",
+    lsmApplyAllNo:"Нет — только для \"освобождённых\" (exempt) пользователей", lsmApplyAllYes:"Да — для всех пользователей",
+    lsmSectionOtp:"Настройки OTP (одноразовый код)", lsmOtpExpireLabel:"Срок действия кода (минуты)", lsmOtpAttemptsLabel:"Макс. неверных попыток",
+    lsmSectionSessions:"Политика количества сессий", lsmPolicyLabel:"Тип политики", lsmMaxSessionsLabel:"Макс. параллельных сессий",
+    toastLoginSettingAdded:"Настройка входа добавлена", toastLoginSettingUpdated:"Настройка входа обновлена",
+    journalTitle:"Журнал аудита", journalSubtitle:"Действия пользователей — модуль, объект, результат (ТЗ 3.3, 3.4)",
+    journalLockNote:"Записи журнала невозможно изменить или удалить — только добавление (append-only), требование п.5 ТЗ.",
+    journalSearchPh:"Поиск по пользователю, объекту", moduleAll:"Все модули", resultAll:"Все результаты",
+    resultSuccess:"Успешно", resultFail:"Неуспешно", liveLabel:"В реальном времени",
+    thTime:"Время", thModule:"Модуль", thObject:"Объект", thResult:"Результат",
+    matrixTitle:"Матрица прав доступа", matrixSubtitle:"Права, зависящие от должности — автоматически обновляются через IABS (ТЗ 3.7)",
+    thPositionCol:"Должность", thRoleCol:"Роль", thPermsCol:"Права по модулям", thIabsSync:"Синхронизация с IABS",
+    syncAuto:"Автоматически", syncManual:"Назначено вручную",
+    settingsTitle:"Настройки", settingsSubtitle:"Политика безопасности и параметры системы",
+    cardSessionTitle:"Политика сессий и входа", idleLabel:"Автовыход при бездействии (минут)",
+    idleHelp:"Если в течение указанного времени нет действий — сессия завершается автоматически",
+    thresholdLabel:"Лимит неудачных попыток входа", thresholdHelp:"При превышении лимита учётная запись блокируется автоматически",
+    singleSessionLabel:"Политика единственной активной сессии", singleSessionHelp:"При входе с нового устройства действует выбранная политика",
+    sessionPolicyTerminate:"Автоматически завершать старую сессию", sessionPolicyBlock:"Блокировать новый вход",
+    saveBtn:"Сохранить", cardPasswordTitle:"Восстановление пароля", domainLabel:"Корпоративный домен почты",
+    iabsLabel:"Идентификация пользователя через IABS ID", iabsHelp:"При запросе подтверждается через IABS ID",
+    expiryLabel:"Срок действия ссылки (минут)",
+    emailUnblockLabel:"Разрешить разблокировку через email",
+    emailUnblockHelp:"Заблокированный пользователь может запросить ссылку для разблокировки через mail.xb.uz",
+    cardRetentionTitle:"Хранение логов и архив",
+    retentionLabel:"Срок активного хранения (месяцев)", archiveLabel:"Автоматически переносить устаревшие логи в архив",
+    backupLabel:"Резервное копирование", backupValue:"Ежедневно в 03:00, на отдельный сервер",
+    cardSiemTitle:"Интеграция с SIEM", siemEnableLabel:"Передача во внешнюю SIEM-систему", formatLabel:"Формат", endpointLabel:"Endpoint URL",
+    sessionTitleSuffix:" — сессия", smStart:"Начало", smEnd:"Окончание", smDuration:"Длительность", smIp:"IP-адрес",
+    smMac:"MAC-адрес", smDevice:"Устройство", smBrowser:"Браузер", smUser:"Пользователь", smEndedBy:"Завершил: ",
+    smReqResTitle:"Запрос / ответ (JSON) начиная с входа в систему", smRequest:"Запрос (Request)", smResponse:"Ответ (Response)",
+    opNoDetails:"Дополнительных данных нет", opJsonTitle:"Запрос / ответ (JSON)",
+    btnEndSession:"Завершить сессию", btnClose:"Закрыть", okBadge:"OK", failBadge:"Ошибка",
+    confirmTitle:"Подтверждение", btnCancel:"Отмена", btnConfirm:"Подтвердить",
+    bmTitleNew:"Добавить MAC-адрес", bmTitleEdit:"Изменить привязку MAC", bmMacLabel:"MAC-адрес",
+    bmUserLabel:"Привязать к пользователю", bmUserSharedOption:"— Общий (любой сотрудник) —",
+    bmUserHelp:"Если привязан — этот MAC будет работать только для данного пользователя. Если оставить пустым — считается общим (киоск/кассовое устройство).",
+    bmHostnameLabel:"Имя устройства (Hostname)", bmBranchLabel:"Подразделение", bmNoteLabel:"Примечание (необязательно)",
+    toastSettingsSaved:"Настройки сохранены (mockup)", toastSessionEnded:"Сессия завершена: {{login}}",
+    toastUserUnblocked:"Пользователь разблокирован: {{login}}", toastUserBlocked:"Пользователь заблокирован: {{login}}", toastMacUnblocked:"MAC разблокирован: {{mac}}",
+    toastMacBlockedNew:"Новый MAC заблокирован", toastMacAlreadyExists:"Этот MAC уже есть в списке",
+    toastMacBindingUpdated:"Привязка обновлена: {{mac}}", toastMacAdded:"Новый MAC добавлен: {{mac}}",
+    toastMacRemoved:"Удалено: {{mac}}", toastMacRequired:"Введите MAC-адрес",
+    toastExportPreparing:"Подготовка файла {{fmt}}... (демонстрация mockup)",
+    confirmEndSessionTitle:"Завершение сессии", confirmEndSessionText:"Завершить активную сессию для {{name}} ({{login}})? Пользователь будет выведен из системы.",
+    confirmUnblockUserTitle:"Разблокировка", confirmUnblockUserText:"Разблокировать {{name}} ({{login}})?",
+    confirmBlockUserTitle:"Блокировка пользователя", confirmBlockUserText:"Заблокировать {{name}} ({{login}})? Активные сессии будут немедленно завершены.",
+    confirmUnblockMacTitle:"Разблокировка MAC-адреса", confirmUnblockMacText:"Разблокировать {{mac}} ({{hostname}})?",
+    confirmRemoveMacTitle:"Удаление привязки MAC", confirmRemoveMacText:"Удалить {{mac}} из списка разрешённых?",
+    statusEnded:"Завершена", statusTerminated:"Завершено администратором",
+    moduleAuth:"Auth", moduleClient:"Client", moduleCashRetail:"CashRetail", moduleDoc:"Doc",
+    moduleUsers:"Пользователи", moduleSecurity:"Безопасность",
+    actionLogin:"Вход (Login)", actionLogout:"Выход (Logout)", actionView:"Просмотр", actionCreate:"Создание",
+    actionUpdate:"Изменение", actionBlockUser:"Изменение (блокировка)", actionUnblock:"Разблокировка",
+    actionExport:"Экспорт", actionConfirm:"Подтверждение", actionForceLogout:"Завершено администратором",
+    actionAutoBlock:"Автоблокировка", actionMacBlock:"Блокировка MAC", actionLoginAttempt:"Попытка входа",
+    actionForceEnd:"Принудительное завершение сессии",
+    labelSystemAuto:"Система (автоматически)", labelUnknown:"неизвестно",
+    branchTashkentCity:"Ташкентский городской филиал", branchAndijonRegion:"Андижанское областное управление",
+    branchCentralOffice:"Центральный аппарат", branchFergana:"Ферганский филиал", branchNamangan:"Наманганский филиал",
+    branchSamarqandRegion:"Самаркандское областное управление",
+    posCashier:"Кассир", posDeptHead:"Начальник отдела", posItAdmin:"IT-администратор",
+    posOpsManager:"Операционный менеджер", posLegal:"Специалист юридического отдела",
+    roleCashierStd:"Кассир-стандарт", roleHead:"Руководитель", roleSuperAdmin:"Супер-администратор", roleOperator:"Оператор", roleLawyer:"Юрист",
+    permsCashier:"CashRetail (полный), Client (просмотр)", permsHead:"CashRetail (полный), Client (полный), Doc (подтверждение)",
+    permsAll:"Все модули (полный доступ)", permsOps:"Doc (полный), Client (изменение)", permsLegal:"Doc (просмотр, подтверждение)",
+    reasonFailed5:"5 раз подряд введён неверный пароль", reasonFailed6:"6 раз подряд введён неверный пароль",
+    reasonUnauthDevice:"Попытка входа с несанкционированного устройства", reasonExEmployee:"Компьютер уволенного сотрудника",
+    reasonTestDevice:"Тестовое / неизвестное устройство", reasonManualAdd:"Добавлено вручную (mockup)", noteSharedTerminal:"Общий кассовый терминал",
+    reasonManualBlock:"Заблокирован вручную администратором",
+    objXlsxReport:"XLSX-отчёт (Андижан)", objClientList:"Список клиентов", objOperation552391:"Операция №552391",
+    objCashBalance:"Кассовый баланс", objWithdrawOp:"Операция (снятие средств)", objNewAccount:"Новая учётная запись: d.ergasheva",
+    objNewDoc:"Новый документ", objUsersList:"Список пользователей", objClientCard:"Карточка клиента",
+  }
+};
+function t(key, vars){
+  let s = (I18N[LANG] && I18N[LANG][key]) || I18N.uz[key] || key;
+  if(vars) Object.keys(vars).forEach(k => s = s.replace(new RegExp("\\{\\{"+k+"\\}\\}","g"), vars[k]));
+  return s;
+}
+const REGION_OF = {centralOffice:"markaziy", tashkentCity:"tashkent", tashkentYunusobod:"tashkent",
+  andijonRegion:"andijon", andijonCity:"andijon", fergana:"fergana", namangan:"namangan", samarqandRegion:"samarqand"};
+const REGION_KEY = {markaziy:"regionMarkaziy", tashkent:"regionTashkent", andijon:"regionAndijon",
+  fergana:"regionFergana", namangan:"regionNamangan", samarqand:"regionSamarqand"};
+function regionLabel(k){ return REGION_KEY[k] ? t(REGION_KEY[k]) : k; }
+const MODULE_KEY = {auth:"moduleAuth", client:"moduleClient", cashretail:"moduleCashRetail", doc:"moduleDoc", users:"moduleUsers", security:"moduleSecurity"};
+const ACTION_KEY = {login:"actionLogin", logout:"actionLogout", view:"actionView", create:"actionCreate", update:"actionUpdate",
+  blockUser:"actionBlockUser", unblock:"actionUnblock", export:"actionExport", confirm:"actionConfirm",
+  forceLogout:"actionForceLogout", autoBlock:"actionAutoBlock", macBlock:"actionMacBlock", loginAttempt:"actionLoginAttempt", forceEnd:"actionForceEnd"};
+const BRANCH_KEY = {tashkentCity:"branchTashkentCity", andijonRegion:"branchAndijonRegion", centralOffice:"branchCentralOffice",
+  fergana:"branchFergana", namangan:"branchNamangan", samarqandRegion:"branchSamarqandRegion"};
+const POSITION_KEY = {cashier:"posCashier", deptHead:"posDeptHead", itAdmin:"posItAdmin", opsManager:"posOpsManager", legal:"posLegal"};
+const REASON_KEY = {failed5:"reasonFailed5", failed6:"reasonFailed6", unauthDevice:"reasonUnauthDevice",
+  exEmployee:"reasonExEmployee", testDevice:"reasonTestDevice", manualAdd:"reasonManualAdd", sharedTerminal:"noteSharedTerminal",
+  manualBlock:"reasonManualBlock"};
+const OBJECT_KEY = {xlsxReport:"objXlsxReport", clientList:"objClientList", operation552391:"objOperation552391",
+  cashBalance:"objCashBalance", withdrawOp:"objWithdrawOp", newAccount:"objNewAccount", newDoc:"objNewDoc",
+  usersList:"objUsersList", clientCard:"objClientCard"};
+const USER_DISPLAY_KEY = {systemAuto:"labelSystemAuto", unknown:"labelUnknown"};
+function moduleLabel(k){ return t(MODULE_KEY[k] || k); }
+function actionLabel(k){ return t(ACTION_KEY[k] || k); }
+function branchLabel(k){ return BRANCH_KEY[k] ? t(BRANCH_KEY[k]) : k; }
+function positionLabel(k){ return POSITION_KEY[k] ? t(POSITION_KEY[k]) : k; }
+function reasonLabel(k){ return REASON_KEY[k] ? t(REASON_KEY[k]) : k; }
+function objDisplay(v){ return OBJECT_KEY[v] ? t(OBJECT_KEY[v]) : v; }
+function userDisplay(v){ return USER_DISPLAY_KEY[v] ? t(USER_DISPLAY_KEY[v]) : v; }
+
+/* ============================= MOCK DATA ============================= */
+const ORG_NAME = {
+  tashkentCity: "11803 - Toshkent sh., AT Xalq banki Universal bank xizmatlar markazi",
+  andijonRegion: "11346 - Andijon v., AT Xalq banki hudud boshqarmasi",
+  centralOffice: "10001 - Markaziy apparat",
+  fergana: "11317 - Farg'ona sh., AT Xalq banki filiali",
+  namangan: "10064 - Namangan sh., AT Xalq banki filiali",
+  samarqandRegion: "10500 - Samarqand v., AT Xalq banki hudud boshqarmasi",
+};
+const POSITION_DETAILS = {
+  cashier: {department:"Kassa bo'limi", cashbox:"Universal kassa", roles:"Kassir-standart"},
+  deptHead: {department:"Bo'lim boshqaruvi", cashbox:"—", roles:"Boshliq"},
+  itAdmin: {department:"IT bo'limi", cashbox:"—", roles:"Super-administrator"},
+  opsManager: {department:"Operatsion bo'lim", cashbox:"—", roles:"Operator"},
+  legal: {department:"Yuridik bo'lim", cashbox:"—", roles:"Yurist"},
+};
+const USERS = [
+  {id:1, fullName:"Aliyev Bekzod Rustamovich", login:"b.aliyev", email:"b.aliyev@xbcash.uz", tabelCode:"895912", inn:"623194767", pinfl:"31806967090098", phone:"+998901112233",
+    positionKey:"cashier", branchKey:"tashkentCity", status:"active", createdBy:"admin.tizim", createdAt:"2025-01-14 09:12", lastSession:"2026-07-09 08:41",
+    espKeyCode:"081210026", espVerified:true, keyEspDisabled:false, failedLoginAttempts:0, isExemptFromAutoLockout:false, userApps:["CASH_MANAGEMENT","CASH_RETAIL"]},
+  {id:2, fullName:"Yusupova Nilufar Odilovna", login:"n.yusupova", email:"n.yusupova@xbcash.uz", tabelCode:"913172", inn:"589664442", pinfl:"52011850220041", phone:"+998902223344",
+    positionKey:"deptHead", branchKey:"andijonRegion", status:"active", createdBy:"admin.tizim", createdAt:"2024-11-02 14:20", lastSession:"2026-07-09 08:20",
+    espKeyCode:null, espVerified:false, keyEspDisabled:true, failedLoginAttempts:0, isExemptFromAutoLockout:false, userApps:["CASH_MANAGEMENT"]},
+  {id:3, fullName:"Karimov Sardor Anvarovich", login:"s.karimov", email:"s.karimov@xbcash.uz", tabelCode:"648682", inn:"577511084", pinfl:"30905780110073", phone:"+998903334455",
+    positionKey:"itAdmin", branchKey:"centralOffice", status:"active", createdBy:"g.nazarov", createdAt:"2023-05-19 10:00", lastSession:"2026-07-09 09:02",
+    espKeyCode:"069410022", espVerified:true, keyEspDisabled:false, failedLoginAttempts:0, isExemptFromAutoLockout:true, userApps:["CASH_MANAGEMENT","CASH_RETAIL","ADM_JOBMANAGER"]},
+  {id:4, fullName:"Rashidova Malika Zafarovna", login:"m.rashidova", email:"m.rashidova@xbcash.uz", tabelCode:"793799", inn:"402271156", pinfl:"51203890330056", phone:"+998904445566",
+    positionKey:"opsManager", branchKey:"fergana", status:"blocked", createdBy:"admin.tizim", createdAt:"2025-03-11 11:31", lastSession:"2026-07-08 18:12",
+    espKeyCode:null, espVerified:false, keyEspDisabled:false, failedLoginAttempts:5, isExemptFromAutoLockout:false, userApps:["CASH_MANAGEMENT"],
+    accountBlockedAt:"2026-07-08 18:15:44", accountBlockReasonKey:"failed5"},
+  {id:5, fullName:"Tursunov Jasur Baxtiyorovich", login:"j.tursunov", email:"j.tursunov@xbcash.uz", tabelCode:"804115", inn:"318827904", pinfl:"30712780220087", phone:"+998905556677",
+    positionKey:"cashier", branchKey:"namangan", status:"active", createdBy:"admin.tizim", createdAt:"2025-06-23 09:47", lastSession:"2026-07-09 08:10",
+    espKeyCode:"055310071", espVerified:true, keyEspDisabled:false, failedLoginAttempts:2, isExemptFromAutoLockout:false, userApps:["CASH_MANAGEMENT","CASH_RETAIL"]},
+  {id:6, fullName:"Ergasheva Dilnoza Shukurovna", login:"d.ergasheva", email:"d.ergasheva@xbcash.uz", tabelCode:"612044", inn:"744109238", pinfl:"51503780440029", phone:"+998906667788",
+    positionKey:"legal", branchKey:"centralOffice", status:"active", createdBy:"s.karimov", createdAt:"2025-02-02 13:00", lastSession:"2026-07-07 16:44",
+    espKeyCode:"012298817", espVerified:true, keyEspDisabled:false, failedLoginAttempts:0, isExemptFromAutoLockout:false, userApps:["CASH_MANAGEMENT"]},
+  {id:7, fullName:"Qodirov Otabek G'ayratovich", login:"o.qodirov", email:"o.qodirov@xbcash.uz", tabelCode:"701566", inn:"219483305", pinfl:"30408780550012", phone:"+998907778899",
+    positionKey:"cashier", branchKey:"samarqandRegion", status:"blocked", createdBy:"admin.tizim", createdAt:"2025-04-18 08:55", lastSession:"2026-07-06 12:03",
+    espKeyCode:null, espVerified:false, keyEspDisabled:false, failedLoginAttempts:6, isExemptFromAutoLockout:false, userApps:["CASH_MANAGEMENT","CASH_RETAIL"],
+    accountBlockedAt:"2026-07-06 12:05:10", accountBlockReasonKey:"failed6"},
+];
+
+function act(time, module, action, method, endpoint, result, req, res){
+  return {time, module, action, method, endpoint, result, req, res};
+}
+
+const SESSIONS = [
+  {id:"s1", userId:1, start:"2026-07-09 08:41:03", end:null, status:"active", ip:"10.20.4.15", mac:"4C-73-A1-9F-2E-01", channel:"desktop", app:"XbCashbox.WebApi",
+    device:{os:"Windows 11 Pro", browser:"Chrome 126", hostname:"TSH-KASSA-014"},
+    actions:[
+      act("08:41:03","auth","login","POST","/api/auth/login","success",{login:"b.aliyev",password:"••••••••"},{token:"eyJhbGciOiJIUzI1NiJ9.(qisqartirilgan)",expiresIn:7200}),
+      act("08:42:10","cashretail","view","GET","/api/cashretail/balance","success",{branchId:14},{balance:184250000,currency:"UZS"}),
+      act("08:47:55","cashretail","create","POST","/api/cashretail/operation","success",{type:"deposit",amount:5200000,clientId:88231},{id:552391,status:"created"}),
+      act("09:02:41","client","view","GET","/api/client/list","success",{page:1,size:20},{total:134,itemsCount:20})
+    ]},
+  {id:"s2", userId:3, start:"2026-07-09 09:02:11", end:null, status:"active", ip:"10.20.0.4", mac:"00-1B-44-11-3A-B7", channel:"desktop", app:"XbCashbox.WebApi",
+    device:{os:"Windows 11 Pro", browser:"Edge 125", hostname:"MA-ADMIN-002"},
+    actions:[
+      act("09:02:11","auth","login","POST","/api/auth/login","success",{login:"s.karimov",password:"••••••••"},{token:"eyJhbGciOiJIUzI1NiJ9.(qisqartirilgan)",expiresIn:7200}),
+      act("09:05:02","users","blockUser","PUT","/api/user/7","success",{status:"blocked",reason:"6 marta noto'g'ri parol"},{id:7,status:"blocked"}),
+      act("09:10:44","doc","export","GET","/api/doc/export","success",{format:"xlsx",filter:{branch:"Andijon"}},{fileId:"exp-20260709-0091",rows:342})
+    ]},
+  {id:"s3", userId:4, start:"2026-07-08 17:40:02", end:"2026-07-08 18:12:19", status:"ended", ip:"10.20.9.31", mac:"A0-CE-C8-77-4D-2C", channel:"desktop", app:"XbCashbox.WebApi",
+    device:{os:"Windows 10 Pro", browser:"Chrome 124", hostname:"FRG-OPR-007"},
+    actions:[
+      act("17:40:02","auth","login","POST","/api/auth/login","success",{login:"m.rashidova",password:"••••••••"},{token:"eyJhbGciOiJIUzI1NiJ9.(qisqartirilgan)",expiresIn:7200}),
+      act("17:52:30","doc","create","POST","/api/doc/create","success",{type:"akt",clientId:44210},{id:78123,status:"created"}),
+      act("18:12:19","auth","logout","POST","/api/auth/logout","success",{},{status:"ok"})
+    ]},
+  {id:"s4", userId:2, start:"2026-07-09 07:10:12", end:"2026-07-09 07:55:40", status:"ended", ip:"10.20.2.9", mac:"D8-BB-2C-14-90-A3", channel:"desktop", app:"XbCashbox.WebApi",
+    device:{os:"Windows 11 Pro", browser:"Firefox 126", hostname:"AND-BOSH-003"},
+    actions:[
+      act("07:10:12","auth","login","POST","/api/auth/login","success",{login:"n.yusupova",password:"••••••••"},{token:"eyJhbGciOiJIUzI1NiJ9.(qisqartirilgan)",expiresIn:7200}),
+      act("07:22:18","client","view","GET","/api/client/4432","success",{},{id:4432,name:"OOO Andijon Tekstil"}),
+      act("07:40:51","client","update","PUT","/api/client/4432","success",{phone:"+998901234567"},{id:4432,status:"updated"}),
+      act("07:55:40","auth","logout","POST","/api/auth/logout","success",{},{status:"ok"})
+    ]},
+  {id:"s5", userId:5, start:"2026-07-09 08:10:05", end:null, status:"active", ip:"10.20.6.22", mac:"9C-5C-8E-11-77-40", channel:"desktop", app:"XbCashbox.WebApi",
+    device:{os:"Windows 10 Pro", browser:"Chrome 126", hostname:"NAM-KASSA-002"},
+    actions:[
+      act("08:10:05","auth","login","POST","/api/auth/login","success",{login:"j.tursunov",password:"••••••••"},{token:"eyJhbGciOiJIUzI1NiJ9.(qisqartirilgan)",expiresIn:7200}),
+      act("08:14:33","cashretail","view","GET","/api/cashretail/balance","success",{branchId:22},{balance:96400000,currency:"UZS"}),
+      act("08:21:07","cashretail","create","POST","/api/cashretail/operation","fail",{type:"withdraw",amount:250000000,clientId:551},{error:"Mablag' yetarli emas"})
+    ]},
+  {id:"s9", userId:5, start:"2026-07-08 20:05:11", end:"2026-07-08 20:19:47", status:"ended", ip:"10.60.4.18", mac:"F2-88-1C-33-90-6E", channel:"mobile", app:"XB-Cash Mobile (iOS)",
+    device:{os:"iOS 17", browser:"XB-Cash Mobile 4.2", hostname:"J.TURSUNOV-IPHONE"},
+    actions:[
+      act("20:05:11","auth","login","POST","/api/auth/login","success",{login:"j.tursunov",password:"••••••••"},{token:"eyJhbGciOiJIUzI1NiJ9.(qisqartirilgan)",expiresIn:3600}),
+      act("20:11:04","cashretail","view","GET","/api/cashretail/balance","success",{branchId:22},{balance:96400000,currency:"UZS"}),
+      act("20:19:47","auth","logout","POST","/api/auth/logout","success",{},{status:"ok"})
+    ]},
+  {id:"s6", userId:6, start:"2026-07-07 16:10:00", end:"2026-07-07 16:44:12", status:"ended", ip:"10.20.0.19", mac:"88-51-FB-20-6C-9E", channel:"desktop", app:"XbCashbox.WebApi",
+    device:{os:"Windows 11 Pro", browser:"Edge 125", hostname:"MA-LEGAL-001"},
+    actions:[
+      act("16:10:00","auth","login","POST","/api/auth/login","success",{login:"d.ergasheva",password:"••••••••"},{token:"eyJhbGciOiJIUzI1NiJ9.(qisqartirilgan)",expiresIn:7200}),
+      act("16:25:19","doc","view","GET","/api/doc/9981","success",{},{id:9981,type:"shartnoma"}),
+      act("16:39:47","doc","confirm","POST","/api/doc/9981/confirm","success",{comment:"Huquqiy jihatdan tasdiqlandi"},{id:9981,status:"confirmed"}),
+      act("16:44:12","auth","logout","POST","/api/auth/logout","success",{},{status:"ok"})
+    ]},
+  {id:"s7", userId:7, start:"2026-07-06 11:40:21", end:"2026-07-06 12:03:55", status:"terminated", endedBy:"s.karimov", ip:"10.20.11.5", mac:"5C-F9-38-AA-10-2B", channel:"desktop", app:"XbCashbox.WebApi",
+    device:{os:"Windows 10 Pro", browser:"Chrome 123", hostname:"SAM-KASSA-009"},
+    actions:[
+      act("11:40:21","auth","login","POST","/api/auth/login","success",{login:"o.qodirov",password:"••••••••"},{token:"eyJhbGciOiJIUzI1NiJ9.(qisqartirilgan)",expiresIn:7200}),
+      act("11:48:02","client","view","GET","/api/client/list","success",{page:1,size:20},{total:57,itemsCount:20}),
+      act("12:03:55","auth","forceLogout","POST","/api/auth/force-logout","success",{terminatedBy:"s.karimov"},{status:"terminated"})
+    ]},
+  {id:"s8", userId:2, start:"2026-07-09 08:20:44", end:null, status:"active", ip:"10.44.2.101", mac:"6A-2F-91-BB-00-14", channel:"mobile", app:"XbCashbox.WebApi",
+    device:{os:"Android 14", browser:"Chrome Mobile 126", hostname:"N.YUSUPOVA-MOBILE"},
+    actions:[
+      act("08:20:44","auth","login","POST","/api/auth/login","success",{login:"n.yusupova",password:"••••••••"},{token:"eyJhbGciOiJIUzI1NiJ9.(qisqartirilgan)",expiresIn:7200}),
+      act("08:23:59","client","view","GET","/api/client/list","success",{page:1,size:10},{total:134,itemsCount:10})
+    ]},
+];
+
+const BLOCKED_MACS = [
+  {mac:"F4-5C-89-AA-11-02", hostname:"UNKNOWN-DEVICE-01", blockedAt:"2026-06-30 14:22", blockedBy:"s.karimov", reasonKey:"unauthDevice"},
+  {mac:"00-16-3E-7B-4F-91", hostname:"TSH-OLD-PC-221", blockedAt:"2026-05-12 09:10", blockedBy:"admin.tizim", reasonKey:"exEmployee"},
+  {mac:"AC-DE-48-00-11-22", hostname:"VPN-GATEWAY-TEST", blockedAt:"2026-04-02 17:48", blockedBy:"s.karimov", reasonKey:"testDevice"},
+];
+
+const ALLOWED_MACS = [
+  {mac:"4C-73-A1-9F-2E-01", userId:1, hostname:"TSH-KASSA-014", branch:"tashkentCity", note:"", addedAt:"2025-01-14 09:20", addedBy:"admin.tizim"},
+  {mac:"00-1B-44-11-3A-B7", userId:3, hostname:"MA-ADMIN-002", branch:"centralOffice", note:"", addedAt:"2023-05-19 10:10", addedBy:"admin.tizim"},
+  {mac:"D8-BB-2C-14-90-A3", userId:2, hostname:"AND-BOSH-003", branch:"andijonRegion", note:"", addedAt:"2024-11-02 14:25", addedBy:"admin.tizim"},
+  {mac:"9C-5C-8E-11-77-40", userId:5, hostname:"NAM-KASSA-002", branch:"namangan", note:"", addedAt:"2025-06-23 09:50", addedBy:"admin.tizim"},
+  {mac:"88-51-FB-20-6C-9E", userId:6, hostname:"MA-LEGAL-001", branch:"centralOffice", note:"", addedAt:"2025-02-02 13:05", addedBy:"s.karimov"},
+  {mac:"3A-1F-C4-00-9B-55", userId:null, hostname:"TSH-KIOSK-SHARED-01", branch:"tashkentCity", note:"sharedTerminal", addedAt:"2025-08-01 08:00", addedBy:"admin.tizim"},
+];
+
+const LOGIN_SETTINGS = [
+  {id:1, loginSystemTypeId:1, organizationId:1, idleTimeoutMinutes:15, maxFailedLoginAttempts:5, userBlockDurationMinutes:30, applyUserBlockDurationToAllUsers:false, otpExpireMinutes:10, otpMaxFailedAttempts:3, sessionUsagePolicyId:1, maxConcurrentSessions:1},
+  {id:2, loginSystemTypeId:2, organizationId:1, idleTimeoutMinutes:10, maxFailedLoginAttempts:5, userBlockDurationMinutes:30, applyUserBlockDurationToAllUsers:true, otpExpireMinutes:10, otpMaxFailedAttempts:3, sessionUsagePolicyId:3, maxConcurrentSessions:1},
+];
+let nextLoginSettingId = 3;
+
+let JOURNAL = [
+  {time:"2026-07-09 09:10:44", user:"s.karimov", module:"doc", action:"export", object:"xlsxReport", result:"success", ip:"10.20.0.4",
+    req:{format:"xlsx",filter:{branch:"Andijon"}}, res:{fileId:"exp-20260709-0091",rows:342}},
+  {time:"2026-07-09 09:05:02", user:"s.karimov", module:"users", action:"blockUser", object:"o.qodirov", result:"success", ip:"10.20.0.4",
+    req:{status:"blocked",reason:"6 marta noto'g'ri parol"}, res:{id:7,status:"blocked"}},
+  {time:"2026-07-09 09:02:41", user:"b.aliyev", module:"client", action:"view", object:"clientList", result:"success", ip:"10.20.4.15",
+    req:{page:1,size:20}, res:{total:134,itemsCount:20}},
+  {time:"2026-07-09 09:02:11", user:"s.karimov", module:"auth", action:"login", object:"—", result:"success", ip:"10.20.0.4",
+    req:{login:"s.karimov",password:"••••••••"}, res:{token:"eyJhbGciOiJIUzI1NiJ9.(qisqartirilgan)",expiresIn:7200}},
+  {time:"2026-07-09 08:47:55", user:"b.aliyev", module:"cashretail", action:"create", object:"operation552391", result:"success", ip:"10.20.4.15",
+    req:{type:"deposit",amount:5200000,clientId:88231}, res:{id:552391,status:"created"}},
+  {time:"2026-07-09 08:41:03", user:"b.aliyev", module:"auth", action:"login", object:"—", result:"success", ip:"10.20.4.15",
+    req:{login:"b.aliyev",password:"••••••••"}, res:{token:"eyJhbGciOiJIUzI1NiJ9.(qisqartirilgan)",expiresIn:7200}},
+  {time:"2026-07-09 08:23:59", user:"n.yusupova", module:"client", action:"view", object:"clientList", result:"success", ip:"10.44.2.101",
+    req:{page:1,size:10}, res:{total:134,itemsCount:10}},
+  {time:"2026-07-09 08:21:07", user:"j.tursunov", module:"cashretail", action:"create", object:"withdrawOp", result:"fail", ip:"10.20.6.22",
+    req:{type:"withdraw",amount:250000000,clientId:551}, res:{error:"Mablag' yetarli emas"}},
+  {time:"2026-07-09 08:20:44", user:"n.yusupova", module:"auth", action:"login", object:"—", result:"success", ip:"10.44.2.101",
+    req:{login:"n.yusupova",password:"••••••••"}, res:{token:"eyJhbGciOiJIUzI1NiJ9.(qisqartirilgan)",expiresIn:3600}},
+  {time:"2026-07-09 08:15:44", user:"systemAuto", module:"security", action:"autoBlock", object:"m.rashidova", result:"fail", ip:"10.20.9.31",
+    req:{userLogin:"m.rashidova",failedAttempts:5,thresholdReached:true}, res:{action:"account_locked"}},
+  {time:"2026-07-08 18:15:44", user:"systemAuto", module:"security", action:"autoBlock", object:"m.rashidova", result:"fail", ip:"10.20.9.31",
+    req:{userLogin:"m.rashidova",failedAttempts:5,thresholdReached:true}, res:{action:"account_locked"}},
+  {time:"2026-07-05 10:20:00", user:"admin.tizim", module:"users", action:"create", object:"newAccount", result:"success", ip:"10.20.0.2",
+    req:{login:"d.ergasheva",fullName:"Ergasheva Dilnoza Shukurovna",positionKey:"legal"}, res:{id:6,status:"created"}},
+  {time:"2026-06-30 14:22:00", user:"s.karimov", module:"security", action:"macBlock", object:"F4-5C-89-AA-11-02", result:"success", ip:"10.20.0.4",
+    req:{mac:"F4-5C-89-AA-11-02",reason:"unauthDevice"}, res:{status:"blocked"}},
+];
+
+const REALTIME_POOL = [
+  {user:"b.aliyev", module:"cashretail", action:"view", object:"cashBalance", result:"success", ip:"10.20.4.15",
+    req:{branchId:14}, res:{balance:184250000,currency:"UZS"}},
+  {user:"j.tursunov", module:"client", action:"view", object:"clientCard", result:"success", ip:"10.20.6.22",
+    req:{clientId:551}, res:{id:551,name:"Mijoz #551"}},
+  {user:"n.yusupova", module:"doc", action:"create", object:"newDoc", result:"success", ip:"10.44.2.101",
+    req:{type:"ariza"}, res:{id:99120,status:"created"}},
+  {user:"s.karimov", module:"users", action:"view", object:"usersList", result:"success", ip:"10.20.0.4",
+    req:{page:1,size:20}, res:{total:7}},
+  {user:"unknown", module:"auth", action:"loginAttempt", object:"—", result:"fail", ip:"10.77.3.19",
+    req:{login:"unknown_user",password:"••••••••"}, res:{error:"Foydalanuvchi topilmadi"}},
+];
+
+/* ============================= STATE / HELPERS ============================= */
+const userById = id => USERS.find(u => u.id === id);
+const initials = name => name.split(" ").filter(Boolean).slice(0,2).map(s=>s[0]).join("").toUpperCase();
+const fmtDur = (startStr, endStr) => {
+  const s = new Date(startStr.replace(" ","T"));
+  const e = endStr ? new Date(endStr.replace(" ","T")) : new Date("2026-07-09T09:12:00");
+  let sec = Math.max(0, Math.round((e-s)/1000));
+  const h = Math.floor(sec/3600); sec -= h*3600;
+  const m = Math.floor(sec/60);
+  return (h?h+"s ":"") + m+"d";
+};
+function channelIcon(channel, size){
+  size = size || 14;
+  if(channel === "mobile"){
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="2" width="10" height="20" rx="2"/><line x1="11" y1="18" x2="13" y2="18"/></svg>`;
+  }
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="12" rx="1.5"/><line x1="8" y1="20" x2="16" y2="20"/><line x1="12" y1="16" x2="12" y2="20"/></svg>`;
+}
+function channelLabel(channel){ return channel === "mobile" ? t("channelMobile") : t("channelDesktop"); }
+function statusPill(status){
+  if(status==="active") return '<span class="pill success live"><span class="dot"></span>'+t("statusActive")+'</span>';
+  if(status==="ended") return '<span class="pill neutral"><span class="dot"></span>'+t("statusEnded")+'</span>';
+  if(status==="terminated") return '<span class="pill danger"><span class="dot"></span>'+t("statusTerminated")+'</span>';
+  return status;
+}
+function toast(msg){
+  const c = document.getElementById("toast-container");
+  const t = document.createElement("div");
+  t.className = "toast"; t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(()=>{ t.style.opacity="0"; t.style.transition="opacity .25s"; setTimeout(()=>t.remove(),260); }, 2400);
+}
+function syntaxHighlight(obj){
+  let json = JSON.stringify(obj, null, 2);
+  json = json.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function(match){
+    let cls = "jn";
+    if(/^"/.test(match)) cls = /:$/.test(match) ? "jk" : "js";
+    else if(/true|false|null/.test(match)) cls = "jb";
+    return '<span class="'+cls+'">'+match+'</span>';
+  });
+}
+let orgFilterVal = "";
+let globalSearchVal = "";
+let confirmCb = null;
+
+/* ============================= NAV ============================= */
+document.getElementById("nav").addEventListener("click", e=>{
+  const btn = e.target.closest(".nav-item");
+  if(!btn) return;
+  document.querySelectorAll(".nav-item").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  const view = btn.dataset.view;
+  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active", v.dataset.view===view));
+});
+
+document.getElementById("theme-toggle").addEventListener("click", ()=>{
+  const root = document.documentElement;
+  const cur = root.getAttribute("data-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark":"light");
+  root.setAttribute("data-theme", cur==="dark" ? "light":"dark");
+});
+
+/* ============================= SIDEBAR COLLAPSE ============================= */
+/* sidebarCollapsed = persisted "pinned closed" state (rail mode by default).
+   sidebarHovering = transient mouse-over peek, not persisted.
+   Visually collapsed only when pinned closed AND not currently being peeked at. */
+let sidebarCollapsed = false;
+let sidebarHovering = false;
+try{ sidebarCollapsed = localStorage.getItem("auditSidebarCollapsed") === "1"; }catch(e){}
+function updateSidebarToggleUI(){
+  document.getElementById("sidebar-toggle-icon").innerHTML = sidebarCollapsed
+    ? '<polyline points="9 6 15 12 9 18"/>'
+    : '<polyline points="15 6 9 12 15 18"/>';
+  document.getElementById("sidebar-toggle").title = sidebarCollapsed ? t("expandSidebar") : t("collapseSidebar");
+}
+function applySidebarVisualState(){
+  document.querySelector(".app-shell").classList.toggle("sidebar-collapsed", sidebarCollapsed && !sidebarHovering);
+}
+function setSidebarCollapsed(collapsed){
+  sidebarCollapsed = collapsed;
+  applySidebarVisualState();
+  updateSidebarToggleUI();
+  try{ localStorage.setItem("auditSidebarCollapsed", collapsed ? "1" : "0"); }catch(e){}
+}
+document.getElementById("sidebar-toggle").addEventListener("click", ()=> setSidebarCollapsed(!sidebarCollapsed));
+document.querySelector(".sidebar").addEventListener("mouseenter", ()=>{
+  sidebarHovering = true;
+  applySidebarVisualState();
+});
+document.querySelector(".sidebar").addEventListener("mouseleave", ()=>{
+  sidebarHovering = false;
+  applySidebarVisualState();
+});
+setSidebarCollapsed(sidebarCollapsed);
+
+/* ============================= CLOCK ============================= */
+function tickClock(){
+  document.getElementById("clock").textContent = new Date().toLocaleString("uz-UZ", {hour12:false});
+}
+tickClock(); setInterval(tickClock, 1000);
+
+/* ============================= DASHBOARD ============================= */
+function renderDashboard(){
+  const activeCount = SESSIONS.filter(s=>s.status==="active").length;
+  const blockedUsersCount = USERS.filter(u=>u.status==="blocked").length;
+  document.getElementById("stat-active-sessions").textContent = activeCount;
+  document.getElementById("stat-blocked-users").textContent = blockedUsersCount;
+  document.getElementById("stat-blocked-macs").textContent = BLOCKED_MACS.length;
+  document.getElementById("nav-active-count").textContent = activeCount;
+
+  const branchData = [["tashkentCity",268],["samarqandRegion",234],["centralOffice",210],["namangan",202],["andijonRegion",194],["fergana",176]];
+  const branchTotal = branchData.reduce((sum,b)=> sum+b[1], 0);
+  const max = Math.max(...branchData.map(b=>b[1]));
+  document.getElementById("org-bars").innerHTML = branchData.map(([key,count])=>`
+    <div class="bar-row">
+      <div class="name">${branchLabel(key)}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(count/max*100).toFixed(0)}%"></div></div>
+      <div class="count">${count} <span style="color:var(--text-faint);font-weight:400;">(${Math.round(count/branchTotal*100)}%)</span></div>
+    </div>`).join("");
+
+  document.getElementById("dashboard-feed").innerHTML = JOURNAL.slice(0,7).map(j=>{
+    const realIdx = JOURNAL.indexOf(j);
+    return `<div class="feed-item" style="cursor:pointer;" onclick="openOperationModal(${realIdx})"><time>${j.time.split(" ")[1].slice(0,5)}</time>
+      <div class="txt"><b>${userDisplay(j.user)}</b> — ${moduleLabel(j.module)} · ${actionLabel(j.action)} ${j.object!=="—" ? "· "+objDisplay(j.object) : ""}</div>
+    </div>`;
+  }).join("");
+}
+
+/* ============================= USERS ============================= */
+function hasActiveSession(userId){
+  return SESSIONS.some(s=>s.userId===userId && s.status==="active");
+}
+function espCheckCell(u){
+  if(u.keyEspDisabled)
+    return `<span class="pill neutral">${t("espDisabledBadge")}</span>`;
+  return `<span class="mono">${u.espKeyCode||"—"}</span> ${u.espVerified ? '<span class="pill success">'+t("espYes")+'</span>' : '<span class="pill danger">'+t("espNo")+'</span>'}`;
+}
+function userStatusCell(u){
+  if(u.status!=="blocked")
+    return '<span class="pill success"><span class="dot"></span>'+t("statusActive")+'</span>'
+      + (u.isExemptFromAutoLockout ? `<br/><span class="pill neutral" style="margin-top:4px;">${t("exemptLabel")}</span>` : "");
+  return `<div class="device-cell" onclick="event.stopPropagation();toggleDevicePop(this)">
+    <span class="pill danger"><span class="dot"></span>${t("statusBlocked")}</span>
+    <button class="icon-btn" title="${t('iconBlockInfoTitle')}" style="width:20px;height:20px;margin-left:2px;">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${ICON_SVG.info}</svg>
+    </button>
+    <div class="device-pop block-info-pop">
+      <div class="block-info-head">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${ICON_SVG.lock}</svg>
+        ${t('blockInfoTitle')}
+      </div>
+      <div class="block-info-row"><span class="k">${t('thReason')}</span><span class="v">${reasonLabel(u.accountBlockReasonKey)}</span></div>
+      ${u.failedLoginAttempts ? `<div class="block-info-row"><span class="k">${t('thFailedAttempts')}</span><span class="v">${u.failedLoginAttempts}${t('timesSuffix')}</span></div>` : ""}
+      <div class="block-info-row"><span class="k">${t('thBlockedAt')}</span><span class="v mono">${u.accountBlockedAt||"—"}</span></div>
+    </div>
+  </div>`;
+}
+function userSessionCell(u){
+  if(hasActiveSession(u.id))
+    return `<span class="pill success live"><span class="dot"></span>${t("sessionActiveNow")}</span>`;
+  return `<span class="mono">${u.lastSession}</span>`;
+}
+const ICON_SVG = {
+  esp: '<path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 005.4-5.4l-2.83 2.83-2-2z"/>',
+  history: '<rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+  sessions: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>',
+  info: '<circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><circle cx="12" cy="7.7" r="0.9" fill="currentColor" stroke="none"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V7a4 4 0 018 0v4"/>',
+  unlock: '<rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V7a4 4 0 017.8-1.3"/>',
+  edit: '<path d="M15 4l5 5-11 11H4v-5z"/><path d="M13.5 5.5l5 5"/>',
+  remove: '<path d="M5 7h14M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2M18 7l-.8 12a2 2 0 01-2 1.9H8.8a2 2 0 01-2-1.9L6 7"/><line x1="10" y1="11" x2="10" y2="16"/><line x1="14" y1="11" x2="14" y2="16"/>',
+  end: '<circle cx="12" cy="12" r="9"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/>',
+};
+function actionIcon(name, title, onclick, tintClass){
+  return `<button class="icon-btn ${tintClass||""}" style="width:26px;height:26px;" title="${title}" onclick="event.stopPropagation();${onclick}">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${ICON_SVG[name]}</svg>
+  </button>`;
+}
+function userActionIcons(u){
+  const blockIcon = u.status==="blocked"
+    ? actionIcon("unlock", t("iconUnblockTitle"), `confirmUnblockUser(${u.id})`, "tint-brand")
+    : actionIcon("lock", t("iconBlockTitle"), `confirmBlockUser(${u.id})`, "tint-danger");
+  return `<div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
+    ${actionIcon("sessions", t("iconSessionsTitle"), `openUserDrawer(${u.id})`)}
+    ${actionIcon("history", t("iconHistoryTitle"), `showUserHistory(${u.id})`)}
+    ${actionIcon("info", t("iconInfoTitle"), `openUserInfoModal(${u.id})`)}
+    <span class="icon-divider"></span>
+    ${actionIcon("esp", t("iconEspSettingsTitle"), `showEspSettings(${u.id})`, "tint-warn")}
+    ${blockIcon}
+  </div>`;
+}
+function renderUsers(){
+  const search = (document.getElementById("users-search").value || globalSearchVal).toLowerCase();
+  const statusF = usersStatusTab;
+  const regionF = document.getElementById("users-region-filter").value;
+  const branchF = document.getElementById("users-branch-filter").value;
+  const positionF = document.getElementById("users-position-filter").value;
+  const espVerifiedOnly = document.getElementById("users-esp-verified-filter").checked;
+  const espDisabledOnly = document.getElementById("users-esp-disabled-filter").checked;
+  const pageSize = parseInt(document.getElementById("users-page-size").value, 10) || 20;
+  const rows = USERS.filter(u =>
+    (!orgFilterVal || u.branchKey===orgFilterVal) &&
+    (!statusF || u.status===statusF) &&
+    (!regionF || REGION_OF[u.branchKey]===regionF) &&
+    (!branchF || u.branchKey===branchF) &&
+    (!positionF || u.positionKey===positionF) &&
+    (!espVerifiedOnly || u.espVerified) &&
+    (!espDisabledOnly || u.keyEspDisabled) &&
+    (!search || u.fullName.toLowerCase().includes(search) || u.login.toLowerCase().includes(search) || u.tabelCode.includes(search) || u.inn.includes(search))
+  );
+  document.getElementById("users-count").textContent = t("usersCount",{n:rows.length});
+  document.getElementById("users-tbody").innerHTML = rows.slice(0, pageSize).map(u=>{
+    const posDetails = POSITION_DETAILS[u.positionKey] || {};
+    return `
+    <tr>
+      <td class="mono">${u.tabelCode}</td>
+      <td><div class="who"><div class="av">${initials(u.fullName)}</div><div class="meta"><b>${u.fullName}</b><span>${u.login} (${u.inn})</span></div></div></td>
+      <td>${ORG_NAME[u.branchKey]||branchLabel(u.branchKey)}</td>
+      <td>${positionLabel(u.positionKey)}<br/><span style="color:var(--text-faint);font-size:11px;">${posDetails.roles||""}</span></td>
+      <td>${espCheckCell(u)}</td>
+      <td>${userStatusCell(u)}</td>
+      <td>${userSessionCell(u)}</td>
+      <td>${u.createdBy}<br/><span style="color:var(--text-faint);font-size:11px;">${u.createdAt}</span></td>
+      <td>${userActionIcons(u)}</td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="9" class="table-empty">${t("emptyGeneric")}</td></tr>`;
+}
+function showEspSettings(userId){
+  const u = userById(userId);
+  toast(t("toastEspSettings") + ": " + u.login);
+}
+function showUserHistory(userId){
+  const u = userById(userId);
+  toast(t("toastHistory") + ": " + u.login);
+}
+function openUserInfoModal(userId){
+  const u = userById(userId);
+  document.getElementById("uinfo-title").textContent = u.fullName;
+  document.getElementById("uinfo-body").innerHTML = `
+    <div class="kv-grid">
+      <div><span>${t("infoFilial")}</span><b>${ORG_NAME[u.branchKey]||branchLabel(u.branchKey)}</b></div>
+      <div><span>${t("infoIabsId")}</span><b class="mono">${u.tabelCode}</b></div>
+      <div><span>${t("infoFio")}</span><b>${u.fullName}</b></div>
+      <div><span>${t("infoPhone")}</span><b class="mono">${u.phone}</b></div>
+      <div><span>${t("infoLogin")}</span><b class="mono">${u.login}</b></div>
+      <div><span>${t("infoEmail")}</span><b class="mono">${u.email}</b></div>
+      <div><span>${t("infoDepartment")}</span><b>${(POSITION_DETAILS[u.positionKey]||{}).department||"—"}</b></div>
+      <div><span>${t("infoCashbox")}</span><b>${(POSITION_DETAILS[u.positionKey]||{}).cashbox||"—"}</b></div>
+      <div><span>${t("infoPosition")}</span><b>${positionLabel(u.positionKey)}</b></div>
+      <div><span>${t("infoInn")}</span><b class="mono">${u.inn}</b></div>
+      <div><span>${t("infoPinfl")}</span><b class="mono">${u.pinfl}</b></div>
+      <div><span>${t("infoStatus")}</span><b>${u.status==="active"?t("statusActive"):t("statusBlocked")}</b></div>
+    </div>
+    <div style="margin-top:14px;"><span style="font-size:11px;color:var(--text-faint);text-transform:uppercase;letter-spacing:.05em;">${t("infoRoles")}</span>
+      <div style="margin-top:6px;">${(POSITION_DETAILS[u.positionKey]||{}).roles||"—"}</div></div>
+    <div style="margin-top:14px;"><span style="font-size:11px;color:var(--text-faint);text-transform:uppercase;letter-spacing:.05em;">${t("infoApps")}</span>
+      <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">${(u.userApps||[]).map(a=>`<span class="pill info">${a}</span>`).join("") || "—"}</div></div>
+  `;
+  document.getElementById("uinfo-modal").classList.add("open");
+  document.getElementById("uinfo-overlay").classList.add("open");
+}
+function closeUserInfoModal(){
+  document.getElementById("uinfo-modal").classList.remove("open");
+  document.getElementById("uinfo-overlay").classList.remove("open");
+}
+
+let currentDrawerUserId = null;
+function openUserDrawer(userId){
+  currentDrawerUserId = userId;
+  const u = userById(userId);
+  document.getElementById("ud-name").textContent = u.fullName;
+  document.getElementById("ud-sub").textContent = u.login + " · " + positionLabel(u.positionKey) + " · " + branchLabel(u.branchKey);
+  document.getElementById("ud-info").innerHTML = `
+    <div><span>${t("drawerStatus")}</span><b>${u.status==="active"?t("statusActive"):t("statusBlocked")}</b></div>
+    <div><span>${t("drawerBranch")}</span><b>${branchLabel(u.branchKey)}</b></div>
+    <div><span>${t("drawerCreatedBy")}</span><b>${u.createdBy}</b></div>
+    <div><span>${t("drawerCreatedAt")}</span><b>${u.createdAt}</b></div>`;
+  document.getElementById("ud-date-from").value = "";
+  document.getElementById("ud-date-to").value = "";
+  renderDrawerSessions();
+  const macs = ALLOWED_MACS.filter(m=>m.userId===userId);
+  document.getElementById("ud-macs").innerHTML = macs.map(m=>{
+    const idx = ALLOWED_MACS.indexOf(m);
+    return `<div class="sess-mini" style="cursor:default;">
+      <div class="row1"><span class="mono">${m.mac}</span><button class="icon-btn" style="width:22px;height:22px;" title="${t('editBtn')}" onclick="openBindMacModal(null, ${idx})"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${ICON_SVG.edit}</svg></button></div>
+      <div class="row2"><span>${m.hostname}</span><span>${branchLabel(m.branch)}</span></div>
+    </div>`;
+  }).join("") || `<div style="font-size:12px;color:var(--text-faint);padding:6px 0;">${t("drawerNoMacs")}</div>`;
+  document.getElementById("user-drawer").classList.add("open");
+  document.getElementById("drawer-overlay").classList.add("open");
+}
+function renderDrawerSessions(){
+  if(currentDrawerUserId==null) return;
+  const from = document.getElementById("ud-date-from").value;
+  const to = document.getElementById("ud-date-to").value;
+  const sessions = SESSIONS
+    .filter(s=>s.userId===currentDrawerUserId)
+    .filter(s=>{
+      const d = s.start.slice(0,10);
+      if(from && d<from) return false;
+      if(to && d>to) return false;
+      return true;
+    })
+    .sort((a,b)=> b.start.localeCompare(a.start));
+  document.getElementById("ud-sess-count").textContent = "("+sessions.length+")";
+  document.getElementById("ud-sessions").innerHTML = sessions.map(s=>`
+    <div class="sess-mini" onclick="openSessionModal('${s.id}')">
+      <div class="row1"><span class="mono" style="display:inline-flex;align-items:center;gap:6px;"><span style="color:var(--text-faint);display:inline-flex;" title="${channelLabel(s.channel)}">${channelIcon(s.channel,13)}</span>${s.start}</span>${statusPill(s.status)}</div>
+      <div class="row2"><span>${s.end ? t("endedAtPrefix")+s.end.split(" ")[1] : fmtDur(s.start,null)+t("ongoingSuffix")}</span><span class="mono">${s.ip}</span></div>
+    </div>`).join("") || `<div class="table-empty" style="padding:16px 0;">${t("drawerNoSessionsRange")}</div>`;
+}
+document.getElementById("ud-date-from").addEventListener("change", renderDrawerSessions);
+document.getElementById("ud-date-to").addEventListener("change", renderDrawerSessions);
+document.getElementById("ud-date-clear").addEventListener("click", ()=>{
+  document.getElementById("ud-date-from").value = "";
+  document.getElementById("ud-date-to").value = "";
+  renderDrawerSessions();
+});
+document.getElementById("ud-close").onclick = closeDrawer;
+document.getElementById("drawer-overlay").onclick = closeDrawer;
+function closeDrawer(){
+  document.getElementById("user-drawer").classList.remove("open");
+  document.getElementById("drawer-overlay").classList.remove("open");
+}
+
+/* ============================= SESSIONS ============================= */
+function fillSessionsFilterSelects(){
+  const userSel = document.getElementById("sessions-user-filter");
+  userSel.innerHTML = `<option value="">${t("allUsers")}</option>` +
+    USERS.map(u=>`<option value="${u.id}">${u.fullName} (${u.login})</option>`).join("");
+}
+function fillRegionSelect(selId){
+  const regions = [...new Set(USERS.map(u=>REGION_OF[u.branchKey]))].sort((a,b)=> regionLabel(a).localeCompare(regionLabel(b)));
+  const sel = document.getElementById(selId);
+  const cur = sel.value;
+  sel.innerHTML = `<option value="">${t("allRegions")}</option>` +
+    regions.map(r=>`<option value="${r}">${regionLabel(r)}</option>`).join("");
+  sel.value = cur;
+}
+function fillBranchSelect(selId, regionFilter){
+  const branches = [...new Set(USERS.filter(u=> !regionFilter || REGION_OF[u.branchKey]===regionFilter).map(u=>u.branchKey))]
+    .sort((a,b)=> branchLabel(a).localeCompare(branchLabel(b)));
+  const sel = document.getElementById(selId);
+  sel.innerHTML = `<option value="">${t("orgAll")}</option>` +
+    branches.map(b=>`<option value="${b}">${branchLabel(b)}</option>`).join("");
+}
+function refreshRegionBranchSelects(regionSelId, branchSelId){
+  fillRegionSelect(regionSelId);
+  fillBranchSelect(branchSelId, document.getElementById(regionSelId).value);
+}
+function wireRegionBranchCascade(regionSelId, branchSelId, onChange){
+  refreshRegionBranchSelects(regionSelId, branchSelId);
+  document.getElementById(regionSelId).addEventListener("change", e=>{
+    fillBranchSelect(branchSelId, e.target.value);
+    onChange();
+  });
+  document.getElementById(branchSelId).addEventListener("change", onChange);
+}
+let sessionsChannelTab = "desktop";
+document.getElementById("sessions-tabs").addEventListener("click", e=>{
+  const btn = e.target.closest(".tab-btn");
+  if(!btn) return;
+  sessionsChannelTab = btn.dataset.channel;
+  document.querySelectorAll("#sessions-tabs .tab-btn").forEach(b=> b.classList.toggle("active", b===btn));
+  renderSessions();
+});
+function renderSessions(){
+  const search = (document.getElementById("sessions-search").value || globalSearchVal).toLowerCase();
+  const activeOnly = document.getElementById("sessions-active-only").checked;
+  const blockedOnly = document.getElementById("sessions-blocked-only").checked;
+  const userF = document.getElementById("sessions-user-filter").value;
+  const dateFrom = document.getElementById("sessions-date-from").value;
+  const dateTo = document.getElementById("sessions-date-to").value;
+  const rows = SESSIONS
+    .filter(s=>{
+      if(s.channel !== sessionsChannelTab) return false;
+      const u = userById(s.userId);
+      if(orgFilterVal && u.branchKey !== orgFilterVal) return false;
+      if(userF && String(u.id) !== userF) return false;
+      if(activeOnly && s.status!=="active") return false;
+      if(blockedOnly && u.status!=="blocked") return false;
+      const d = s.start.slice(0,10);
+      if(dateFrom && d < dateFrom) return false;
+      if(dateTo && d > dateTo) return false;
+      if(search && !(u.fullName.toLowerCase().includes(search) || u.login.toLowerCase().includes(search) || s.ip.includes(search) || s.mac.toLowerCase().includes(search))) return false;
+      return true;
+    })
+    .sort((a,b)=> b.start.localeCompare(a.start));
+  document.getElementById("sessions-count").textContent = t("sessionsCount",{n:rows.length});
+  document.getElementById("sessions-tbody").innerHTML = rows.map(s=>{
+    const u = userById(s.userId);
+    return `<tr class="clickable" onclick="openSessionModal('${s.id}')">
+      <td><div class="who"><div class="av">${initials(u.fullName)}</div><div class="meta"><b>${u.fullName}</b><span>${u.login}</span></div></div></td>
+      <td class="mono">${s.start}</td>
+      <td class="mono">${s.end || "—"}</td>
+      <td class="mono">${fmtDur(s.start, s.end)}</td>
+      <td><span class="pill info">${s.app}</span></td>
+      <td>
+        <div class="device-cell" onclick="event.stopPropagation();toggleDevicePop(this)">
+          <button class="icon-btn" title="${channelLabel(s.channel)}" style="width:28px;height:28px;">
+            ${channelIcon(s.channel)}
+          </button>
+          <div class="device-pop">
+            <dl>
+              <dt>${t('deviceIp')}</dt><dd>${s.ip}</dd>
+              <dt>${t('deviceMac')}</dt><dd>${s.mac}</dd>
+              <dt>${t('deviceHostname')}</dt><dd>${s.device.hostname}</dd>
+              <dt>${t('deviceOs')}</dt><dd>${s.device.os}</dd>
+              <dt>${t('deviceBrowser')}</dt><dd>${s.device.browser}</dd>
+              <dt>${t('deviceApp')}</dt><dd>${s.app}</dd>
+            </dl>
+          </div>
+        </div>
+        <span class="mono" style="margin-left:6px;">${s.ip}</span>
+      </td>
+      <td>${statusPill(s.status)}</td>
+      <td>${s.status==="active" ? actionIcon("end", t("btnEnd"), `confirmEndSession('${s.id}')`, "tint-danger") : ""}</td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="8" class="table-empty">${t("emptyGeneric")}</td></tr>`;
+}
+document.getElementById("sessions-active-only").addEventListener("change", renderSessions);
+document.getElementById("sessions-blocked-only").addEventListener("change", renderSessions);
+document.getElementById("sessions-search").addEventListener("input", renderSessions);
+document.getElementById("sessions-user-filter").addEventListener("change", renderSessions);
+document.getElementById("sessions-date-from").addEventListener("change", renderSessions);
+document.getElementById("sessions-date-to").addEventListener("change", renderSessions);
+document.getElementById("sessions-filter-clear").addEventListener("click", ()=>{
+  document.getElementById("sessions-search").value = "";
+  document.getElementById("sessions-user-filter").value = "";
+  document.getElementById("sessions-date-from").value = "";
+  document.getElementById("sessions-date-to").value = "";
+  document.getElementById("sessions-active-only").checked = false;
+  document.getElementById("sessions-blocked-only").checked = false;
+  renderSessions();
+});
+fillSessionsFilterSelects();
+wireRegionBranchCascade("macs-region-filter", "macs-branch-filter", renderMacs);
+wireRegionBranchCascade("users-region-filter", "users-branch-filter", renderUsers);
+function fillUsersPositionFilterSelect(){
+  const sel = document.getElementById("users-position-filter");
+  const cur = sel.value;
+  sel.innerHTML = `<option value="">${t("allPositions")}</option>` +
+    Object.keys(POSITION_KEY).map(k=>`<option value="${k}">${positionLabel(k)}</option>`).join("");
+  sel.value = cur;
+}
+fillUsersPositionFilterSelect();
+let usersStatusTab = "";
+document.getElementById("users-status-tabs").addEventListener("click", e=>{
+  const btn = e.target.closest(".tab-btn");
+  if(!btn) return;
+  usersStatusTab = btn.dataset.status;
+  document.querySelectorAll("#users-status-tabs .tab-btn").forEach(b=> b.classList.toggle("active", b===btn));
+  renderUsers();
+});
+document.getElementById("users-search").addEventListener("input", renderUsers);
+document.getElementById("users-position-filter").addEventListener("change", renderUsers);
+document.getElementById("users-page-size").addEventListener("change", renderUsers);
+document.getElementById("users-esp-verified-filter").addEventListener("change", renderUsers);
+document.getElementById("users-esp-disabled-filter").addEventListener("change", renderUsers);
+
+function toggleDevicePop(cell){
+  const pop = cell.querySelector(".device-pop");
+  const wasOpen = pop.classList.contains("open");
+  document.querySelectorAll(".device-pop.open").forEach(p=>p.classList.remove("open"));
+  if(!wasOpen) pop.classList.add("open");
+}
+document.addEventListener("click", ()=> document.querySelectorAll(".device-pop.open").forEach(p=>p.classList.remove("open")));
+
+/* ============================= SESSION MODAL ============================= */
+let currentSessionId = null;
+function openSessionModal(sessionId){
+  currentSessionId = sessionId;
+  const s = SESSIONS.find(x=>x.id===sessionId);
+  const u = userById(s.userId);
+  document.getElementById("sm-title").textContent = u.fullName + t("sessionTitleSuffix");
+  document.getElementById("sm-meta").innerHTML = statusPill(s.status) +
+    (s.endedBy ? ` <span class="pill neutral">${t("smEndedBy")}${s.endedBy}</span>` : "");
+  document.getElementById("sm-info").innerHTML = `
+    <div><span>${t("smStart")}</span><b class="mono">${s.start}</b></div>
+    <div><span>${t("smEnd")}</span><b class="mono">${s.end || "—"}</b></div>
+    <div><span>${t("smDuration")}</span><b>${fmtDur(s.start,s.end)}</b></div>
+    <div><span>${t("smIp")}</span><b class="mono">${s.ip}</b></div>
+    <div><span>${t("smMac")}</span><b class="mono">${s.mac}</b></div>
+    <div><span>${t("smDevice")}</span><b>${s.device.hostname} · ${s.device.os}</b></div>
+    <div><span>${t("smBrowser")}</span><b>${s.device.browser}</b></div>
+    <div><span>${t("smApp")}</span><b>${s.app}</b></div>
+    <div><span>${t("smUser")}</span><b>${u.login}</b></div>`;
+  document.getElementById("sm-timeline").innerHTML = s.actions.map((a,i)=>`
+    <div class="tl-item">
+      <button class="tl-head" onclick="this.parentElement.classList.toggle('open')">
+        <time>${a.time}</time>
+        <span class="mod">${moduleLabel(a.module)}</span>
+        <span class="act">${actionLabel(a.action)}</span>
+        ${a.result==="success" ? '<span class="pill success">'+t("okBadge")+'</span>' : '<span class="pill danger">'+t("failBadge")+'</span>'}
+        <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 6 15 12 9 18"/></svg>
+      </button>
+      <div class="tl-body">
+        <div class="tl-endpoint">${a.method} ${a.endpoint}</div>
+        <div class="json-cols">
+          <div class="json-block"><h5>${t("smRequest")}</h5><pre class="json-pre">${syntaxHighlight(a.req)}</pre></div>
+          <div class="json-block"><h5>${t("smResponse")}</h5><pre class="json-pre">${syntaxHighlight(a.res)}</pre></div>
+        </div>
+      </div>
+    </div>`).join("");
+  document.getElementById("sm-end-session").disabled = s.status!=="active";
+  document.getElementById("session-modal").classList.add("open");
+  document.getElementById("modal-overlay").classList.add("open");
+}
+function closeSessionModal(){
+  document.getElementById("session-modal").classList.remove("open");
+  document.getElementById("modal-overlay").classList.remove("open");
+}
+document.getElementById("sm-close").onclick = closeSessionModal;
+document.getElementById("sm-close2").onclick = closeSessionModal;
+document.getElementById("modal-overlay").onclick = closeSessionModal;
+document.getElementById("sm-end-session").onclick = ()=> confirmEndSession(currentSessionId, true);
+
+/* ============================= CONFIRM ============================= */
+function showConfirm(title, text, onOk, tone){
+  document.getElementById("cm-title").textContent = title;
+  document.getElementById("cm-text").textContent = text;
+  confirmCb = onOk;
+  const okBtn = document.getElementById("cm-ok");
+  okBtn.classList.remove("btn-danger","btn-primary");
+  okBtn.classList.add(tone === "primary" ? "btn-primary" : "btn-danger");
+  document.getElementById("confirm-modal").classList.add("open");
+  document.getElementById("confirm-overlay").classList.add("open");
+}
+function closeConfirm(){
+  document.getElementById("confirm-modal").classList.remove("open");
+  document.getElementById("confirm-overlay").classList.remove("open");
+  confirmCb = null;
+}
+document.getElementById("cm-cancel").onclick = closeConfirm;
+document.getElementById("confirm-overlay").onclick = closeConfirm;
+document.getElementById("cm-ok").onclick = ()=>{ if(confirmCb) confirmCb(); closeConfirm(); };
+
+function confirmEndSession(sessionId, fromModal){
+  const s = SESSIONS.find(x=>x.id===sessionId);
+  const u = userById(s.userId);
+  showConfirm(t("confirmEndSessionTitle"), t("confirmEndSessionText",{name:u.fullName, login:u.login}), ()=>{
+    s.status = "terminated";
+    s.end = "2026-07-09 09:12:00";
+    s.endedBy = "m.nazarova (AXD)";
+    JOURNAL.unshift({time:s.end, user:"m.nazarova", module:"security", action:"forceEnd", object:u.login, result:"success", ip:s.ip});
+    renderAll();
+    if(fromModal) openSessionModal(sessionId);
+    toast(t("toastSessionEnded",{login:u.login}));
+  });
+}
+
+/* ============================= BLOCK / UNBLOCK ============================= */
+function confirmUnblockUser(userId){
+  const u = userById(userId);
+  showConfirm(t("confirmUnblockUserTitle"), t("confirmUnblockUserText",{name:u.fullName, login:u.login}), ()=>{
+    u.status = "active";
+    u.failedLoginAttempts = 0;
+    u.accountBlockedAt = null;
+    u.accountBlockReasonKey = null;
+    JOURNAL.unshift({time:"2026-07-09 09:12:00", user:"m.nazarova", module:"users", action:"unblock", object:u.login, result:"success", ip:"10.20.0.1"});
+    renderAll();
+    toast(t("toastUserUnblocked",{login:u.login}));
+  }, "primary");
+}
+function confirmBlockUser(userId){
+  const u = userById(userId);
+  showConfirm(t("confirmBlockUserTitle"), t("confirmBlockUserText",{name:u.fullName, login:u.login}), ()=>{
+    u.status = "blocked";
+    u.accountBlockedAt = "2026-07-09 09:12:00";
+    u.accountBlockReasonKey = "manualBlock";
+    JOURNAL.unshift({time:"2026-07-09 09:12:00", user:"m.nazarova", module:"users", action:"blockUser", object:u.login, result:"success", ip:"10.20.0.1"});
+    renderAll();
+    toast(t("toastUserBlocked",{login:u.login}));
+  });
+}
+
+/* ============================= MACS (ruxsat etilgan + bloklangan, bitta oynada) ============================= */
+function confirmUnblockMac(index){
+  const b = BLOCKED_MACS[index];
+  showConfirm(t("confirmUnblockMacTitle"), t("confirmUnblockMacText",{mac:b.mac, hostname:b.hostname}), ()=>{
+    BLOCKED_MACS.splice(index,1);
+    renderAll();
+    toast(t("toastMacUnblocked",{mac:b.mac}));
+  }, "primary");
+}
+document.getElementById("btn-add-mac").addEventListener("click", ()=>{
+  BLOCKED_MACS.unshift({mac:"D4-3A-90-BE-11-77", hostname:"UNKNOWN-DEVICE-02", blockedAt:"2026-07-09 09:12", blockedBy:"m.nazarova", reasonKey:"manualAdd"});
+  renderAll();
+  toast(t("toastMacBlockedNew"));
+});
+function fillBindMacUserSelect(){
+  const sel = document.getElementById("bm-user");
+  sel.innerHTML = `<option value="">${t("bmUserSharedOption")}</option>` +
+    USERS.map(u=>`<option value="${u.id}">${u.fullName} (${u.login})</option>`).join("");
+}
+function macOwnerCell(m){
+  if(m.userId){
+    const u = userById(m.userId);
+    return `<div class="who"><div class="av">${initials(u.fullName)}</div><div class="meta"><b>${u.fullName}</b><span>${u.login}</span></div></div>`;
+  }
+  return '<span class="pill neutral">'+t("sharedLabel")+'</span>';
+}
+function macStatusBadge(kind){
+  return kind==="allowed"
+    ? '<span class="pill success">'+t("macStatusAllowed")+'</span>'
+    : '<span class="pill danger">'+t("macStatusBlocked")+'</span>';
+}
+function renderMacs(){
+  const search = (document.getElementById("macs-search").value || globalSearchVal).toLowerCase();
+  const statusF = document.getElementById("macs-status-filter").value;
+  const regionF = document.getElementById("macs-region-filter").value;
+  const branchF = document.getElementById("macs-branch-filter").value;
+  const rows = [
+    ...ALLOWED_MACS.map((m,i)=>({...m, kind:"allowed", idx:i})),
+    ...BLOCKED_MACS.map((b,i)=>({...b, kind:"blocked", idx:i})),
+  ].filter(r=>{
+    if(statusF && r.kind!==statusF) return false;
+    if(regionF && REGION_OF[r.branch]!==regionF) return false;
+    if(branchF && r.branch!==branchF) return false;
+    const u = r.kind==="allowed" && r.userId ? userById(r.userId) : null;
+    if(search && !(r.mac.toLowerCase().includes(search) || r.hostname.toLowerCase().includes(search) || (u && (u.fullName.toLowerCase().includes(search) || u.login.toLowerCase().includes(search))))) return false;
+    return true;
+  }).sort((a,b)=> (b.addedAt||b.blockedAt).localeCompare(a.addedAt||a.blockedAt));
+  document.getElementById("macs-count").textContent = t("macsCount",{n:rows.length});
+  document.getElementById("macs-tbody").innerHTML = rows.map(r=>{
+    const detail = r.kind==="allowed" ? macOwnerCell(r) : reasonLabel(r.reasonKey);
+    const device = r.kind==="allowed"
+      ? `${r.hostname}${r.note ? `<br/><span style="color:var(--text-faint);font-size:11px;">${reasonLabel(r.note)}</span>` : ""}`
+      : r.hostname;
+    const date = r.kind==="allowed" ? r.addedAt : r.blockedAt;
+    const by = r.kind==="allowed" ? r.addedBy : r.blockedBy;
+    const actions = r.kind==="allowed"
+      ? `<div style="display:flex;gap:4px;">${actionIcon("edit", t("editBtn"), `openBindMacModal(null, ${r.idx})`)}${actionIcon("remove", t("btnRemove"), `removeAllowedMac(${r.idx})`, "tint-danger")}</div>`
+      : actionIcon("unlock", t("btnUnblock"), `confirmUnblockMac(${r.idx})`, "tint-brand");
+    return `<tr>
+      <td class="mono">${r.mac}</td>
+      <td>${macStatusBadge(r.kind)}</td>
+      <td>${detail}</td>
+      <td>${device}</td>
+      <td>${branchLabel(r.branch)}</td>
+      <td class="mono">${date}<br/><span style="color:var(--text-faint);font-size:11px;">${by}</span></td>
+      <td style="white-space:nowrap;">${actions}</td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="7" class="table-empty">${t("emptyMacs")}</td></tr>`;
+}
+document.getElementById("macs-search").addEventListener("input", renderMacs);
+document.getElementById("macs-status-filter").addEventListener("change", renderMacs);
+
+let bmEditIndex = -1;
+function openBindMacModal(prefillUserId, editIndex){
+  bmEditIndex = (editIndex === undefined || editIndex === null) ? -1 : editIndex;
+  const entry = bmEditIndex > -1 ? ALLOWED_MACS[bmEditIndex] : null;
+  document.getElementById("bm-title").textContent = entry ? t("bmTitleEdit") : t("bmTitleNew");
+  const macInput = document.getElementById("bm-mac");
+  macInput.value = entry ? entry.mac : "";
+  macInput.disabled = !!entry;
+  document.getElementById("bm-user").value = entry ? (entry.userId || "") : (prefillUserId || "");
+  document.getElementById("bm-hostname").value = entry ? entry.hostname : "";
+  document.getElementById("bm-branch").value = entry ? branchLabel(entry.branch) : (prefillUserId ? branchLabel(userById(prefillUserId).branchKey) : "");
+  document.getElementById("bm-note").value = entry ? reasonLabel(entry.note || "") : "";
+  document.getElementById("bind-mac-modal").classList.add("open");
+  document.getElementById("bind-mac-overlay").classList.add("open");
+}
+function closeBindMacModal(){
+  document.getElementById("bind-mac-modal").classList.remove("open");
+  document.getElementById("bind-mac-overlay").classList.remove("open");
+}
+function saveBindMac(){
+  const mac = document.getElementById("bm-mac").value.trim().toUpperCase();
+  if(!mac){ toast(t("toastMacRequired")); return; }
+  const userIdVal = document.getElementById("bm-user").value;
+  const userId = userIdVal ? parseInt(userIdVal, 10) : null;
+  const hostname = document.getElementById("bm-hostname").value.trim() || "—";
+  const branch = document.getElementById("bm-branch").value.trim() || "—";
+  const note = document.getElementById("bm-note").value.trim();
+  if(bmEditIndex > -1){
+    Object.assign(ALLOWED_MACS[bmEditIndex], {userId, hostname, branch, note});
+    toast(t("toastMacBindingUpdated",{mac}));
+  } else {
+    if(ALLOWED_MACS.some(m=>m.mac===mac)){ toast(t("toastMacAlreadyExists")); return; }
+    ALLOWED_MACS.unshift({mac, userId, hostname, branch, note, addedAt:"2026-07-09 09:12", addedBy:"m.nazarova"});
+    toast(t("toastMacAdded",{mac}));
+  }
+  closeBindMacModal();
+  renderAll();
+}
+function removeAllowedMac(index){
+  const entry = ALLOWED_MACS[index];
+  showConfirm(t("confirmRemoveMacTitle"), t("confirmRemoveMacText",{mac:entry.mac}), ()=>{
+    ALLOWED_MACS.splice(index,1);
+    renderAll();
+    toast(t("toastMacRemoved",{mac:entry.mac}));
+  });
+}
+document.getElementById("btn-add-allowed-mac").addEventListener("click", ()=> openBindMacModal(null, -1));
+document.getElementById("bm-close").addEventListener("click", closeBindMacModal);
+document.getElementById("bm-cancel").addEventListener("click", closeBindMacModal);
+document.getElementById("bind-mac-overlay").addEventListener("click", closeBindMacModal);
+document.getElementById("bm-save").addEventListener("click", saveBindMac);
+document.getElementById("ud-add-mac").addEventListener("click", ()=> openBindMacModal(currentDrawerUserId, -1));
+fillBindMacUserSelect();
+
+/* ============================= LOGIN SETTINGS ============================= */
+const CHANNEL_SHORT_KEY = {1:"channelWebShort", 2:"channelMobileShort"};
+function channelShortLabel(id){ return CHANNEL_SHORT_KEY[id] ? t(CHANNEL_SHORT_KEY[id]) : id; }
+const SESSION_POLICY_KEY = {1:"policyUnlimited", 2:"policyTerminateOldest", 3:"policyBlockNew"};
+function sessionPolicyLabel(id){ return SESSION_POLICY_KEY[id] ? t(SESSION_POLICY_KEY[id]) : id; }
+
+function renderLoginSettings(){
+  document.getElementById("login-settings-count").textContent = t("loginSettingsCount", {n: LOGIN_SETTINGS.length});
+  document.getElementById("login-settings-tbody").innerHTML = LOGIN_SETTINGS.map(s => `
+    <tr>
+      <td class="mono">${s.id}</td>
+      <td><span class="pill neutral">${channelShortLabel(s.loginSystemTypeId)}</span></td>
+      <td class="mono">${s.idleTimeoutMinutes}</td>
+      <td class="mono">${s.maxFailedLoginAttempts}</td>
+      <td class="mono">${s.userBlockDurationMinutes}</td>
+      <td>${s.applyUserBlockDurationToAllUsers ? `<span class="pill success">${t('espYes')}</span>` : `<span class="pill neutral">${t('espNo')}</span>`}</td>
+      <td class="mono">${s.otpExpireMinutes}</td>
+      <td class="mono">${s.otpMaxFailedAttempts}</td>
+      <td>${sessionPolicyLabel(s.sessionUsagePolicyId)}</td>
+      <td class="mono">${s.maxConcurrentSessions}</td>
+      <td>${actionIcon("edit", t("editBtn"), `openLoginSettingModal(${s.id})`)}</td>
+    </tr>`).join("") || `<tr><td colspan="11" class="table-empty">${t("emptyGeneric")}</td></tr>`;
+}
+
+let lsmEditId = null;
+function openLoginSettingModal(id){
+  const entry = id != null ? LOGIN_SETTINGS.find(s => s.id === id) : null;
+  lsmEditId = entry ? entry.id : null;
+  document.getElementById("lsm-title").textContent = entry ? t("lsmTitleEdit") : t("lsmTitleNew");
+  document.getElementById("lsm-channel").value = entry ? entry.loginSystemTypeId : 1;
+  document.getElementById("lsm-idle").value = entry ? entry.idleTimeoutMinutes : 15;
+  document.getElementById("lsm-max-attempts").value = entry ? entry.maxFailedLoginAttempts : 5;
+  document.getElementById("lsm-block-duration").value = entry ? entry.userBlockDurationMinutes : 30;
+  document.getElementById("lsm-apply-all").checked = entry ? entry.applyUserBlockDurationToAllUsers : false;
+  updateLsmApplyAllLabel();
+  document.getElementById("lsm-otp-expire").value = entry ? entry.otpExpireMinutes : 10;
+  document.getElementById("lsm-otp-attempts").value = entry ? entry.otpMaxFailedAttempts : 3;
+  document.getElementById("lsm-policy").value = entry ? entry.sessionUsagePolicyId : 1;
+  document.getElementById("lsm-max-sessions").value = entry ? entry.maxConcurrentSessions : 1;
+  document.getElementById("login-setting-modal").classList.add("open");
+  document.getElementById("login-setting-overlay").classList.add("open");
+}
+function closeLoginSettingModal(){
+  document.getElementById("login-setting-modal").classList.remove("open");
+  document.getElementById("login-setting-overlay").classList.remove("open");
+}
+function saveLoginSetting(){
+  const existing = lsmEditId != null ? LOGIN_SETTINGS.find(s => s.id === lsmEditId) : null;
+  const dto = {
+    loginSystemTypeId: parseInt(document.getElementById("lsm-channel").value, 10),
+    organizationId: existing ? existing.organizationId : 1,
+    idleTimeoutMinutes: parseInt(document.getElementById("lsm-idle").value, 10) || 1,
+    maxFailedLoginAttempts: parseInt(document.getElementById("lsm-max-attempts").value, 10) || 1,
+    userBlockDurationMinutes: parseInt(document.getElementById("lsm-block-duration").value, 10) || 1,
+    applyUserBlockDurationToAllUsers: document.getElementById("lsm-apply-all").checked,
+    otpExpireMinutes: parseInt(document.getElementById("lsm-otp-expire").value, 10) || 1,
+    otpMaxFailedAttempts: parseInt(document.getElementById("lsm-otp-attempts").value, 10) || 1,
+    sessionUsagePolicyId: parseInt(document.getElementById("lsm-policy").value, 10),
+    maxConcurrentSessions: parseInt(document.getElementById("lsm-max-sessions").value, 10) || 1,
+  };
+  if(lsmEditId != null){
+    Object.assign(LOGIN_SETTINGS.find(s => s.id === lsmEditId), dto);
+    toast(t("toastLoginSettingUpdated"));
+  } else {
+    LOGIN_SETTINGS.unshift({id: nextLoginSettingId++, ...dto});
+    toast(t("toastLoginSettingAdded"));
+  }
+  closeLoginSettingModal();
+  renderLoginSettings();
+}
+function updateLsmApplyAllLabel(){
+  const on = document.getElementById("lsm-apply-all").checked;
+  document.getElementById("lsm-apply-all-lbl").textContent = on ? t("lsmApplyAllYes") : t("lsmApplyAllNo");
+}
+document.getElementById("lsm-apply-all").addEventListener("change", updateLsmApplyAllLabel);
+document.getElementById("btn-add-login-setting").addEventListener("click", ()=> openLoginSettingModal(null));
+document.getElementById("lsm-close").addEventListener("click", closeLoginSettingModal);
+document.getElementById("lsm-cancel").addEventListener("click", closeLoginSettingModal);
+document.getElementById("login-setting-overlay").addEventListener("click", closeLoginSettingModal);
+document.getElementById("lsm-save").addEventListener("click", saveLoginSetting);
+
+/* ============================= JOURNAL ============================= */
+function renderJournal(){
+  const search = (document.getElementById("journal-search").value || globalSearchVal).toLowerCase();
+  const moduleF = document.getElementById("journal-module-filter").value;
+  const resultF = document.getElementById("journal-result-filter").value;
+  const rows = JOURNAL.filter(j=>
+    (!moduleF || j.module===moduleF) &&
+    (!resultF || j.result===resultF) &&
+    (!search || j.user.toLowerCase().includes(search) || j.object.toLowerCase().includes(search))
+  );
+  document.getElementById("journal-tbody").innerHTML = rows.map((j,i)=>{
+    const realIdx = JOURNAL.indexOf(j);
+    return `<tr class="clickable ${j._new?'feed-new':''}" onclick="openOperationModal(${realIdx})">
+      <td class="mono">${j.time}</td>
+      <td>${userDisplay(j.user)}</td>
+      <td><span class="pill info">${moduleLabel(j.module)}</span></td>
+      <td>${actionLabel(j.action)}</td>
+      <td>${objDisplay(j.object)}</td>
+      <td>${j.result==="success" ? '<span class="pill success"><span class="dot"></span>'+t("resultSuccess")+'</span>' : '<span class="pill danger"><span class="dot"></span>'+t("resultFail")+'</span>'}</td>
+      <td class="mono">${j.ip}</td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="7" class="table-empty">${t("emptyGeneric")}</td></tr>`;
+  document.querySelectorAll("#journal-tbody .feed-new").forEach(el=> setTimeout(()=> el.classList.remove("feed-new"), 1000));
+}
+document.getElementById("journal-search").addEventListener("input", renderJournal);
+document.getElementById("journal-module-filter").addEventListener("change", renderJournal);
+document.getElementById("journal-result-filter").addEventListener("change", renderJournal);
+["export-pdf","export-xlsx","export-csv"].forEach(id=>{
+  document.getElementById(id).addEventListener("click", ()=> toast(t("toastExportPreparing",{fmt:id.split("-")[1].toUpperCase()})));
+});
+
+/* ============================= OPERATION DETAIL MODAL ============================= */
+function openOperationModal(index){
+  const j = JOURNAL[index];
+  document.getElementById("op-title").textContent = moduleLabel(j.module) + " · " + actionLabel(j.action);
+  document.getElementById("op-meta").innerHTML = j.result==="success"
+    ? '<span class="pill success"><span class="dot"></span>'+t("resultSuccess")+'</span>'
+    : '<span class="pill danger"><span class="dot"></span>'+t("resultFail")+'</span>';
+  document.getElementById("op-info").innerHTML = `
+    <div><span>${t("thTime")}</span><b class="mono">${j.time}</b></div>
+    <div><span>${t("thUser")}</span><b>${userDisplay(j.user)}</b></div>
+    <div><span>${t("thObject")}</span><b>${objDisplay(j.object)}</b></div>
+    <div><span>${t("deviceIp")}</span><b class="mono">${j.ip}</b></div>`;
+  const jsonWrap = document.getElementById("op-json-wrap");
+  if(j.req || j.res){
+    jsonWrap.innerHTML = `
+      <h4 style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-faint);margin:0 0 8px;">${t("opJsonTitle")}</h4>
+      <div class="json-cols">
+        <div class="json-block"><h5>${t("smRequest")}</h5><pre class="json-pre">${syntaxHighlight(j.req||{})}</pre></div>
+        <div class="json-block"><h5>${t("smResponse")}</h5><pre class="json-pre">${syntaxHighlight(j.res||{})}</pre></div>
+      </div>`;
+  } else {
+    jsonWrap.innerHTML = `<div class="table-empty" style="padding:12px 0;">${t("opNoDetails")}</div>`;
+  }
+  document.getElementById("op-modal").classList.add("open");
+  document.getElementById("op-modal-overlay").classList.add("open");
+}
+function closeOperationModal(){
+  document.getElementById("op-modal").classList.remove("open");
+  document.getElementById("op-modal-overlay").classList.remove("open");
+}
+document.getElementById("op-close").addEventListener("click", closeOperationModal);
+document.getElementById("op-close2").addEventListener("click", closeOperationModal);
+document.getElementById("op-modal-overlay").addEventListener("click", closeOperationModal);
+document.getElementById("uinfo-close").addEventListener("click", closeUserInfoModal);
+document.getElementById("uinfo-close2").addEventListener("click", closeUserInfoModal);
+document.getElementById("uinfo-overlay").addEventListener("click", closeUserInfoModal);
+
+/* ============================= REALTIME SIMULATION ============================= */
+function pad(n){ return n<10 ? "0"+n : ""+n; }
+setInterval(()=>{
+  const tpl = REALTIME_POOL[Math.floor(Math.random()*REALTIME_POOL.length)];
+  const d = new Date();
+  const time = `2026-07-09 ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  const entry = Object.assign({time, _new:true}, tpl);
+  JOURNAL.unshift(entry);
+  if(JOURNAL.length>60) JOURNAL.pop();
+  renderDashboard();
+  renderJournal();
+}, 9000);
+
+/* ============================= I18N APPLY / LANGUAGE SWITCH ============================= */
+function applyStaticI18n(){
+  document.querySelectorAll("[data-i18n]").forEach(el=>{ el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-html]").forEach(el=>{ el.innerHTML = t(el.dataset.i18nHtml); });
+  document.querySelectorAll("[data-i18n-ph]").forEach(el=>{ el.placeholder = t(el.dataset.i18nPh); });
+  document.querySelectorAll("[data-i18n-title]").forEach(el=>{ el.title = t(el.dataset.i18nTitle); });
+  document.documentElement.lang = LANG;
+  const langLabel = document.getElementById("lang-toggle-label");
+  if(langLabel) langLabel.textContent = LANG === "uz" ? "O'z" : "Ru";
+}
+function setLang(lang){
+  LANG = lang;
+  applyStaticI18n();
+  updateSidebarToggleUI();
+  fillSessionsFilterSelects();
+  refreshRegionBranchSelects("macs-region-filter", "macs-branch-filter");
+  refreshRegionBranchSelects("users-region-filter", "users-branch-filter");
+  fillUsersPositionFilterSelect();
+  fillBindMacUserSelect();
+  updateLsmApplyAllLabel();
+  renderAll();
+  if(document.getElementById("user-drawer").classList.contains("open") && currentDrawerUserId != null){
+    openUserDrawer(currentDrawerUserId);
+  }
+  if(document.getElementById("session-modal").classList.contains("open") && currentSessionId != null){
+    openSessionModal(currentSessionId);
+  }
+}
+document.getElementById("lang-toggle").addEventListener("click", ()=> setLang(LANG === "uz" ? "ru" : "uz"));
+
+/* ============================= RENDER ALL ============================= */
+function renderAll(){
+  renderDashboard();
+  renderUsers();
+  renderSessions();
+  renderMacs();
+  renderLoginSettings();
+  renderJournal();
+}
+applyStaticI18n();
+updateSidebarToggleUI();
+renderAll();
+</script>
+</body>
+</html>

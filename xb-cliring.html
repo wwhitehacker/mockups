@@ -1,0 +1,2798 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Xalq Banki — ATM va Kassa moslik tekshiruvi</title>
+<style>
+:root {
+  --bg: #f2f6f6;
+  --surface: #ffffff;
+  --surface-2: #e9f2f1;
+  --border: #dbe7e6;
+  --border-strong: var(--border);
+  --text: #132224;
+  --text-2: var(--text-dim);
+  --text-3: var(--text-faint);
+  --text-dim: #5c6f70;
+  --text-faint: #8a9c9c;
+  --muted: var(--text-faint);
+
+  --brand: #0e7c86;
+  --brand-strong: #0a5960;
+  --brand-soft: #dbf0ee;
+  --brand-tint: #b7e3df;
+  --danger: #ac3d34;
+  --danger-soft: #f7e6e3;
+  --warn: #a3760f;
+  --warn-soft: #f7edd6;
+  --info: #33628f;
+  --info-soft: #e2ecf4;
+  --neutral: #54626c;
+  --neutral-soft: #e9edf0;
+  --violet: #7c4dbf;
+  --violet-soft: #eee6f9;
+  --violet-strong: #5b32a8;
+
+  --primary: var(--brand);
+  --primary-700: var(--brand-strong);
+  --primary-50: var(--brand-soft);
+  --primary-100: var(--brand-tint);
+  --green: var(--brand-strong);
+  --green-50: var(--brand-soft);
+  --green-100: var(--brand-tint);
+  --amber: var(--warn);
+  --amber-50: var(--warn-soft);
+  --amber-100: var(--warn-soft);
+  --rose: var(--danger);
+  --rose-50: var(--danger-soft);
+  --rose-100: var(--danger-soft);
+  --blue: var(--info);
+  --blue-50: var(--info-soft);
+  --blue-100: var(--info-soft);
+  --purple: var(--violet);
+  --purple-50: var(--violet-soft);
+  --purple-100: var(--violet-soft);
+  --slate: var(--neutral);
+  --slate-50: var(--neutral-soft);
+  --slate-100: var(--neutral-soft);
+
+  --code-bg: #0c2426;
+  --code-text: #d7ecea;
+  --shadow-sm: 0 1px 2px rgba(10,30,32,0.06);
+  --shadow: 0 10px 30px rgba(10,30,32,0.10);
+  --shadow-lg: 0 30px 70px rgba(10,20,15,.35), 0 4px 14px rgba(10,20,15,.1);
+  --sans: "Segoe UI","Helvetica Neue",Arial,sans-serif;
+  --mono: "SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+
+  --side-bg: #0c2b2e;
+  --side-bg-active: #153f3c;
+  --side-border: #14403d;
+  --side-text: #dff2ef;
+  --side-text-dim: #8fb5b0;
+  --side-accent: #3fcabb;
+
+  --radius: 10px;
+  --radius-sm: 7px;
+  --radius-lg: 16px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0c1717; --surface: #13201f; --surface-2: #182726; --border: #253735;
+    --text: #e5f1ef; --text-dim: #93aaa8; --text-faint: #5f7574;
+    --brand: #31b3ab; --brand-strong: #57cec5; --brand-soft: #123531; --brand-tint: #1b4a43;
+    --danger: #d9847a; --danger-soft: #301c19; --warn: #d9ac5c; --warn-soft: #2e2413;
+    --info: #7fa8d1; --info-soft: #182734; --neutral: #9aa7ae; --neutral-soft: #232b2f;
+    --violet: #b48eea; --violet-soft: #2a2140; --violet-strong: #8b5cf0;
+    --shadow: 0 10px 30px rgba(0,0,0,0.45);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c1717; --surface: #13201f; --surface-2: #182726; --border: #253735;
+  --text: #e5f1ef; --text-dim: #93aaa8; --text-faint: #5f7574;
+  --brand: #31b3ab; --brand-strong: #57cec5; --brand-soft: #123531; --brand-tint: #1b4a43;
+  --danger: #d9847a; --danger-soft: #301c19; --warn: #d9ac5c; --warn-soft: #2e2413;
+  --info: #7fa8d1; --info-soft: #182734; --neutral: #9aa7ae; --neutral-soft: #232b2f;
+  --violet: #b48eea; --violet-soft: #2a2140; --violet-strong: #8b5cf0;
+  --shadow: 0 10px 30px rgba(0,0,0,0.45);
+}
+:root[data-theme="light"] {
+  --bg: #f2f6f6; --surface: #ffffff; --surface-2: #e9f2f1; --border: #dbe7e6;
+  --text: #132224; --text-dim: #5c6f70; --text-faint: #8a9c9c;
+  --brand: #0e7c86; --brand-strong: #0a5960; --brand-soft: #dbf0ee; --brand-tint: #b7e3df;
+  --danger: #ac3d34; --danger-soft: #f7e6e3; --warn: #a3760f; --warn-soft: #f7edd6;
+  --info: #33628f; --info-soft: #e2ecf4; --neutral: #54626c; --neutral-soft: #e9edf0;
+  --violet: #7c4dbf; --violet-soft: #eee6f9; --violet-strong: #5b32a8;
+  --shadow: 0 10px 30px rgba(10,30,32,0.10);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); }
+body { font-family: var(--sans); font-size: 14px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; -webkit-tap-highlight-color: transparent; outline-offset: 2px; }
+::selection { background: var(--brand-tint); }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+a { color: var(--brand-strong); }
+
+.tnum { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--mono); font-size: 12.5px; letter-spacing: -0.01em; white-space: nowrap; }
+.muted { color: var(--muted); }
+.label { font-size: 11px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.06em; }
+
+.shell { display: grid; grid-template-columns: 236px 1fr; min-height: 100vh; transition: grid-template-columns .18s ease; }
+.shell.sidebar-collapsed { grid-template-columns: 64px 1fr; }
+
+.sidebar {
+  background: var(--side-bg);
+  border-right: 1px solid var(--side-border);
+  padding: 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  display: flex; flex-direction: column;
+}
+.sidebar .brand {
+  display: flex; align-items: center; gap: 8px; padding: 20px 14px 16px;
+}
+.sidebar.collapsed .brand { flex-direction: column; justify-content: center; padding: 18px 0 14px; gap: 10px; }
+.sidebar .brand-mark {
+  width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0;
+  background: var(--side-accent);
+  display: grid; place-items: center; color: #04201d; font-weight: 700; font-size: 14px;
+}
+.sidebar .brand-text { line-height: 1.25; flex: 1; min-width: 0; overflow: hidden; }
+.sidebar.collapsed .brand-text { display: none; }
+.sidebar .brand-name { display: block; font-weight: 700; font-size: 13.2px; letter-spacing: .01em; color: var(--side-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sidebar .brand-sub { display: block; font-size: 11px; color: var(--side-text-dim); letter-spacing: .02em; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.sidebar-toggle {
+  width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--side-border);
+  background: none; display: flex; align-items: center; justify-content: center;
+  color: var(--side-text-dim); cursor: pointer; flex: none;
+}
+.sidebar-toggle:hover { color: var(--side-accent); border-color: var(--side-accent); }
+.sidebar-toggle svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+.sidebar .nav-section { flex: 1; padding: 6px 12px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
+.sidebar .nav-section-title { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--side-text-dim); padding: 10px 10px 4px; opacity: .75; white-space: nowrap; overflow: hidden; }
+.sidebar.collapsed .nav-section-title { display: none; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 10px; border-radius: 7px;
+  color: var(--side-text-dim); font-size: 13.5px; font-weight: 500;
+  text-decoration: none; border: none; background: none; text-align: left; width: 100%;
+}
+.nav-item:hover { background: rgba(255,255,255,.06); color: var(--side-text); }
+.nav-item.active { background: var(--side-bg-active); color: var(--side-accent); font-weight: 600; }
+.nav-item .nav-icon { display: flex; flex-shrink: 0; }
+.nav-item svg { width: 17px; height: 17px; flex-shrink: 0; opacity: .9; }
+.nav-item .nav-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar.collapsed .nav-item { justify-content: center; padding: 10px 0; }
+.sidebar.collapsed .nav-item .nav-label { display: none; }
+.nav-count {
+  margin-left: auto; font-size: 11px; font-weight: 700;
+  padding: 1px 7px; border-radius: 999px; font-variant-numeric: tabular-nums;
+  background: rgba(255,255,255,.1); color: var(--side-text-dim);
+}
+.nav-item.active .nav-count { background: rgba(255,255,255,.16); color: var(--side-accent); }
+.nav-count.danger { background: var(--danger); color: #fff; }
+.nav-count.warn { background: var(--warn); color: #23180a; }
+.sidebar.collapsed .nav-count { display: none; }
+
+.sidebar .sidebar-footer {
+  padding: 12px 18px; border-top: 1px solid var(--side-border); margin-top: auto;
+  font-size: 11.3px; color: var(--side-text-dim); line-height: 1.6;
+}
+.sidebar .sidebar-footer strong { color: var(--side-text); font-weight: 600; }
+.sidebar.collapsed .sidebar-footer { display: none; }
+
+.main-col { display: flex; flex-direction: column; min-width: 0; }
+
+.session-info-bar {
+  background: #082022; color: var(--side-text-dim); font-size: 11.5px;
+  padding: 6px 24px; display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap; border-bottom: 1px solid var(--side-border);
+}
+.session-info-bar b { color: var(--side-text); font-weight: 600; }
+.session-info-bar .sib-fields { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+
+.topbar {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--side-bg); border-bottom: 1px solid var(--side-border);
+  padding: 14px 24px; height: auto;
+  position: sticky; top: 0; z-index: 20;
+}
+.topbar .spacer { flex: 1; }
+.icon-btn {
+  width: 34px; height: 34px; border-radius: 7px; border: 1px solid var(--border);
+  background: var(--surface-2); display: flex; align-items: center; justify-content: center;
+  cursor: pointer; color: var(--text-dim); flex-shrink: 0;
+}
+.icon-btn:hover { color: var(--text); border-color: var(--text-faint); }
+.icon-btn svg { width: 15px; height: 15px; }
+.topbar .icon-btn { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.16); color: var(--side-text-dim); }
+.topbar .icon-btn:hover { color: var(--side-text); border-color: rgba(255,255,255,.32); }
+.lang-toggle { width: auto; padding: 0 10px; gap: 6px; font-weight: 600; font-size: 12px; letter-spacing: .02em; }
+
+.admin-chip { display: flex; align-items: center; gap: 8px; padding: 5px 10px 5px 5px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface-2); }
+.admin-chip .av { width: 24px; height: 24px; border-radius: 50%; background: var(--brand); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex: none; }
+.admin-chip .info { line-height: 1.2; }
+.admin-chip .info b { display: block; font-size: 12px; }
+.admin-chip .info span { display: block; font-size: 10.5px; color: var(--text-dim); }
+.topbar .admin-chip { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.16); }
+.topbar .admin-chip .info b { color: var(--side-text); }
+.topbar .admin-chip .info span { color: var(--side-text-dim); }
+
+main.main { padding: 22px 26px 60px; max-width: 1520px; }
+.page-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 20px; gap: 16px; flex-wrap: wrap; }
+.page-title { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
+.page-sub { color: var(--text-3); font-size: 12.5px; margin-top: 4px; max-width: 760px; }
+
+.page-view { display: none; }
+.page-view.active { display: block; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: none; }
+.card-pad { padding: 18px 20px; }
+.card-head { padding: 14px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.card-title { font-size: 14px; font-weight: 600; color: var(--text); margin: 0; }
+.card-sub { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+.card-body { padding: 18px 20px; }
+
+.kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; }
+.kpi-label { font-size: 11.5px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; justify-content: space-between; }
+.kpi-value { font-size: 27px; font-weight: 700; letter-spacing: -0.02em; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.kpi-trend { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 11.5px; color: var(--text-faint); }
+.kpi-trend .delta { font-weight: 600; }
+.delta.up { color: var(--brand-strong); }
+.delta.down { color: var(--danger); }
+.kpi.danger .kpi-value { color: var(--danger); }
+.kpi.warn .kpi-value { color: var(--warn); }
+.kpi.ok .kpi-value { color: var(--brand-strong); }
+
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 700; letter-spacing: .01em; white-space: nowrap; }
+.pill .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.pill-green { background: var(--brand-soft); color: var(--brand-strong); }
+.pill-amber { background: var(--warn-soft); color: var(--warn); }
+.pill-rose { background: var(--danger-soft); color: var(--danger); }
+.pill-blue { background: var(--info-soft); color: var(--info); }
+.pill-slate { background: var(--neutral-soft); color: var(--neutral); }
+.pill-purple { background: var(--violet-soft); color: var(--violet-strong); }
+.pill.live .dot { animation: pulse 1.4s infinite; }
+@keyframes pulse { 0%{box-shadow:0 0 0 0 currentColor;opacity:1;} 70%{box-shadow:0 0 0 5px transparent;opacity:.4;} 100%{opacity:1;} }
+@media (prefers-reduced-motion: reduce) { .pill.live .dot { animation: none; } }
+
+.net-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; letter-spacing: .03em; }
+.net-badge.uzcard { background: var(--info-soft); color: var(--info); }
+.net-badge.humo { background: var(--warn-soft); color: var(--warn); }
+
+.status-tabs {
+  display: flex; align-items: center; gap: 3px; flex-wrap: wrap;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px;
+  padding: 4px; margin-bottom: 14px; width: fit-content;
+}
+.status-tab {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 7px 13px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+  cursor: pointer; border: none; background: transparent; color: var(--text-2);
+  transition: background .12s, color .12s;
+}
+.status-tab:hover { background: rgba(19,34,36,0.05); color: var(--text); }
+.status-tab:disabled { cursor: not-allowed; opacity: .45; pointer-events: none; }
+.status-tabs.disabled { opacity: .55; }
+.status-tab .tdot { width: 7px; height: 7px; border-radius: 999px; flex-shrink: 0; }
+.status-tab .cnt { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: rgba(19,34,36,0.07); color: var(--text-3); }
+.status-tab.active { background: var(--surface); box-shadow: 0 1px 2px rgba(19,34,36,0.10), 0 0 0 1px var(--border); }
+.status-tab.active .cnt { color: var(--text-2); }
+.status-tab.all.active { color: var(--text); }
+.status-tab.c-green.active { color: var(--brand-strong); }
+.status-tab.c-amber.active { color: var(--warn); }
+.status-tab.c-rose.active { color: var(--danger); }
+.status-tab.c-purple.active { color: var(--violet-strong); }
+.status-tab.c-blue.active { color: var(--info); }
+.status-tab .tdot.t-green { background: var(--brand); }
+.status-tab .tdot.t-amber { background: var(--warn); }
+.status-tab .tdot.t-rose { background: var(--danger); }
+.status-tab .tdot.t-purple { background: var(--violet); }
+.status-tab .tdot.t-blue { background: var(--info); }
+
+.filter-bar {
+  display: flex; flex-direction: column; gap: 12px;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 14px 16px; margin-bottom: 14px;
+}
+.filter-bar .fb-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.filter-bar .fb-row-actions { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--border); }
+
+.filter-bar .fb-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.filter-bar .fb-field label { font-size: 10.8px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-faint); white-space: nowrap; }
+.filter-bar .fb-field .input { padding: 8px 10px; font-size: 12.5px; height: 34px; width: 100%; }
+.filter-bar .fb-search { flex: 1 1 220px; min-width: 200px; }
+.filter-bar .fb-actions { display: flex; gap: 8px; flex-shrink: 0; margin-left: auto; }
+
+.fb-daterange { flex: 0 0 auto; }
+.fb-daterange-inputs { display: flex; align-items: center; gap: 6px; }
+.fb-daterange-inputs .input { width: 178px; padding: 8px 8px; font-size: 12px; height: 34px; }
+.fb-daterange-sep { color: var(--text-3); font-size: 12px; flex-shrink: 0; }
+
+.report-tabs {
+  display: inline-flex; align-items: center; gap: 3px; flex-wrap: wrap;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px;
+  padding: 4px; margin-bottom: 16px;
+}
+.report-tab {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 15px; border-radius: 8px; font-size: 13px; font-weight: 600;
+  cursor: pointer; border: none; background: transparent; color: var(--text-2);
+  transition: background .12s, color .12s;
+}
+.report-tab svg { width: 16px; height: 16px; flex-shrink: 0; }
+.report-tab:hover { background: rgba(19,34,36,0.05); color: var(--text); }
+.report-tab.active { background: var(--surface); color: var(--brand-strong); box-shadow: 0 1px 2px rgba(19,34,36,0.10), 0 0 0 1px var(--border); }
+
+.fmt-toggle { display: flex; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+.fmt-btn { flex: 1; padding: 7px 0; text-align: center; font-size: 12.5px; font-weight: 600; color: var(--text-2); background: var(--surface); cursor: pointer; border: none; }
+.fmt-btn + .fmt-btn { border-left: 1px solid var(--border); }
+.fmt-btn.active { background: var(--brand); color: #fff; }
+
+.tbl-scroll { overflow-x: auto; }
+table.tbl { width: 100%; border-collapse: collapse; font-size: 12.8px; }
+table.tbl thead th {
+  text-align: left; font-weight: 400; color: var(--text-faint);
+  font-size: 10.8px; text-transform: uppercase; letter-spacing: 0.05em;
+  padding: 10px 12px; background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+table.tbl tbody td { padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; color: var(--text); }
+table.tbl tbody tr:last-child td { border-bottom: none; }
+table.tbl tbody tr:hover td { background: var(--surface-2); }
+table.tbl tbody tr.row-danger td { background: var(--danger-soft); }
+table.tbl tbody tr.row-warn td { background: var(--warn-soft); }
+table.tbl tbody tr.row-danger:hover td { background: var(--danger-soft); filter: brightness(0.97); }
+table.tbl tbody tr.row-warn:hover td { background: var(--warn-soft); filter: brightness(0.97); }
+
+.table-actions button { background: transparent; border: none; color: var(--brand); cursor: pointer; font-size: 12.5px; padding: 2px 4px; font-weight: 500; }
+.table-actions button:hover { text-decoration: underline; }
+.table-actions button.danger { color: var(--danger); }
+.table-actions .sep { color: var(--muted); margin: 0 4px; }
+
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-weight: 600; font-size: 12.5px; color: var(--text); transition: background .12s, border-color .12s, transform .04s; }
+.btn:active { transform: translateY(1px); }
+.btn:hover { border-color: var(--text-faint); }
+.btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+.btn-primary:hover { background: var(--brand-strong); border-color: var(--brand-strong); }
+.btn-secondary { background: var(--surface); color: var(--text); border-color: var(--border); }
+.btn-secondary:hover { background: var(--surface-2); }
+.btn-ghost { background: none; border-color: transparent; }
+.btn-ghost:hover { background: var(--surface-2); }
+.btn-danger { background: var(--surface); border-color: var(--danger); color: var(--danger); }
+.btn-danger:hover { background: var(--danger-soft); }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+.btn svg { width: 15px; height: 15px; }
+.btn-sm { padding: 5px 10px; font-size: 11.5px; }
+
+select.input, input.input, textarea.input { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 12.5px; background: var(--surface); color: var(--text); font-family: inherit; }
+select.input:focus, input.input:focus, textarea.input:focus { outline: 2px solid var(--brand-tint); border-color: var(--brand); }
+.input-help { font-size: 11.5px; color: var(--text-3); margin-top: 5px; }
+
+.toggle { position: relative; display: inline-block; width: 34px; height: 20px; vertical-align: middle; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle .slider { position: absolute; inset: 0; background: var(--border); border-radius: 999px; cursor: pointer; transition: 0.2s; }
+.toggle .slider::before { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; background: white; border-radius: 999px; transition: 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.18); }
+.toggle input:checked + .slider { background: var(--brand); }
+.toggle input:checked + .slider::before { transform: translateX(14px); }
+
+.icon-btn.tint-warn { border-color: var(--warn); color: var(--warn); background: var(--warn-soft); }
+.icon-btn.tint-warn:hover { background: var(--warn); color: #fff; }
+.icon-btn.tint-danger { border-color: var(--danger); color: var(--danger); background: var(--danger-soft); }
+.icon-btn.tint-danger:hover { background: var(--danger); color: #fff; }
+.icon-btn.tint-brand { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); }
+.icon-btn.tint-brand:hover { background: var(--brand); color: #fff; }
+
+.chk-mini { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--text-dim); white-space: nowrap; }
+.chk-mini input { width: 13px; height: 13px; flex: none; }
+
+.tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+.tab { padding: 11px 16px; font-size: 13px; font-weight: 500; color: var(--text-3); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; border-top: none; border-left: none; border-right: none; }
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--brand-strong); border-bottom-color: var(--brand); }
+
+.slideover-overlay { position: fixed; inset: 0; background: rgba(10,20,15,0.4); z-index: 50; opacity: 0; pointer-events: none; transition: opacity .18s ease; }
+.slideover-overlay.open { opacity: 1; pointer-events: auto; }
+.slideover { position: fixed; right: 0; top: 0; height: 100vh; width: 480px; max-width: 94vw; background: var(--surface); box-shadow: var(--shadow); transform: translateX(105%); transition: transform .22s ease; z-index: 51; display: flex; flex-direction: column; }
+.slideover.open { transform: translateX(0); }
+.slideover-header { padding: 18px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.slideover-title { font-weight: 600; font-size: 16px; margin: 0 0 3px; }
+.slideover-sub { color: var(--text-dim); font-size: 12px; margin: 0; }
+.slideover-body { padding: 18px 20px; flex: 1; overflow-y: auto; }
+.slideover-footer { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; background: var(--surface); }
+
+.close-btn { width: 30px; height: 30px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-2); display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-dim); flex: none; padding: 0; }
+.close-btn:hover { color: var(--text); border-color: var(--text-faint); }
+
+.kv { display: grid; grid-template-columns: 170px 1fr; gap: 6px 12px; font-size: 12.5px; }
+.kv dt { color: var(--text-faint); font-weight: 500; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.kv dd { margin: 0; color: var(--text); padding: 6px 0; border-bottom: 1px solid var(--border); }
+.kv dt:last-of-type, .kv dd:last-of-type { border-bottom: none; }
+
+.cmp-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 4px; }
+.cmp-table th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-faint); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.cmp-table td { padding: 8px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.cmp-table td.diff { color: var(--danger); font-weight: 700; }
+.cmp-table td.same { color: var(--brand-strong); font-weight: 600; }
+.cmp-table tr:last-child td { border-bottom: none; }
+
+.res-note-box {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 10px 12px; font-size: 12.5px; color: var(--text-dim); line-height: 1.5;
+  white-space: pre-wrap; word-break: break-word;
+}
+
+.note-preview {
+  font-size: 11px; color: var(--text-faint); margin-top: 3px; max-width: 150px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: help;
+}
+
+.row-actions { display: flex; gap: 6px; justify-content: flex-end; }
+.row-actions .icon-btn { width: 28px; height: 28px; border-radius: var(--radius-sm); }
+.row-actions .icon-btn svg { width: 14px; height: 14px; }
+
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(10,20,15,0.42);
+  z-index: 60; display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity .18s ease;
+}
+.modal-overlay.open { opacity: 1; pointer-events: auto; }
+.modal-box {
+  background: var(--surface); border-radius: var(--radius-lg); width: 440px; max-width: 92vw;
+  box-shadow: var(--shadow-lg); transform: scale(.97); transition: transform .18s ease;
+}
+.modal-overlay.open .modal-box { transform: scale(1); }
+.modal-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+.modal-header h3 { margin: 0; font-size: 15.5px; font-weight: 700; }
+.modal-body { padding: 20px; }
+.modal-body textarea.input { resize: vertical; min-height: 80px; font-family: inherit; }
+.modal-footer { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+.input-error { display: none; color: var(--danger); font-size: 11.5px; margin-top: 5px; }
+
+.chart-area { position: relative; height: 200px; }
+.chart-area .axis-y { position: absolute; left: 0; top: 0; bottom: 16px; display: flex; flex-direction: column; justify-content: space-between; font-size: 10.5px; color: var(--text-faint); }
+.chart-bars { position: absolute; left: 36px; right: 6px; bottom: 16px; top: 6px; display: flex; align-items: flex-end; gap: 4px; }
+.chart-axis-x { position: absolute; left: 36px; right: 6px; bottom: 0; display: flex; justify-content: space-between; font-size: 10.5px; color: var(--text-faint); }
+.chart-bar { flex: 1; display: flex; flex-direction: column-reverse; gap: 2px; min-width: 0; cursor: pointer; }
+.chart-bar:hover { opacity: 0.85; }
+.seg { width: 100%; border-radius: 2px 2px 0 0; }
+.seg-matched { background: var(--brand); }
+.seg-pending { background: var(--warn); }
+.seg-mismatch { background: var(--danger); }
+
+.pb { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.pb > div { height: 100%; border-radius: 999px; }
+
+.bar-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; }
+.bar-row .name { width: 150px; flex: none; font-size: 12.5px; color: var(--text-dim); }
+.bar-track { flex: 1; height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+.bar-fill { height: 100%; background: var(--brand); border-radius: 4px; }
+.bar-row .count { width: 78px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 12.5px; flex: none; }
+
+.donut { width: 132px; height: 132px; border-radius: 50%; position: relative; flex-shrink: 0; }
+.donut::after { content: ""; position: absolute; inset: 16px; background: var(--surface); border-radius: 50%; }
+.donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.donut-center .dv { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.donut-center .dl { font-size: 10px; color: var(--text-faint); text-transform: uppercase; letter-spacing: .05em; }
+
+.form-grid { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.form-row { display: flex; flex-direction: column; gap: 6px; }
+.form-row label { font-size: 12px; font-weight: 600; color: var(--text-2); }
+
+.banner { padding: 14px 16px; border-radius: var(--radius); display: flex; gap: 12px; align-items: flex-start; border: 1px solid; }
+.banner svg { flex-shrink: 0; margin-top: 1px; }
+.banner.info { background: var(--brand-tint); color: var(--brand-strong); border-color: var(--brand-soft); }
+.banner.warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-soft); }
+.banner.danger { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-soft); }
+.banner-title { font-weight: 700; }
+.banner-text { margin-top: 4px; font-size: 13px; opacity: 0.92; line-height: 1.5; }
+
+.tree-region { border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 10px; overflow: hidden; }
+.tree-region-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--surface-2); cursor: pointer; }
+.tree-region-head .trh-name { font-weight: 600; font-size: 13.5px; display: flex; align-items: center; gap: 8px; }
+.tree-region-head svg.chev { width: 15px; height: 15px; transition: transform .15s; color: var(--text-faint); }
+.tree-region.open .chev { transform: rotate(90deg); }
+.tree-branches { display: none; }
+.tree-region.open .tree-branches { display: block; }
+.tree-branch-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px 10px 34px; border-top: 1px solid var(--border); font-size: 13px; }
+.tree-branch-row:hover { background: var(--surface-2); }
+.tree-branch-name { color: var(--text-2); }
+.tree-branch-meta { display: flex; align-items: center; gap: 14px; font-size: 12px; color: var(--text-3); }
+
+.toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 100; display: flex; flex-direction: column; gap: 8px; }
+.toast { background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 8px; font-size: 12.8px; box-shadow: var(--shadow); animation: toastin .18s ease; display: flex; align-items: center; gap: 8px; min-width: 220px; }
+.toast.success { background: var(--brand-strong); color: #fff; }
+.toast.error { background: var(--danger); color: #fff; }
+@keyframes toastin { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+.grid-6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
+.grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 980px) { .grid-6, .grid-5, .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; } }
+.gap-y > * + * { margin-top: 14px; }
+.gap-y-lg > * + * { margin-top: 22px; }
+.hidden { display: none !important; }
+.spacer-sm { height: 14px; }
+.spacer { height: 22px; }
+
+.acct { font-family: var(--mono); font-size: 12.5px; letter-spacing: 0; white-space: nowrap; }
+
+[data-tip] { position: relative; }
+[data-tip]:hover::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); font-size: 11px; padding: 4px 8px; border-radius: 6px; white-space: nowrap; z-index: 10; pointer-events: none; }
+
+.pag { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--text-3); }
+.pag .pages { display: flex; gap: 4px; }
+.pag .pages .pgbtn { padding: 5px 10px; border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius-sm); cursor: pointer; font-size: 12px; color: var(--text); }
+.pag .pages .pgbtn:hover { background: var(--surface-2); }
+.pag .pages .pgbtn.cur { background: var(--brand); color: #fff; border-color: var(--brand); }
+.pag .pages .pgbtn:disabled { color: var(--muted); cursor: not-allowed; }
+
+.empty { padding: 40px 20px; text-align: center; color: var(--text-3); font-size: 13px; }
+.empty .empty-icon { display: inline-flex; padding: 14px; background: var(--surface-2); border-radius: 999px; color: var(--muted); margin-bottom: 10px; }
+</style>
+</head>
+<body>
+
+<main class="main">
+  <div id="pageHeader" class="page-header">
+    <div>
+      <h1 class="page-title" id="pageHeaderTitle"></h1>
+      <div class="page-sub" id="pageHeaderSub" style="display:none"></div>
+    </div>
+    <div class="page-actions" id="pageHeaderActions" style="display:flex; gap:8px;"></div>
+  </div>
+
+  <section class="page-view active" data-page="dashboard">
+    <div class="banner info" style="margin-bottom:18px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      <div class="banner-text" id="dash-ctxBannerText"></div>
+    </div>
+
+    <div class="status-tabs" id="dash-sourceTabs"></div>
+
+    <div class="filter-bar">
+      <div class="fb-row">
+        <div class="fb-field">
+          <label id="dash-lBranch"></label>
+          <select class="input" id="dash-fBranch"><option value=""></option></select>
+        </div>
+        <div class="fb-field">
+          <label id="dash-lDevice"></label>
+          <select class="input" id="dash-fDevice" disabled><option value=""></option></select>
+        </div>
+      </div>
+      <div class="fb-row-actions">
+        <div class="fb-field fb-daterange">
+          <label id="dash-lDateRange"></label>
+          <div class="fb-daterange-inputs">
+            <input class="input" type="datetime-local" id="dash-fDateFrom" />
+            <span class="fb-daterange-sep">—</span>
+            <input class="input" type="datetime-local" id="dash-fDateTo" />
+          </div>
+        </div>
+        <div class="fb-actions">
+          <button class="btn btn-primary btn-sm" id="dash-btnSearch" onclick="dashApplyFilters()"></button>
+          <button class="btn btn-ghost btn-sm" id="dash-btnClear" onclick="dashClearFilters()"></button>
+        </div>
+      </div>
+    </div>
+
+    <div id="dash-kpiRow"></div>
+    <div class="spacer"></div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <div><h3 class="card-title" id="dash-statusCardTitle"></h3><div class="card-sub" id="dash-statusCardSub"></div></div>
+        </div>
+        <div class="card-body" style="display:flex; align-items:center; gap:18px;">
+          <div class="donut" id="dash-totalDonut"></div>
+          <div id="dash-totalDonutLegend" style="font-size:12.5px; flex:1;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title" id="dash-trendCardTitle"></h3>
+            <div class="card-sub" id="dash-trendCardSub"></div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="chart-area" id="dash-trendChart"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="grid-3" style="grid-template-columns: 1fr 1.1fr;">
+      <div class="card">
+        <div class="card-head">
+          <div><h3 class="card-title" id="dash-branchCardTitle"></h3><div class="card-sub" id="dash-branchCardSub"></div></div>
+          <a href="#branches" id="dash-branchCardLink" style="font-size: 13px; color: var(--primary); text-decoration: none;"></a>
+        </div>
+        <table class="tbl">
+          <thead><tr>
+            <th id="dash-thBranch"></th><th id="dash-thRegion"></th>
+            <th style="text-align:right" id="dash-thIssues"></th><th style="text-align:right" id="dash-thPending"></th><th></th>
+          </tr></thead>
+          <tbody id="dash-branchRows"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title" id="dash-gapCardTitle"></h3>
+            <div class="card-sub" id="dash-gapCardSub"></div>
+          </div>
+        </div>
+        <div class="card-body" id="dash-gapList" style="padding: 10px 8px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="page-view" data-page="atm">
+    <div class="status-tabs" id="atm-statusTabs"></div>
+    <div class="status-tabs" id="atm-caseTabs"></div>
+
+    <div class="filter-bar">
+      <div class="fb-row">
+        <div class="fb-field">
+          <label id="atm-lRegion"></label>
+          <select class="input" id="atm-fRegion"><option value=""></option></select>
+        </div>
+        <div class="fb-field">
+          <label id="atm-lBranch"></label>
+          <select class="input" id="atm-fBranch"><option value=""></option></select>
+        </div>
+        <div class="fb-field">
+          <label id="atm-lAtm"></label>
+          <select class="input" id="atm-fAtm"><option value=""></option></select>
+        </div>
+        <div class="fb-field">
+          <label id="atm-lNetwork"></label>
+          <select class="input" id="atm-fNetwork">
+            <option value=""></option>
+            <option value="UZCARD">UZCARD</option>
+            <option value="HUMO">HUMO</option>
+          </select>
+        </div>
+        <div class="fb-field">
+          <label id="atm-lType"></label>
+          <select class="input" id="atm-fType">
+            <option value=""></option>
+            <option value="WITHDRAWAL"></option>
+            <option value="DEPOSIT"></option>
+          </select>
+        </div>
+      </div>
+      <div class="fb-row-actions">
+        <div class="fb-field fb-daterange">
+          <label id="atm-lDateRange"></label>
+          <div class="fb-daterange-inputs">
+            <input class="input" type="datetime-local" id="atm-fDateFrom" />
+            <span class="fb-daterange-sep">—</span>
+            <input class="input" type="datetime-local" id="atm-fDateTo" />
+          </div>
+        </div>
+        <div class="fb-field fb-search">
+          <label id="atm-lSearch"></label>
+          <input class="input mono" id="atm-fId" />
+        </div>
+        <div class="fb-actions">
+          <button class="btn btn-primary btn-sm" id="atm-btnSearch" onclick="atmApplyFilters()"></button>
+          <button class="btn btn-ghost btn-sm" id="atm-btnClear" onclick="atmClearFilters()"></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding: 0;">
+      <div class="tbl-scroll">
+        <table class="tbl" id="atm-table">
+          <thead>
+            <tr>
+              <th id="atm-thDatetime"></th><th id="atm-thBranchDevice"></th><th id="atm-thCard"></th><th id="atm-thType"></th>
+              <th style="text-align:right" id="atm-thAmount"></th>
+              <th id="atm-thNetwork"></th><th id="atm-thOutcome"></th><th id="atm-thStatus"></th><th id="atm-thCase"></th>
+              <th style="text-align:right" id="atm-thActions"></th>
+            </tr>
+          </thead>
+          <tbody id="atm-body"></tbody>
+        </table>
+      </div>
+      <div class="pag">
+        <div id="atm-pageSummary"></div>
+        <div class="pages" id="atm-pageButtons"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="page-view" data-page="kassa">
+    <div class="status-tabs" id="kassa-statusTabs"></div>
+    <div class="status-tabs" id="kassa-caseTabs"></div>
+
+    <div class="filter-bar">
+      <div class="fb-row">
+        <div class="fb-field">
+          <label id="kassa-lRegion"></label>
+          <select class="input" id="kassa-fRegion"><option value=""></option></select>
+        </div>
+        <div class="fb-field">
+          <label id="kassa-lBranch"></label>
+          <select class="input" id="kassa-fBranch"><option value=""></option></select>
+        </div>
+        <div class="fb-field">
+          <label id="kassa-lTerm"></label>
+          <select class="input" id="kassa-fTerm"><option value=""></option></select>
+        </div>
+        <div class="fb-field">
+          <label id="kassa-lNetwork"></label>
+          <select class="input" id="kassa-fNetwork">
+            <option value=""></option>
+            <option value="UZCARD">UZCARD</option>
+            <option value="HUMO">HUMO</option>
+          </select>
+        </div>
+        <div class="fb-field">
+          <label id="kassa-lType"></label>
+          <select class="input" id="kassa-fType">
+            <option value=""></option>
+            <option value="PURCHASE"></option>
+            <option value="CASHOUT"></option>
+            <option value="REFUND"></option>
+          </select>
+        </div>
+      </div>
+      <div class="fb-row-actions">
+        <div class="fb-field fb-daterange">
+          <label id="kassa-lDateRange"></label>
+          <div class="fb-daterange-inputs">
+            <input class="input" type="datetime-local" id="kassa-fDateFrom" />
+            <span class="fb-daterange-sep">—</span>
+            <input class="input" type="datetime-local" id="kassa-fDateTo" />
+          </div>
+        </div>
+        <div class="fb-field fb-search">
+          <label id="kassa-lSearch"></label>
+          <input class="input mono" id="kassa-fId" />
+        </div>
+        <div class="fb-actions">
+          <button class="btn btn-primary btn-sm" id="kassa-btnSearch" onclick="kassaApplyFilters()"></button>
+          <button class="btn btn-ghost btn-sm" id="kassa-btnClear" onclick="kassaClearFilters()"></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding: 0;">
+      <div class="tbl-scroll">
+        <table class="tbl" id="kassa-table">
+          <thead>
+            <tr>
+              <th id="kassa-thDatetime"></th><th id="kassa-thBranchDevice"></th><th id="kassa-thCashier"></th><th id="kassa-thType"></th>
+              <th style="text-align:right" id="kassa-thAmount"></th>
+              <th id="kassa-thNetwork"></th><th id="kassa-thOutcome"></th><th id="kassa-thStatus"></th><th id="kassa-thCase"></th>
+              <th style="text-align:right" id="kassa-thActions"></th>
+            </tr>
+          </thead>
+          <tbody id="kassa-body"></tbody>
+        </table>
+      </div>
+      <div class="pag">
+        <div id="kassa-pageSummary"></div>
+        <div class="pages" id="kassa-pageButtons"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="page-view" data-page="branches">
+    <div id="br-kpiRow"></div>
+    <div class="spacer"></div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title" id="br-treeTitle"></h3>
+          <div class="card-sub" id="br-treeSub"></div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-ghost btn-sm" id="br-btnExpand" onclick="brExpandAll()"></button>
+          <button class="btn btn-ghost btn-sm" id="br-btnCollapse" onclick="brCollapseAll()"></button>
+        </div>
+      </div>
+      <div class="card-body" id="br-tree"></div>
+    </div>
+  </section>
+</main>
+
+<script id="shared-script">
+const ICONS = {
+  dashboard: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>`,
+  atm: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><rect x="7" y="6" width="10" height="6" rx="1"/><line x1="7" y1="16" x2="9" y2="16"/><line x1="12" y1="16" x2="14" y2="16"/><line x1="7" y1="19" x2="9" y2="19"/></svg>`,
+  kassa: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2H10a2 2 0 0 0-2 2v16"/><line x1="12" y1="11" x2="12" y2="15"/></svg>`,
+  branches: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.1-7-11a7 7 0 1 1 14 0c0 4.9-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>`,
+  search: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`,
+  close: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+  refresh: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>`,
+  download: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
+  warn: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+  info: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`,
+  clock: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>`,
+  card: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>`,
+  chevron: `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>`,
+  eye: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`,
+  edit: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`,
+  sidebarToggle: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9.5" y1="4" x2="9.5" y2="20"/></svg>`,
+};
+
+const I18N = {
+  uz: {
+    brand_name: 'Xalq Banki',
+    brand_sub: "ATM va Kassa moslik tekshiruvi moduli",
+    nav_section_monitor: 'Nazorat',
+    nav_dashboard: 'Dashboard',
+    nav_atm: 'ATM moslik tekshiruvi',
+    nav_kassa: 'Kassa (POS) tafovutlari',
+    nav_branches: "Viloyat / Filial kesimi",
+    sidebar_agent_label: 'Agent:',
+    sidebar_agent_status: 'Real vaqtda onlayn',
+    sidebar_network_label: 'UZCARD/HUMO:',
+    sidebar_network_delay: '~2-3 kun kechikish',
+    sidebar_sync_label: 'Oxirgi sinxronizatsiya:',
+    sidebar_sync_time: 'bugun 09:20',
+    info_strip_user: 'Foydalanuvchi',
+    info_strip_date: 'Bank kuni',
+    theme_toggle_title: 'Mavzuni almashtirish',
+    lang_toggle_title: 'Tilni almashtirish',
+
+    search_placeholder: "Karta, RRN, ATM, filial bo'yicha qidirish...",
+    user_name: 'Azizbek Shodiyev',
+    user_role: "Kassa nazorati bo'limi",
+
+    page_dashboard_title: 'Dashboard',
+    page_atm_title: 'ATM moslik tekshiruvi',
+    page_kassa_title: 'Kassa (POS) tafovutlari',
+    page_branches_title: "Viloyat / Filial kesimi",
+    crumb_reconciliation: 'Moslik tekshiruvi',
+    crumb_atm_txs: 'ATM tranzaksiyalari',
+    crumb_kassa_diffs: 'Kassa (POS) tafovutlari',
+    crumb_analysis: 'Tahlil',
+
+    sub_dashboard: "ATM va kassa (POS) tranzaksiyalarini Agent (real vaqt) va klirig fayli (UZCARD/HUMO) ma'lumotlari bilan moslik tekshiruvi — bir oyna ichida",
+    sub_atm: "Agent (real vaqt) va UZCARD/HUMO klirig fayli ma'lumotlarini tranzaksiya darajasida moslik tekshiruvi",
+    sub_kassa: "Filial kassa terminallari (POS) orqali amalga oshirilgan tranzaksiyalarning UZCARD/HUMO klirig fayli bilan moslik tekshiruvi",
+    sub_branches: "ATM va kassa tarmog'ining hududiy tuzilishi — bankomatlar va kassa terminallari turli viloyat/filiallarga tegishli bo'lishi mumkin",
+
+    banner_context_text: "Summa/komissiya tafovuti kamdan-kam uchraydi. Modulning asosiy vazifasi — Agent yuborgan tranzaksiyalar UZCARD/HUMO klirig faylida <strong>bor-yo'qligini</strong> (va aksincha) aniqlash.",
+
+    kpi_total: 'Jami tranzaksiya',
+    kpi_total_hint: 'ATM: {0} · Kassa: {1}',
+    kpi_match_rate: 'Moslik darajasi',
+    kpi_match_rate_hint: 'mos keldi',
+    kpi_pending: 'Kutilmoqda',
+    kpi_pending_hint: 'Odatiy holat — 2-3 kun ichida keladi',
+    kpi_mismatch: 'Tafovutli',
+    kpi_mismatch_hint: 'Summa/komissiya farqi — kamdan-kam',
+    kpi_clearing_gap: 'Klirig bilan mos kelmagan',
+    kpi_clearing_gap_hint: "Diqqat talab qiladi — qo'lda tekshirish kerak",
+
+    card_status_title: 'Umumiy holat',
+    card_status_sub: 'ATM + Kassa, barcha davr',
+    card_trend_title: 'Kunlik moslik dinamikasi',
+    card_trend_sub: 'ATM — oxirgi 7 kun',
+    card_branch_title: "Eng ko'p muammoli filiallar",
+    card_branch_sub: 'ATM + Kassa birlashtirilgan',
+    card_gap_title: 'Klirig bilan mos kelmagan tranzaksiyalar',
+    card_gap_sub: "Agent va UZCARD/HUMO klirig fayli orasidagi tafovutlar — bir tomonda bor, ikkinchisida yo'q",
+    th_branch: 'Filial',
+    th_region: 'Viloyat',
+    th_issues: 'Muammoli',
+    th_pending_col: 'Kutilmoqda',
+    link_all: 'Barchasi →',
+    link_details: 'Tafsil →',
+    donut_total: 'jami',
+    legend_matched: 'Mos keldi',
+    legend_pending: 'Kutilmoqda',
+    legend_mismatch: 'Tafovutli',
+    legend_gap: "Klirig bilan mos kelmagan",
+    empty_no_gaps: "Hozircha klirig bilan mos kelmagan tranzaksiya aniqlanmagan",
+    dir_missing_processor: "Agentda bor, klirigda yo'q",
+    dir_missing_agent: "Klirigda bor, agentda yo'q",
+
+    status_all: 'Barchasi',
+    status_label_MATCHED: 'Mos keldi',
+    status_short_MATCHED: 'Agent va klirig summasi mos',
+    status_label_PENDING: 'Kutilmoqda',
+    status_short_PENDING: 'Klirig faylidan hali kelmagan',
+    status_label_MISMATCHED: 'Tafovut bor',
+    status_short_MISMATCHED: 'Summalar farq qiladi',
+    status_label_MISSING_PROCESSOR: "Klirigda yo'q",
+    status_short_MISSING_PROCESSOR: "Agent yubordi, biroq klirig faylida topilmadi",
+    status_label_MISSING_AGENT: "Agentda yo'q",
+    status_short_MISSING_AGENT: "Klirig faylida bor, biroq Agentdan signal kelmagan",
+
+    outcome_approved: 'Tasdiqlangan',
+    outcome_declined: 'Rad etilgan',
+    decline_51: "Mablag' yetarli emas",
+    decline_57: 'Amal turi ruxsat etilmagan',
+    decline_05: 'Bank tomonidan rad etildi',
+    decline_75: 'PIN urinishlar chegarasi',
+    decline_61: 'Kunlik limitdan oshdi',
+
+    type_withdrawal: 'Rasxod (naqd yechish)',
+    type_deposit: 'Prixod (naqd kirim)',
+    type_purchase: 'Xarid (POS)',
+    type_cashout: 'Naqd yechish (POS)',
+    type_refund: 'Qaytarish',
+
+    f_region: 'Viloyat',
+    f_branch: 'Filial',
+    f_atm: 'ATM',
+    f_terminal: 'Terminal',
+    f_device: 'Qurilma',
+    f_device_disabled_hint: "Avval ATM yoki Kassa manbasini tanlang",
+    f_network: "To'lov tizimi",
+    f_type: 'Turi',
+    f_date_range: "Sana va vaqt oralig'i",
+    f_date_from: 'Sana/vaqt (dan)',
+    f_date_to: 'Sana/vaqt (gacha)',
+    f_search: 'Qidirish',
+    f_search_ph_atm: 'Karta, RRN, Tx ID...',
+    f_search_ph_kassa: 'Karta, RRN, Tx ID...',
+    f_all: 'Barchasi',
+    source_atm: 'ATM',
+    source_kassa: 'Kassa',
+
+    btn_search: 'Qidirish',
+    btn_clear: 'Tozalash',
+    btn_details: 'Tafsil',
+    btn_close: 'Yopish',
+    btn_refresh: 'Yangilash',
+    btn_export_excel: 'Excel yuklab olish',
+    btn_export_pdf: 'PDF yuklab olish',
+    btn_reset_data: "Ma'lumotni reset qilish",
+    btn_manual_review: "Qo'lda tekshirishga yuborish",
+    btn_expand_all: 'Barchasini ochish',
+    btn_collapse_all: 'Barchasini yopish',
+    toast_export: "{0} formatida yuklab olish simulyatsiya qilindi (mockup)",
+    toast_manual_review: "Qo'lda tekshirish uchun belgilandi (mockup)",
+    toast_refreshed: 'Yangilandi',
+    toast_filters_cleared: 'Filtrlar tozalandi',
+    toast_reset_confirm: "Barcha mockup ma'lumotlari qayta generatsiya qilinsinmi?",
+    toast_reset_done: 'Qayta generatsiya qilindi',
+
+    th_datetime: 'Sana / vaqt',
+    th_atm_col: 'ATM',
+    th_terminal_col: 'Terminal',
+    th_branch_col: 'Filial',
+    th_card: 'Karta raqami',
+    th_cashier: 'Kassir',
+    th_type: 'Turi',
+    th_amount: 'Asosiy summa',
+    th_amount_kassa: 'Summa',
+    th_commission: 'Komissiya',
+    th_network: "To'lov tizimi",
+    th_outcome: 'Natija',
+    th_status: 'Status',
+    th_case: 'Ish holati',
+    th_actions: 'Amallar',
+
+    resolution_open: 'Ko\'rib chiqilmoqda',
+    resolution_resolved: 'Hal qilindi',
+    label_case_status: 'Ish holati',
+    label_case_note: 'Sabab / izoh',
+    btn_change_status: "Holatni o'zgartirish",
+    btn_save: 'Saqlash',
+    btn_cancel: 'Bekor qilish',
+    btn_confirm: 'Tasdiqlash',
+    btn_view_details: "Tafsilotni ko'rish",
+    btn_toggle_sidebar: "Panelni ochish/yopish",
+    toast_resolution_saved: "Holat \"Hal qilindi\" deb belgilandi",
+    toast_resolution_updated: 'Ish holati yangilandi',
+    case_note_placeholder: "Nima uchun bu holat yuzaga kelgani yoki qanday hal qilinganini yozing...",
+    error_note_required: "Sabab/izoh yozish majburiy",
+    modal_change_status_title: 'Ish holatini o\'zgartirish',
+
+    empty_no_rows: 'Filtrlarga mos yozuv topilmadi',
+    pag_summary: 'Jami {0} yozuvdan {1} ko\'rsatilmoqda',
+    pag_summary_paged: '{2} tadan {0}–{1} ko\'rsatilmoqda',
+    pag_summary_empty: 'Yozuv topilmadi',
+    filter_stat_all: "Hech qanday filtr qo'llanilmadi",
+    filter_stat_match: '{0} / {1} yozuv mos keladi',
+
+    detail_pending_title: 'Klirig ma\'lumoti hali kelmagan',
+    detail_pending_text: "{0} tranzaksiyani real vaqtda yubordi, lekin {1} tomonidan klirig fayli odatda 2-3 kun ichida keladi. Hozircha {2} kun o'tdi — kutish davom etmoqda.",
+    detail_gap_title: 'Diqqat: klirig faylida topilmadi',
+    detail_gap_text: "{0} bu tranzaksiyani real vaqtda yubordi, biroq u {1} tomonidan yuborilgan klirig faylida umuman uchramadi. Bu holat juda kamdan-kam bo'ladi va qo'lda tekshirishni talab qiladi.",
+    detail_missing_agent_title: '{0} tomonida qayd etilmagan',
+    detail_missing_agent_text: "Bu yozuv faqat {1} klirig faylida mavjud — {0} tarafdan real vaqtda signal kelmagan (aloqa uzilishi yoki agent xatosi bo'lishi mumkin).",
+    detail_mismatch_title: 'Summa yoki komissiyada tafovut',
+    detail_mismatch_text: "Quyidagi jadvalda qaysi qatorda (asosiy to'lov yoki komissiya) farq borligi ko'rsatilgan.",
+    detail_matched_title: "To'liq mos keldi",
+    detail_matched_text: "Asosiy summa, komissiya va RRN {0} va {1} tomonlarida bir xil.",
+
+    label_raw_rows: "Tranzaksiya (raw qatorlar bo'yicha)",
+    label_principal: "Asosiy to'lov",
+    label_commission: 'Komissiya',
+    label_rrn: 'RRN',
+    label_cm_id: 'CM-ID',
+    label_ex_id: 'EX-ID',
+    label_location: 'Joylashuv va identifikatsiya',
+    label_datetime: 'Sana / vaqt',
+    label_region: 'Viloyat',
+    label_branch: 'Filial',
+    label_network: "To'lov tizimi",
+    label_card: 'Karta raqami',
+    label_type: 'Tranzaksiya turi',
+    label_clearing_report: 'Klirig hisoboti',
+    label_received_date: 'Qabul qilingan sana',
+    label_response_code: 'Javob kodi',
+    label_pending_short: 'kutilmoqda',
+    label_agent: 'Agent',
+    label_branch_kassa: 'Filial kassa',
+    label_atm_device: 'ATM',
+    label_terminal_device: 'Terminal',
+
+    kpi_regions: 'Viloyatlar',
+    kpi_regions_hint: "Butun respublika bo'yicha",
+    kpi_branches: 'Filiallar',
+    kpi_branches_hint: '{0} ATM · {1} kassa terminali',
+    kpi_gap_branches: 'Muammoli filiallar',
+    kpi_gap_branches_hint: '1 yoki undan ko\'p tafovutli yozuv bilan',
+    kpi_clean_branches: 'Toza filiallar',
+    kpi_clean_branches_hint: 'Tafovutsiz',
+    tree_title: "Viloyatlar va filiallar bo'yicha taqsimot",
+    tree_sub: "Har bir filialda nechta ATM va kassa terminali bor, va ular bo'yicha qanday tafovutlar mavjud — bosib kengaytiring",
+    tree_branch_count: '{0} filial',
+    tag_atm: 'ATM',
+    tag_kassa: 'Kassa',
+    tag_clean: 'Toza',
+    tag_pending: 'kutilmoqda',
+    tag_issue: 'tafovut',
+    link_atm: 'ATM →',
+    link_kassa: 'Kassa →',
+  },
+
+  ru: {
+    brand_name: 'Халк Банк',
+    brand_sub: 'Модуль сверки ATM и Kassa',
+    nav_section_monitor: 'Мониторинг',
+    nav_dashboard: 'Дашборд',
+    nav_atm: 'Сверка банкоматов',
+    nav_kassa: 'Расхождения кассы (POS)',
+    nav_branches: 'В разрезе региона / филиала',
+    sidebar_agent_label: 'Агент:',
+    sidebar_agent_status: 'Онлайн, в реальном времени',
+    sidebar_network_label: 'UZCARD/HUMO:',
+    sidebar_network_delay: 'задержка ~2-3 дня',
+    sidebar_sync_label: 'Последняя синхронизация:',
+    sidebar_sync_time: 'сегодня, 09:20',
+    info_strip_user: 'Пользователь',
+    info_strip_date: 'Банковский день',
+    theme_toggle_title: 'Сменить тему',
+    lang_toggle_title: 'Сменить язык',
+
+    search_placeholder: 'Поиск по карте, RRN, банкомату, филиалу...',
+    user_name: 'Азизбек Шодиев',
+    user_role: 'Отдел кассового контроля',
+
+    page_dashboard_title: 'Дашборд',
+    page_atm_title: 'Сверка банкоматов',
+    page_kassa_title: 'Расхождения кассы (POS)',
+    page_branches_title: 'В разрезе региона / филиала',
+    crumb_reconciliation: 'Сверка',
+    crumb_atm_txs: 'Транзакции банкоматов',
+    crumb_kassa_diffs: 'Расхождения кассы (POS)',
+    crumb_analysis: 'Анализ',
+
+    sub_dashboard: 'Сверка транзакций банкоматов и касс (POS) между агентом (реальное время) и клиринговым файлом (UZCARD/HUMO) — в одном окне',
+    sub_atm: 'Сверка данных агента (реальное время) и клирингового файла UZCARD/HUMO на уровне транзакций',
+    sub_kassa: 'Сверка транзакций, совершённых через кассовые терминалы (POS) филиалов, с клиринговым файлом UZCARD/HUMO',
+    sub_branches: 'Территориальная структура сети банкоматов и касс — банкоматы и кассовые терминалы могут относиться к разным регионам/филиалам',
+
+    banner_context_text: 'Расхождение по сумме/комиссии встречается редко. Основная задача модуля — определить, <strong>присутствуют ли</strong> транзакции, отправленные агентом, в клиринговом файле UZCARD/HUMO (и наоборот).',
+
+    kpi_total: 'Всего транзакций',
+    kpi_total_hint: 'ATM: {0} · Касса: {1}',
+    kpi_match_rate: 'Уровень соответствия',
+    kpi_match_rate_hint: 'совпало',
+    kpi_pending: 'Ожидается',
+    kpi_pending_hint: 'Обычная ситуация — поступит в течение 2-3 дней',
+    kpi_mismatch: 'С расхождением',
+    kpi_mismatch_hint: 'Разница по сумме/комиссии — редко',
+    kpi_clearing_gap: 'Не совпадает с клирингом',
+    kpi_clearing_gap_hint: 'Требует внимания — нужна ручная проверка',
+
+    card_status_title: 'Общее состояние',
+    card_status_sub: 'ATM + Касса, за весь период',
+    card_trend_title: 'Динамика соответствия по дням',
+    card_trend_sub: 'ATM — последние 7 дней',
+    card_branch_title: 'Филиалы с наибольшим числом проблем',
+    card_branch_sub: 'ATM + Касса, объединённо',
+    card_gap_title: 'Транзакции, не совпадающие с клирингом',
+    card_gap_sub: 'Расхождения между агентом и клиринговым файлом UZCARD/HUMO — есть в одном источнике, отсутствует в другом',
+    th_branch: 'Филиал',
+    th_region: 'Регион',
+    th_issues: 'Проблемных',
+    th_pending_col: 'Ожидается',
+    link_all: 'Все →',
+    link_details: 'Подробнее →',
+    donut_total: 'всего',
+    legend_matched: 'Совпало',
+    legend_pending: 'Ожидается',
+    legend_mismatch: 'Расхождение',
+    legend_gap: 'Не совпадает с клирингом',
+    empty_no_gaps: 'Пока не выявлено транзакций, не совпадающих с клирингом',
+    dir_missing_processor: 'Есть у агента, нет в клиринге',
+    dir_missing_agent: 'Есть в клиринге, нет у агента',
+
+    status_all: 'Все',
+    status_label_MATCHED: 'Совпало',
+    status_short_MATCHED: 'Суммы агента и клиринга совпадают',
+    status_label_PENDING: 'Ожидается',
+    status_short_PENDING: 'Пока не поступило из клирингового файла',
+    status_label_MISMATCHED: 'Расхождение',
+    status_short_MISMATCHED: 'Суммы отличаются',
+    status_label_MISSING_PROCESSOR: 'Отсутствует в клиринге',
+    status_short_MISSING_PROCESSOR: 'Агент отправил, но в клиринговом файле не найдено',
+    status_label_MISSING_AGENT: 'Отсутствует у агента',
+    status_short_MISSING_AGENT: 'Есть в клиринговом файле, но сигнал от агента не поступил',
+
+    outcome_approved: 'Подтверждено',
+    outcome_declined: 'Отклонено',
+    decline_51: 'Недостаточно средств',
+    decline_57: 'Операция не разрешена',
+    decline_05: 'Отклонено банком',
+    decline_75: 'Превышен лимит попыток PIN-кода',
+    decline_61: 'Превышен дневной лимит',
+
+    type_withdrawal: 'Расход (снятие наличных)',
+    type_deposit: 'Приход (пополнение наличными)',
+    type_purchase: 'Покупка (POS)',
+    type_cashout: 'Снятие наличных (POS)',
+    type_refund: 'Возврат',
+
+    f_region: 'Регион',
+    f_branch: 'Филиал',
+    f_atm: 'Банкомат',
+    f_terminal: 'Терминал',
+    f_device: 'Устройство',
+    f_device_disabled_hint: 'Сначала выберите источник ATM или Касса',
+    f_network: 'Платёжная система',
+    f_type: 'Тип',
+    f_date_range: 'Диапазон даты и времени',
+    f_date_from: 'Дата/время (с)',
+    f_date_to: 'Дата/время (по)',
+    f_search: 'Поиск',
+    f_search_ph_atm: 'Карта, RRN, ID транзакции...',
+    f_search_ph_kassa: 'Карта, RRN, ID транзакции...',
+    f_all: 'Все',
+    source_atm: 'ATM',
+    source_kassa: 'Касса',
+
+    btn_search: 'Поиск',
+    btn_clear: 'Очистить',
+    btn_details: 'Подробнее',
+    btn_close: 'Закрыть',
+    btn_refresh: 'Обновить',
+    btn_export_excel: 'Скачать Excel',
+    btn_export_pdf: 'Скачать PDF',
+    btn_reset_data: 'Сбросить данные',
+    btn_manual_review: 'Отправить на ручную проверку',
+    btn_expand_all: 'Развернуть все',
+    btn_collapse_all: 'Свернуть все',
+    toast_export: 'Скачивание в формате {0} симулировано (макет)',
+    toast_manual_review: 'Отмечено для ручной проверки (макет)',
+    toast_refreshed: 'Обновлено',
+    toast_filters_cleared: 'Фильтры очищены',
+    toast_reset_confirm: 'Перегенерировать все демо-данные?',
+    toast_reset_done: 'Данные перегенерированы',
+
+    th_datetime: 'Дата / время',
+    th_atm_col: 'Банкомат',
+    th_terminal_col: 'Терминал',
+    th_branch_col: 'Филиал',
+    th_card: 'Номер карты',
+    th_cashier: 'Кассир',
+    th_type: 'Тип',
+    th_amount: 'Основная сумма',
+    th_amount_kassa: 'Сумма',
+    th_commission: 'Комиссия',
+    th_network: 'Платёжная система',
+    th_outcome: 'Результат',
+    th_status: 'Статус',
+    th_case: 'Статус обращения',
+    th_actions: 'Действия',
+
+    resolution_open: 'На рассмотрении',
+    resolution_resolved: 'Решено',
+    label_case_status: 'Статус обращения',
+    label_case_note: 'Причина / комментарий',
+    btn_change_status: 'Изменить статус',
+    btn_save: 'Сохранить',
+    btn_cancel: 'Отмена',
+    btn_confirm: 'Подтвердить',
+    btn_view_details: 'Просмотреть подробности',
+    btn_toggle_sidebar: 'Свернуть/развернуть панель',
+    toast_resolution_saved: 'Статус изменён на «Решено»',
+    toast_resolution_updated: 'Статус обращения обновлён',
+    case_note_placeholder: 'Опишите причину расхождения или как оно было устранено...',
+    error_note_required: 'Указание причины/комментария обязательно',
+    modal_change_status_title: 'Изменение статуса обращения',
+
+    empty_no_rows: 'Нет записей, соответствующих фильтрам',
+    pag_summary: 'Показано {1} из {0} записей',
+    pag_summary_paged: 'Показано {0}–{1} из {2}',
+    pag_summary_empty: 'Записи не найдены',
+    filter_stat_all: 'Фильтры не применены',
+    filter_stat_match: '{0} / {1} записей соответствует',
+
+    detail_pending_title: 'Данные клиринга пока не поступили',
+    detail_pending_text: 'Источник: «{0}». Транзакция отправлена в реальном времени, но клиринговый файл от {1} обычно поступает в течение 2-3 дней. Прошло {2} дн. — ожидание продолжается.',
+    detail_gap_title: 'Внимание: не найдено в клиринговом файле',
+    detail_gap_text: 'Источник: «{0}». Транзакция отправлена в реальном времени, однако она вообще не встречается в клиринговом файле, полученном от {1}. Такой случай происходит очень редко и требует ручной проверки.',
+    detail_missing_agent_title: '{0}: данные не зафиксированы',
+    detail_missing_agent_text: 'Эта запись присутствует только в клиринговом файле {1} — сигнал в реальном времени от источника «{0}» не поступил (возможен сбой связи или ошибка агента).',
+    detail_mismatch_title: 'Расхождение в сумме или комиссии',
+    detail_mismatch_text: 'В таблице ниже показано, в какой строке (основной платёж или комиссия) есть расхождение.',
+    detail_matched_title: 'Полностью совпадает',
+    detail_matched_text: 'Основная сумма, комиссия и RRN полностью совпадают. Источники: «{0}», {1}.',
+
+    label_raw_rows: 'Транзакция (по необработанным строкам)',
+    label_principal: 'Основной платёж',
+    label_commission: 'Комиссия',
+    label_rrn: 'RRN',
+    label_cm_id: 'CM-ID',
+    label_ex_id: 'EX-ID',
+    label_location: 'Расположение и идентификация',
+    label_datetime: 'Дата / время',
+    label_region: 'Регион',
+    label_branch: 'Филиал',
+    label_network: 'Платёжная система',
+    label_card: 'Номер карты',
+    label_type: 'Тип транзакции',
+    label_clearing_report: 'Данные клиринга',
+    label_received_date: 'Дата получения',
+    label_response_code: 'Код ответа',
+    label_pending_short: 'ожидается',
+    label_agent: 'Агент',
+    label_branch_kassa: 'Касса филиала',
+    label_atm_device: 'Банкомат',
+    label_terminal_device: 'Терминал',
+
+    kpi_regions: 'Регионы',
+    kpi_regions_hint: 'По всей республике',
+    kpi_branches: 'Филиалы',
+    kpi_branches_hint: '{0} банкоматов · {1} касс. терминалов',
+    kpi_gap_branches: 'Проблемные филиалы',
+    kpi_gap_branches_hint: 'С хотя бы одной проблемной записью',
+    kpi_clean_branches: 'Филиалы без проблем',
+    kpi_clean_branches_hint: 'Без расхождений',
+    tree_title: 'Распределение по регионам и филиалам',
+    tree_sub: 'Сколько банкоматов и касс. терминалов в каждом филиале и какие по ним расхождения — нажмите, чтобы развернуть',
+    tree_branch_count: '{0} филиалов',
+    tag_atm: 'ATM',
+    tag_kassa: 'Касса',
+    tag_clean: 'Без проблем',
+    tag_pending: 'ожидается',
+    tag_issue: 'расхождение',
+    link_atm: 'ATM →',
+    link_kassa: 'Касса →',
+  },
+};
+
+const LANG_KEY = 'atmKassaLang';
+const THEME_KEY = 'atmKassaTheme';
+const SIDEBAR_COLLAPSED_KEY = 'atmKassaSidebarCollapsed';
+const THEME_ICONS = {
+  light: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.4M12 19.6V22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M2 12h2.4M19.6 12H22M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7"/></svg>`,
+  dark: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
+};
+function getTheme() { return localStorage.getItem(THEME_KEY) || 'light'; }
+function applyTheme() { document.documentElement.setAttribute('data-theme', getTheme()); }
+function toggleTheme() {
+  localStorage.setItem(THEME_KEY, getTheme() === 'dark' ? 'light' : 'dark');
+  applyTheme();
+  const btn = document.getElementById('themeToggleBtn');
+  if (btn) btn.innerHTML = THEME_ICONS[getTheme()];
+}
+applyTheme();
+function toggleSidebar() {
+  const shell = document.querySelector('.shell');
+  const sidebar = document.querySelector('.sidebar');
+  const collapsed = !sidebar.classList.contains('collapsed');
+  sidebar.classList.toggle('collapsed', collapsed);
+  shell.classList.toggle('sidebar-collapsed', collapsed);
+  localStorage.setItem(SIDEBAR_COLLAPSED_KEY, collapsed ? 'true' : 'false');
+}
+function getLang() { return localStorage.getItem(LANG_KEY) || 'uz'; }
+function setLang(lang) { localStorage.setItem(LANG_KEY, lang); window.location.reload(); }
+function t(key) {
+  const lang = getLang();
+  const dict = I18N[lang] || I18N.uz;
+  return dict[key] != null ? dict[key] : (I18N.uz[key] != null ? I18N.uz[key] : key);
+}
+function tf(key, ...args) {
+  let s = t(key);
+  args.forEach((a, i) => { s = s.replace(`{${i}}`, a); });
+  return s;
+}
+
+const REGIONS = [
+  { code: 'TSH',  name: "Toshkent shahri" },
+  { code: 'TSHV', name: "Toshkent viloyati" },
+  { code: 'SAM',  name: "Samarqand viloyati" },
+  { code: 'BUX',  name: "Buxoro viloyati" },
+  { code: 'AND',  name: "Andijon viloyati" },
+  { code: 'FAR',  name: "Farg'ona viloyati" },
+];
+
+const BRANCHES = [
+  { code: '01001', name: 'Chilonzor filiali',          region: 'TSH'  },
+  { code: '01002', name: 'Yunusobod filiali',           region: 'TSH'  },
+  { code: '01003', name: 'Mirzo Ulug\'bek filiali',     region: 'TSH'  },
+  { code: '01011', name: 'Nurafshon filiali',           region: 'TSHV' },
+  { code: '01021', name: 'Samarqand markaziy filiali',  region: 'SAM'  },
+  { code: '01031', name: 'Buxoro filiali',              region: 'BUX'  },
+  { code: '01041', name: 'Andijon filiali',             region: 'AND'  },
+  { code: '01051', name: "Farg'ona filiali",            region: 'FAR'  },
+];
+
+const ATMS = [
+  { id: 'ATM-1001', name: 'Chilonzor-1 (savdo markazi)', branch: '01001' },
+  { id: 'ATM-1002', name: 'Chilonzor-2 (metro)',          branch: '01001' },
+  { id: 'ATM-1003', name: 'Yunusobod-1 (Mega Planet)',    branch: '01002' },
+  { id: 'ATM-1004', name: 'Yunusobod-2 (filial binosi)',  branch: '01002' },
+  { id: 'ATM-1005', name: "Mirzo Ulug'bek-1",             branch: '01003' },
+  { id: 'ATM-1006', name: 'Nurafshon-1',                  branch: '01011' },
+  { id: 'ATM-1007', name: 'Samarqand-1 (Registon)',       branch: '01021' },
+  { id: 'ATM-1008', name: 'Samarqand-2 (bozor)',          branch: '01021' },
+  { id: 'ATM-1009', name: 'Buxoro-1 (filial binosi)',     branch: '01031' },
+  { id: 'ATM-1010', name: 'Andijon-1 (bozor)',            branch: '01041' },
+  { id: 'ATM-1011', name: "Farg'ona-1 (filial binosi)",   branch: '01051' },
+];
+
+const TERMINALS = [
+  { id: 'POS-2001', name: 'Kassa-1', branch: '01001' },
+  { id: 'POS-2002', name: 'Kassa-2', branch: '01001' },
+  { id: 'POS-2003', name: 'Kassa-1', branch: '01002' },
+  { id: 'POS-2004', name: 'Kassa-1', branch: '01003' },
+  { id: 'POS-2005', name: 'Kassa-1', branch: '01011' },
+  { id: 'POS-2006', name: 'Kassa-1', branch: '01021' },
+  { id: 'POS-2007', name: 'Kassa-2', branch: '01021' },
+  { id: 'POS-2008', name: 'Kassa-1', branch: '01031' },
+  { id: 'POS-2009', name: 'Kassa-1', branch: '01041' },
+  { id: 'POS-2010', name: 'Kassa-1', branch: '01051' },
+];
+
+const NETWORKS = ['UZCARD', 'HUMO'];
+const ATM_TYPES = ['WITHDRAWAL', 'DEPOSIT'];
+const POS_TYPES = ['PURCHASE', 'CASHOUT', 'REFUND'];
+const DECLINE_CODES = ['51', '57', '05', '75', '61'];
+
+function typeLabel(code) {
+  const map = { WITHDRAWAL: 'type_withdrawal', DEPOSIT: 'type_deposit', PURCHASE: 'type_purchase', CASHOUT: 'type_cashout', REFUND: 'type_refund' };
+  return t(map[code] || code);
+}
+function declineLabel(code) { return t('decline_' + code); }
+function maybeDecline(rnd, chance) {
+  if (rnd() >= chance) return null;
+  return DECLINE_CODES[Math.floor(rnd() * DECLINE_CODES.length)];
+}
+
+function branchOf(code) { return BRANCHES.find(b => b.code === code); }
+function regionOf(branchCode) { const b = branchOf(branchCode); return b ? REGIONS.find(r => r.code === b.region) : null; }
+
+function mulberry32(seed) {
+  return function () {
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const NOW = new Date('2026-07-01T09:20:00+05:00');
+
+function maskCard(network, rnd) {
+  const bin = network === 'UZCARD' ? '8600' : '9860';
+  const last = String(Math.floor(rnd() * 9000) + 1000);
+  return `${bin} 12** **** ${last}`;
+}
+function rrn(rnd) { return String(Math.floor(rnd() * 90000000) + 10000000); }
+function guid(rnd) {
+  const hex = () => Math.floor(rnd() * 16).toString(16);
+  const seg = n => Array.from({ length: n }, hex).join('');
+  const variant = ['8', '9', 'a', 'b'][Math.floor(rnd() * 4)];
+  return `${seg(8)}-${seg(4)}-4${seg(3)}-${variant}${seg(3)}-${seg(12)}`;
+}
+
+function injectClearingGaps(list, keyFn, rnd, groupChance) {
+  const groups = {};
+  list.forEach(t => { (groups[keyFn(t)] = groups[keyFn(t)] || []).push(t); });
+  Object.values(groups).forEach(group => {
+    group.sort((a, b) => new Date(a.dateTime) - new Date(b.dateTime));
+    group.forEach((t, idx) => { t.seq = idx + 1; t.seqGroupSize = group.length; t.groupKey = keyFn(t); });
+    if (group.length < 4 || rnd() >= groupChance) return;
+    const confirmed = s => s === 'MATCHED' || s === 'MISMATCHED';
+    const candidates = [];
+    for (let i = 1; i < group.length - 1; i++) {
+      if (confirmed(group[i].status) && confirmed(group[i - 1].status) && confirmed(group[i + 1].status)) candidates.push(i);
+    }
+    if (!candidates.length) return;
+    const pick = group[candidates[Math.floor(rnd() * candidates.length)]];
+    pick.status = 'MISSING_PROCESSOR';
+    pick.processor = null;
+    pick.acquirer = null;
+    pick.exId = null;
+  });
+}
+
+function buildAtmTransactions(rnd) {
+  const list = [];
+  let seq = 1;
+  for (let i = 0; i < 96; i++) {
+    const atm = ATMS[Math.floor(rnd() * ATMS.length)];
+    const branch = branchOf(atm.branch);
+    const region = regionOf(atm.branch);
+    const network = NETWORKS[Math.floor(rnd() * NETWORKS.length)];
+    const type = rnd() < 0.88 ? ATM_TYPES[0] : ATM_TYPES[1];
+    const daysAgo = rnd() * 6.5;
+    const dt = new Date(NOW.getTime() - daysAgo * 86400000);
+    const delayDays = 2 + rnd();
+    const principal = Math.round((rnd() * 4500000 + 100000) / 10000) * 10000;
+    const declineCode = maybeDecline(rnd, 0.09);
+    const commission = declineCode ? 0 : Math.round(principal * 0.012 / 100) * 100;
+
+    const agent = {
+      amount: principal, commission, rrn: rrn(rnd),
+      terminalId: atm.id, merchantId: `MID${atm.id.slice(-4)}${network === 'UZCARD' ? '01' : '02'}`,
+      responseCode: declineCode || '00', declined: !!declineCode,
+    };
+
+    let processor = null, status;
+    const arrived = daysAgo >= delayDays;
+    if (!arrived) {
+      status = 'PENDING';
+    } else if (declineCode) {
+      const codeMismatch = rnd() < 0.05;
+      const procCode = codeMismatch ? DECLINE_CODES[(DECLINE_CODES.indexOf(declineCode) + 1) % DECLINE_CODES.length] : declineCode;
+      processor = {
+        amount: principal, commission: 0, rrn: agent.rrn,
+        receivedDate: new Date(dt.getTime() + delayDays * 86400000).toISOString(),
+        responseCode: procCode, declined: true,
+      };
+      status = codeMismatch ? 'MISMATCHED' : 'MATCHED';
+    } else {
+      let pAmount = principal, pCommission = commission;
+      let mismatched = false;
+      if (rnd() < 0.07) {
+        pAmount = principal - (Math.round(rnd() * 5 + 1) * 10000);
+        mismatched = true;
+      } else if (rnd() < 0.05) {
+        pCommission = Math.round(commission * (rnd() < 0.5 ? 0.5 : 1.6));
+        mismatched = true;
+      }
+      processor = {
+        amount: pAmount, commission: pCommission, rrn: agent.rrn,
+        receivedDate: new Date(dt.getTime() + delayDays * 86400000).toISOString(),
+        responseCode: '00', declined: false,
+      };
+      status = mismatched ? 'MISMATCHED' : 'MATCHED';
+    }
+
+    list.push({
+      id: `ATX-${String(seq++).padStart(5, '0')}`,
+      cmId: agent ? guid(rnd) : null, exId: processor ? guid(rnd) : null,
+      dateTime: dt.toISOString(),
+      atmId: atm.id, atmName: atm.name, branchCode: branch.code, branchName: branch.name,
+      regionCode: region.code, regionName: region.name,
+      network, cardMasked: maskCard(network, rnd), type,
+      agent, processor, status,
+    });
+  }
+
+  injectClearingGaps(list, t => t.atmId + '_' + t.network, rnd, 0.5);
+
+  const extraAtm = ATMS[3], extraBranch = branchOf(extraAtm.branch), extraRegion = regionOf(extraAtm.branch);
+  for (let i = 0; i < 3; i++) {
+    const dt = new Date(NOW.getTime() - (3.2 + i) * 86400000);
+    const network = i % 2 === 0 ? 'UZCARD' : 'HUMO';
+    const principal = 250000 + i * 150000;
+    list.push({
+      id: `ATX-${String(seq++).padStart(5, '0')}`,
+      cmId: null, exId: guid(rnd),
+      dateTime: dt.toISOString(),
+      atmId: extraAtm.id, atmName: extraAtm.name, branchCode: extraBranch.code, branchName: extraBranch.name,
+      regionCode: extraRegion.code, regionName: extraRegion.name,
+      network, cardMasked: maskCard(network, rnd), type: ATM_TYPES[0],
+      agent: null,
+      processor: { amount: principal, commission: Math.round(principal * 0.00012) * 100, rrn: rrn(rnd), receivedDate: new Date(dt.getTime() + 2.5 * 86400000).toISOString(), responseCode: '00', declined: false },
+      status: 'MISSING_AGENT',
+    });
+  }
+
+  return list.sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
+}
+
+function buildKassaTransactions(rnd) {
+  const list = [];
+  let seq = 1;
+  for (let i = 0; i < 64; i++) {
+    const term = TERMINALS[Math.floor(rnd() * TERMINALS.length)];
+    const branch = branchOf(term.branch);
+    const region = regionOf(term.branch);
+    const network = NETWORKS[Math.floor(rnd() * NETWORKS.length)];
+    const type = POS_TYPES[Math.floor(rnd() * POS_TYPES.length)];
+    const daysAgo = rnd() * 6.5;
+    const dt = new Date(NOW.getTime() - daysAgo * 86400000);
+    const delayDays = 2 + rnd();
+    const sign = type === 'REFUND' ? -1 : 1;
+    const principal = sign * Math.round((rnd() * 3200000 + 50000) / 5000) * 5000;
+    const declineCode = type === 'REFUND' ? null : maybeDecline(rnd, 0.09);
+    const commission = declineCode ? 0 : Math.abs(Math.round(principal * 0.008 / 100) * 100);
+
+    const branchLocal = {
+      amount: principal, commission, rrn: rrn(rnd),
+      terminalId: term.id, cashierName: ['Gulnora Karimova', 'Azizbek Shodiyev', 'Dilnoza Yusupova', 'Jasur Rahimov'][Math.floor(rnd() * 4)],
+      responseCode: declineCode || '00', declined: !!declineCode,
+    };
+
+    let acquirer = null, status;
+    const arrived = daysAgo >= delayDays;
+    if (!arrived) {
+      status = 'PENDING';
+    } else if (declineCode) {
+      const codeMismatch = rnd() < 0.05;
+      const procCode = codeMismatch ? DECLINE_CODES[(DECLINE_CODES.indexOf(declineCode) + 1) % DECLINE_CODES.length] : declineCode;
+      acquirer = {
+        amount: principal, commission: 0, rrn: branchLocal.rrn,
+        receivedDate: new Date(dt.getTime() + delayDays * 86400000).toISOString(),
+        responseCode: procCode, declined: true,
+      };
+      status = codeMismatch ? 'MISMATCHED' : 'MATCHED';
+    } else {
+      let aAmount = principal, aCommission = commission;
+      let mismatched = false;
+      if (rnd() < 0.08) { aAmount = principal - Math.sign(principal) * (Math.round(rnd() * 4 + 1) * 5000); mismatched = true; }
+      acquirer = {
+        amount: aAmount, commission: aCommission, rrn: branchLocal.rrn,
+        receivedDate: new Date(dt.getTime() + delayDays * 86400000).toISOString(),
+        responseCode: '00', declined: false,
+      };
+      status = mismatched ? 'MISMATCHED' : 'MATCHED';
+    }
+
+    list.push({
+      id: `KTX-${String(seq++).padStart(5, '0')}`,
+      cmId: branchLocal ? guid(rnd) : null, exId: acquirer ? guid(rnd) : null,
+      dateTime: dt.toISOString(),
+      terminalId: term.id, terminalName: term.name, branchCode: branch.code, branchName: branch.name,
+      regionCode: region.code, regionName: region.name,
+      network, cardMasked: maskCard(network, rnd), type,
+      branchLocal, acquirer, status,
+    });
+  }
+
+  injectClearingGaps(list, t => t.terminalId + '_' + t.network, rnd, 0.5);
+
+  const extraTerm = TERMINALS[2], extraBranch = branchOf(extraTerm.branch), extraRegion = regionOf(extraTerm.branch);
+  for (let i = 0; i < 2; i++) {
+    const dt = new Date(NOW.getTime() - (3.6 + i * 0.7) * 86400000);
+    const network = i % 2 === 0 ? 'UZCARD' : 'HUMO';
+    const principal = 180000 + i * 220000;
+    list.push({
+      id: `KTX-${String(seq++).padStart(5, '0')}`,
+      cmId: null, exId: guid(rnd),
+      dateTime: dt.toISOString(),
+      terminalId: extraTerm.id, terminalName: extraTerm.name, branchCode: extraBranch.code, branchName: extraBranch.name,
+      regionCode: extraRegion.code, regionName: extraRegion.name,
+      network, cardMasked: maskCard(network, rnd), type: 'PURCHASE',
+      branchLocal: null,
+      acquirer: { amount: principal, commission: Math.round(principal * 0.008 / 100) * 100, rrn: rrn(rnd), receivedDate: new Date(dt.getTime() + 2.5 * 86400000).toISOString(), responseCode: '00', declined: false },
+      status: 'MISSING_AGENT',
+    });
+  }
+
+  return list.sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
+}
+
+const DEFAULT_DATA_FACTORY = () => {
+  const rnd = mulberry32(20260701);
+  return {
+    atm: buildAtmTransactions(rnd),
+    kassa: buildKassaTransactions(rnd),
+  };
+};
+
+const STORE_KEY = 'atmKassaReconMock_v2';
+
+const Store = {
+  _data: null,
+  load() {
+    if (this._data) return this._data;
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) { this._data = JSON.parse(raw); return this._data; }
+    } catch (e) { /* corrupt — re-seed */ }
+    this._data = DEFAULT_DATA_FACTORY();
+    this.save();
+    return this._data;
+  },
+  save() { localStorage.setItem(STORE_KEY, JSON.stringify(this._data)); },
+  reset() { localStorage.removeItem(STORE_KEY); this._data = null; return this.load(); },
+  get(key) { return this.load()[key]; },
+  set(key, value) { this.load()[key] = value; this.save(); },
+};
+
+function fmtAmount(n, decimals = 0) {
+  if (n == null) return '—';
+  const locale = getLang() === 'ru' ? 'ru-RU' : 'uz-UZ';
+  return n.toLocaleString(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).replace(/,/g, ' ');
+}
+function fmtDateTime(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  const pad = n => String(n).padStart(2, '0');
+  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function daysBetween(iso) { return Math.floor((NOW - new Date(iso)) / 86400000); }
+function toLocalDatetimeValue(iso) {
+  const d = new Date(iso);
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+const STATUS_COLOR = {
+  MATCHED: 'green',
+  PENDING: 'amber',
+  MISMATCHED: 'rose',
+  MISSING_PROCESSOR: 'purple',
+  MISSING_AGENT: 'blue',
+};
+const STATUS_ORDER = ['', 'MATCHED', 'PENDING', 'MISMATCHED', 'MISSING_PROCESSOR', 'MISSING_AGENT'];
+
+function statusPill(status) {
+  const color = STATUS_COLOR[status] || 'slate';
+  const label = t('status_label_' + status) || status;
+  return `<span class="pill pill-${color}"><span class="dot"></span>${label}</span>`;
+}
+function netBadge(network) {
+  return `<span class="net-badge ${network.toLowerCase()}">${network}</span>`;
+}
+function outcomePill(rec) {
+  if (!rec) return `<span class="muted">—</span>`;
+  if (!rec.declined) return `<span class="pill pill-green"><span class="dot"></span>${t('outcome_approved')}</span>`;
+  return `<span class="pill pill-slate"><span class="dot"></span>${t('outcome_declined')} · ${rec.responseCode}</span>`;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function getResolution(tx) { return tx.resolution || { status: 'OPEN', note: null, resolvedAt: null }; }
+
+function caseStatusCell(tx) {
+  if (tx.status === 'MATCHED') return `<span class="muted">—</span>`;
+  const res = getResolution(tx);
+  const pill = res.status === 'RESOLVED'
+    ? `<span class="pill pill-green"><span class="dot"></span>${t('resolution_resolved')}</span>`
+    : `<span class="pill pill-amber"><span class="dot"></span>${t('resolution_open')}</span>`;
+  if (!res.note) return pill;
+  const preview = res.note.length > 10 ? res.note.slice(0, 10) + '…' : res.note;
+  return `${pill}<div class="note-preview" title="${escapeHtml(res.note)}">${escapeHtml(preview)}</div>`;
+}
+
+function resolutionSectionHtml(tx) {
+  if (tx.status === 'MATCHED') return '';
+  const res = getResolution(tx);
+  const isResolved = res.status === 'RESOLVED';
+  const pill = isResolved
+    ? `<span class="pill pill-green"><span class="dot"></span>${t('resolution_resolved')}</span>`
+    : `<span class="pill pill-amber"><span class="dot"></span>${t('resolution_open')}</span>`;
+  return `
+    <div class="label" style="margin: 18px 0 8px;">${t('label_case_status')}</div>
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom: ${res.note ? '8px' : '0'};">
+      ${pill}
+      ${isResolved && res.resolvedAt ? `<span class="muted" style="font-size:12px;">${fmtDateTime(res.resolvedAt)}</span>` : ''}
+    </div>
+    ${res.note ? `<div class="res-note-box">${escapeHtml(res.note)}</div>` : ''}
+  `;
+}
+
+function openStatusModal(kind, id) {
+  const tx = Store.get(kind).find(x => x.id === id);
+  if (!tx) return;
+  const res = getResolution(tx);
+  closeStatusModal();
+
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.id = 'statusModalOverlay';
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) closeStatusModal(); });
+
+  const box = document.createElement('div');
+  box.className = 'modal-box';
+  box.innerHTML = `
+    <div class="modal-header">
+      <h3>${t('modal_change_status_title')} · <span class="mono">${id}</span></h3>
+      <button class="close-btn" onclick="closeStatusModal()">${ICONS.close}</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <label>${t('label_case_status')}</label>
+        <select class="input" id="modalResStatus">
+          <option value="OPEN" ${res.status !== 'RESOLVED' ? 'selected' : ''}>${t('resolution_open')}</option>
+          <option value="RESOLVED" ${res.status === 'RESOLVED' ? 'selected' : ''}>${t('resolution_resolved')}</option>
+        </select>
+      </div>
+      <div class="form-row" style="margin-top:12px;">
+        <label>${t('label_case_note')} <span style="color:var(--rose)">*</span></label>
+        <textarea class="input" id="modalResNote" rows="4" placeholder="${t('case_note_placeholder')}">${res.note ? escapeHtml(res.note) : ''}</textarea>
+        <div class="input-error" id="modalResNoteError" style="display:none;">${t('error_note_required')}</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeStatusModal()">${t('btn_cancel')}</button>
+      <button class="btn btn-primary" onclick="RC.confirmStatusModal('${kind}','${id}')">${t('btn_confirm')}</button>
+    </div>
+  `;
+  overlay.appendChild(box);
+  document.body.appendChild(overlay);
+  requestAnimationFrame(() => overlay.classList.add('open'));
+}
+function closeStatusModal() {
+  const overlay = document.getElementById('statusModalOverlay');
+  if (overlay) { overlay.classList.remove('open'); setTimeout(() => overlay.remove(), 150); }
+}
+window.closeStatusModal = closeStatusModal;
+
+function confirmStatusModal(kind, id) {
+  const note = document.getElementById('modalResNote').value.trim();
+  if (!note) { document.getElementById('modalResNoteError').style.display = 'block'; return; }
+  const status = document.getElementById('modalResStatus').value;
+  const tx = Store.get(kind).find(x => x.id === id);
+  if (!tx) return;
+  tx.resolution = { status, note, resolvedAt: status === 'RESOLVED' ? new Date().toISOString() : null };
+  Store.save();
+  closeStatusModal();
+  toast(status === 'RESOLVED' ? t('toast_resolution_saved') : t('toast_resolution_updated'));
+  const detailWasOpen = !!document.getElementById('slideoverPanel');
+  if (window.__refreshList) window.__refreshList();
+  if (detailWasOpen && window.__reopenDetail) window.__reopenDetail(kind, id);
+}
+
+function renderStatusTabs(containerId, txs, active, onChange) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = STATUS_ORDER.map(st => {
+    const count = st === '' ? txs.length : txs.filter(t => t.status === st).length;
+    const label = st === '' ? t('status_all') : t('status_label_' + st);
+    const cls = st === '' ? 'all' : 'c-' + STATUS_COLOR[st];
+    const dot = st === '' ? '' : `<span class="tdot t-${STATUS_COLOR[st]}"></span>`;
+    return `<button type="button" class="status-tab ${cls} ${st === active ? 'active' : ''}" data-status="${st}">${dot}${label}<span class="cnt">${count}</span></button>`;
+  }).join('');
+  el.querySelectorAll('.status-tab').forEach(btn => btn.addEventListener('click', () => onChange(btn.dataset.status)));
+}
+
+const CASE_ORDER = ['', 'OPEN', 'RESOLVED'];
+const CASE_COLOR = { OPEN: 'amber', RESOLVED: 'green' };
+function hasCaseWorkflow(tx) { return tx.status === 'MISMATCHED' || tx.status === 'MISSING_PROCESSOR' || tx.status === 'MISSING_AGENT'; }
+function caseLabel(code) {
+  if (code === 'OPEN') return t('resolution_open');
+  if (code === 'RESOLVED') return t('resolution_resolved');
+  return t('status_all');
+}
+function matchesCase(tx, code) {
+  if (!code) return true;
+  if (!hasCaseWorkflow(tx)) return false;
+  return getResolution(tx).status === code;
+}
+function renderCaseTabs(containerId, txs, active, onChange, disabled) {
+  const el = document.getElementById(containerId);
+  const workflowTxs = txs.filter(hasCaseWorkflow);
+  el.innerHTML = CASE_ORDER.map(code => {
+    const count = code === '' ? workflowTxs.length : workflowTxs.filter(t => matchesCase(t, code)).length;
+    const cls = code === '' ? 'all' : 'c-' + CASE_COLOR[code];
+    const dot = code === '' ? '' : `<span class="tdot t-${CASE_COLOR[code]}"></span>`;
+    return `<button type="button" class="status-tab ${cls} ${code === active ? 'active' : ''}" data-case="${code}" ${disabled ? 'disabled' : ''}>${dot}${caseLabel(code)}<span class="cnt">${count}</span></button>`;
+  }).join('');
+  el.classList.toggle('disabled', !!disabled);
+  if (!disabled) {
+    el.querySelectorAll('.status-tab').forEach(btn => btn.addEventListener('click', () => onChange(btn.dataset.case)));
+  }
+}
+
+function renderPagination(containerId, totalItems, pageSize, currentPage, onChange) {
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  currentPage = Math.min(Math.max(1, currentPage), totalPages);
+  const el = document.getElementById(containerId);
+  if (!el) return currentPage;
+
+  const pages = [];
+  if (totalPages <= 7) {
+    for (let p = 1; p <= totalPages; p++) pages.push(p);
+  } else {
+    pages.push(1);
+    if (currentPage > 3) pages.push('…');
+    for (let p = Math.max(2, currentPage - 1); p <= Math.min(totalPages - 1, currentPage + 1); p++) pages.push(p);
+    if (currentPage < totalPages - 2) pages.push('…');
+    pages.push(totalPages);
+  }
+
+  el.innerHTML = `
+    <button class="pgbtn" ${currentPage <= 1 ? 'disabled' : ''} data-page="${currentPage - 1}">←</button>
+    ${pages.map(p => p === '…'
+      ? `<button class="pgbtn" disabled>…</button>`
+      : `<button class="pgbtn ${p === currentPage ? 'cur' : ''}" data-page="${p}">${p}</button>`
+    ).join('')}
+    <button class="pgbtn" ${currentPage >= totalPages ? 'disabled' : ''} data-page="${currentPage + 1}">→</button>
+  `;
+  el.querySelectorAll('button[data-page]:not(:disabled)').forEach(btn => btn.addEventListener('click', () => onChange(Number(btn.dataset.page))));
+  return currentPage;
+}
+
+function exportButtonsHtml() {
+  return `
+    <button class="btn btn-secondary" onclick="RC.toast(RC.tf('toast_export','Excel'))">${ICONS.download}${t('btn_export_excel')}</button>
+    <button class="btn btn-secondary" onclick="RC.toast(RC.tf('toast_export','PDF'))">${ICONS.download}${t('btn_export_pdf')}</button>
+  `;
+}
+
+const PAGES = {
+  dashboard: { titleKey: 'page_dashboard_title' },
+  atm:       { titleKey: 'page_atm_title' },
+  kassa:     { titleKey: 'page_kassa_title' },
+  branches:  { titleKey: 'page_branches_title' },
+};
+const PAGE_META = {};
+
+function registerPage(key, meta) { PAGE_META[key] = meta; }
+
+function pendingCount(txs) { return txs.filter(t => t.status === 'PENDING').length; }
+function issueCount(txs) { return txs.filter(t => t.status === 'MISMATCHED' || t.status === 'MISSING_PROCESSOR' || t.status === 'MISSING_AGENT').length; }
+
+function renderShell() {
+  const data = Store.load();
+  const lang = getLang();
+
+  const atmIssues = issueCount(data.atm);
+  const kassaIssues = issueCount(data.kassa);
+  const atmPending = pendingCount(data.atm);
+  const kassaPending = pendingCount(data.kassa);
+  const collapsed = localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true';
+  const activeKey = location.hash.slice(1) || 'dashboard';
+
+  const sidebar = `
+    <aside class="sidebar ${collapsed ? 'collapsed' : ''}">
+      <div class="brand">
+        <div class="brand-mark">XB</div>
+        <div class="brand-text">
+          <div class="brand-name">${t('brand_name')}</div>
+          <div class="brand-sub">${t('brand_sub')}</div>
+        </div>
+        <button type="button" class="sidebar-toggle" onclick="RC.toggleSidebar()" title="${t('btn_toggle_sidebar')}">${ICONS.sidebarToggle}</button>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-title">${t('nav_section_monitor')}</div>
+        ${navLink('dashboard', ICONS.dashboard, t('nav_dashboard'), null)}
+        ${navLink('atm', ICONS.atm, t('nav_atm'), atmIssues ? { value: atmIssues, kind: 'danger' } : (atmPending ? { value: atmPending, kind: 'warn' } : null))}
+        ${navLink('kassa', ICONS.kassa, t('nav_kassa'), kassaIssues ? { value: kassaIssues, kind: 'danger' } : (kassaPending ? { value: kassaPending, kind: 'warn' } : null))}
+        ${navLink('branches', ICONS.branches, t('nav_branches'), null)}
+      </div>
+    </aside>
+  `;
+
+  const now = new Date();
+  const bankDay = now.toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'uz-UZ', { day: '2-digit', month: '2-digit', year: 'numeric' })
+    + ' ' + now.toLocaleTimeString(lang === 'ru' ? 'ru-RU' : 'uz-UZ', { hour: '2-digit', minute: '2-digit' });
+  const nextLang = lang === 'uz' ? 'ru' : 'uz';
+  const themeIcon = THEME_ICONS[getTheme()];
+
+  const sessionInfoBar = `
+    <div class="session-info-bar">
+      <span class="sib-branch"><b>${t('sidebar_agent_label')}</b> ${t('sidebar_agent_status')}</span>
+      <span class="sib-fields">
+        <span><b>${t('sidebar_network_label')}</b> ${t('sidebar_network_delay')}</span>
+        <span><b>${t('sidebar_sync_label')}</b> ${t('sidebar_sync_time')}</span>
+        <span><b>${t('info_strip_user')}:</b> ${t('user_name')}</span>
+        <span><b>${t('info_strip_date')}:</b> <span class="mono">${bankDay}</span></span>
+      </span>
+    </div>
+  `;
+
+  const topbar = `
+    <header class="topbar">
+      <div class="spacer"></div>
+      <button type="button" class="icon-btn" id="themeToggleBtn" onclick="RC.toggleTheme()" title="${t('theme_toggle_title')}">${themeIcon}</button>
+      <button type="button" class="icon-btn lang-toggle" onclick="RC.setLang('${nextLang}')" title="${t('lang_toggle_title')}">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.7 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.7-3.8-9s1.3-6.5 3.8-9z"/></svg>
+        <span>${lang.toUpperCase()}</span>
+      </button>
+      <div class="admin-chip">
+        <div class="av">AZ</div>
+        <div class="info"><b>${t('user_name')}</b><span>${t('user_role')}</span></div>
+      </div>
+    </header>
+  `;
+
+  const main = document.querySelector('main.main');
+  document.body.insertAdjacentHTML('afterbegin', `<div class="shell ${collapsed ? 'sidebar-collapsed' : ''}">${sidebar}<div class="main-col"><div></div></div></div>`);
+  const shell = document.body.firstElementChild;
+  const mainCol = shell.querySelector('.main-col');
+  mainCol.innerHTML = sessionInfoBar + topbar;
+  if (main) mainCol.appendChild(main);
+
+  function navLink(key, icon, label, badge) {
+    const isActive = activeKey === key;
+    const badgeHtml = badge
+      ? (typeof badge === 'object'
+          ? `<span class="nav-count ${badge.kind || ''}">${badge.value}</span>`
+          : `<span class="nav-count">${badge}</span>`)
+      : '';
+    return `<a class="nav-item ${isActive ? 'active' : ''}" href="#${key}" data-page="${key}" title="${label}"><span class="nav-icon">${icon}</span><span class="nav-label">${label}</span>${badgeHtml}</a>`;
+  }
+}
+
+function setPageHeader(pageKey) {
+  const meta = PAGE_META[pageKey] || {};
+  document.getElementById('pageHeaderTitle').textContent = t(PAGES[pageKey].titleKey);
+  const subEl = document.getElementById('pageHeaderSub');
+  if (meta.sub) { subEl.style.display = ''; subEl.innerHTML = meta.sub; } else { subEl.style.display = 'none'; subEl.innerHTML = ''; }
+  document.getElementById('pageHeaderActions').innerHTML = meta.actions || '';
+}
+
+function navigateTo(pageKey) {
+  if (!PAGES[pageKey]) pageKey = 'dashboard';
+  document.querySelectorAll('.page-view').forEach(el => el.classList.toggle('active', el.dataset.page === pageKey));
+  document.querySelectorAll('.nav-item[data-page]').forEach(a => a.classList.toggle('active', a.dataset.page === pageKey));
+  setPageHeader(pageKey);
+  const meta = PAGE_META[pageKey] || {};
+  window.__refreshList = meta.refresh || null;
+  window.__reopenDetail = meta.reopenDetail || null;
+  document.title = `${t('brand_name')} — ${t(PAGES[pageKey].titleKey)}`;
+}
+window.addEventListener('hashchange', () => navigateTo(location.hash.slice(1) || 'dashboard'));
+
+function toast(msg, kind = 'success') {
+  let host = document.querySelector('.toast-container');
+  if (!host) {
+    host = document.createElement('div');
+    host.className = 'toast-container';
+    document.body.appendChild(host);
+  }
+  const el = document.createElement('div');
+  el.className = `toast ${kind}`;
+  el.textContent = msg;
+  host.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .2s'; }, 2500);
+  setTimeout(() => el.remove(), 2900);
+}
+
+function slideoverOpen({ title, sub, body, footer }) {
+  closeSlideover();
+  const overlay = document.createElement('div');
+  overlay.className = 'slideover-overlay';
+  overlay.id = 'slideoverOverlay';
+  overlay.onclick = closeSlideover;
+  document.body.appendChild(overlay);
+
+  const panel = document.createElement('aside');
+  panel.className = 'slideover';
+  panel.id = 'slideoverPanel';
+  panel.innerHTML = `
+    <div class="slideover-header">
+      <div>
+        <h2 class="slideover-title">${title}</h2>
+        ${sub ? `<div class="slideover-sub">${sub}</div>` : ''}
+      </div>
+      <button class="close-btn" onclick="closeSlideover()">${ICONS.close}</button>
+    </div>
+    <div class="slideover-body">${body}</div>
+    ${footer ? `<div class="slideover-footer">${footer}</div>` : ''}
+  `;
+  document.body.appendChild(panel);
+  requestAnimationFrame(() => { overlay.classList.add('open'); panel.classList.add('open'); });
+}
+function closeSlideover() {
+  const overlay = document.getElementById('slideoverOverlay');
+  const panel = document.getElementById('slideoverPanel');
+  if (overlay) { overlay.classList.remove('open'); setTimeout(() => overlay.remove(), 200); }
+  if (panel) { panel.classList.remove('open'); setTimeout(() => panel.remove(), 200); }
+}
+window.closeSlideover = closeSlideover;
+
+function buildCompareBody(tx, opts) {
+  const localLabel = opts.localLabel, localRec = opts.local, procLabel = opts.procLabel, procRec = opts.proc;
+  const daysAgo = daysBetween(tx.dateTime);
+
+  let banner = '';
+  if (tx.status === 'PENDING') {
+    banner = `<div class="banner warn">${ICONS.clock}<div><div class="banner-title">${t('detail_pending_title')}</div><div class="banner-text">${tf('detail_pending_text', localLabel, procLabel, daysAgo)}</div></div></div>`;
+  } else if (tx.status === 'MISSING_PROCESSOR') {
+    banner = `<div class="banner danger">${ICONS.warn}<div><div class="banner-title">${t('detail_gap_title')}</div><div class="banner-text">${tf('detail_gap_text', localLabel, procLabel)}</div></div></div>`;
+  } else if (tx.status === 'MISSING_AGENT') {
+    banner = `<div class="banner warn">${ICONS.warn}<div><div class="banner-title">${tf('detail_missing_agent_title', localLabel)}</div><div class="banner-text">${tf('detail_missing_agent_text', localLabel, procLabel)}</div></div></div>`;
+  } else if (tx.status === 'MISMATCHED') {
+    banner = `<div class="banner danger">${ICONS.warn}<div><div class="banner-title">${t('detail_mismatch_title')}</div><div class="banner-text">${t('detail_mismatch_text')}</div></div></div>`;
+  } else {
+    banner = `<div class="banner info">${ICONS.info}<div><div class="banner-title">${t('detail_matched_title')}</div><div class="banner-text">${tf('detail_matched_text', localLabel, procLabel)}</div></div></div>`;
+  }
+
+  const rows = [
+    { label: t('label_principal'), a: localRec?.amount, b: procRec?.amount },
+    { label: t('label_commission'), a: localRec?.commission, b: procRec?.commission },
+  ];
+
+  return `
+    ${banner}
+    <div class="spacer-sm"></div>
+    <div style="display:flex; gap:8px; margin-bottom: 16px; flex-wrap: wrap;">
+      ${statusPill(tx.status)} ${outcomePill(localRec)} ${netBadge(tx.network)}
+      <span class="pill pill-slate"><span class="card">${ICONS.card}</span>${tx.cardMasked}</span>
+    </div>
+
+    <div class="label" style="margin-bottom: 8px;">${t('label_raw_rows')}</div>
+    <table class="cmp-table">
+      <thead><tr><th>${t('th_type')}</th><th>${localLabel}</th><th>${procLabel}</th></tr></thead>
+      <tbody>
+        ${rows.map(r => `<tr><td>${r.label}</td><td class="tnum">${r.a != null ? fmtAmount(r.a) + ' UZS' : '<span class="muted">—</span>'}</td><td class="tnum ${r.a != null && r.b != null && r.a !== r.b ? 'diff' : (r.b != null ? '' : '')}">${r.b != null ? fmtAmount(r.b) + ' UZS' : `<span class="muted">${tx.status === 'PENDING' ? t('label_pending_short') : '—'}</span>`}</td></tr>`).join('')}
+        <tr><td>${t('label_rrn')}</td><td class="mono">${localRec?.rrn || '—'}</td><td class="mono">${procRec?.rrn || '—'}</td></tr>
+      </tbody>
+    </table>
+
+    <div class="label" style="margin: 18px 0 8px;">${t('label_location')}</div>
+    <dl class="kv">
+      <dt>${t('label_datetime')}</dt><dd class="tnum">${fmtDateTime(tx.dateTime)}</dd>
+      <dt>${t('label_region')}</dt><dd>${tx.regionName}</dd>
+      <dt>${t('label_branch')}</dt><dd>${tx.branchName} <span class="mono muted">(${tx.branchCode})</span></dd>
+      <dt>${opts.deviceLabel}</dt><dd class="mono">${opts.deviceId} <span class="muted">· ${opts.deviceName}</span></dd>
+      <dt>${t('label_type')}</dt><dd>${typeLabel(tx.type)}</dd>
+      <dt>${t('label_cm_id')}</dt><dd class="mono muted">${tx.cmId || '—'}</dd>
+      <dt>${t('label_ex_id')}</dt><dd class="mono muted">${tx.exId || '—'}</dd>
+    </dl>
+
+    ${procRec?.receivedDate ? `
+    <div class="label" style="margin: 18px 0 8px;">${t('label_clearing_report')}</div>
+    <dl class="kv">
+      <dt>${t('label_received_date')}</dt><dd class="tnum">${fmtDateTime(procRec.receivedDate)}</dd>
+      <dt>${t('label_response_code')}</dt><dd class="mono" style="color:${procRec.declined ? 'var(--rose)' : 'var(--green)'}">${procRec.responseCode}${procRec.declined ? ' · ' + declineLabel(procRec.responseCode) : ''}</dd>
+    </dl>` : ''}
+
+    ${resolutionSectionHtml(tx)}
+  `;
+}
+
+window.RC = {
+  Store, ICONS, PAGES, REGIONS, BRANCHES, ATMS, TERMINALS, ATM_TYPES, POS_TYPES, NETWORKS,
+  t, tf, getLang, setLang, typeLabel, declineLabel,
+  fmtAmount, fmtDateTime, toLocalDatetimeValue, daysBetween, statusPill, netBadge, outcomePill, renderStatusTabs, renderPagination, exportButtonsHtml,
+  caseStatusCell, getResolution, matchesCase, renderCaseTabs, openStatusModal, closeStatusModal, confirmStatusModal, toggleSidebar, toggleTheme,
+  renderShell, registerPage, navigateTo, toast, slideoverOpen, closeSlideover, buildCompareBody,
+  pendingCount, issueCount,
+};
+</script>
+<script id="dashboard-script">
+(function(){
+document.getElementById('dash-ctxBannerText').innerHTML = RC.t('banner_context_text');
+document.getElementById('dash-lBranch').textContent = RC.t('f_branch');
+document.getElementById('dash-lDevice').textContent = RC.t('f_device');
+document.getElementById('dash-fDevice').title = RC.t('f_device_disabled_hint');
+document.getElementById('dash-lDateRange').textContent = RC.t('f_date_range');
+document.getElementById('dash-fDateFrom').title = RC.t('f_date_from');
+document.getElementById('dash-fDateTo').title = RC.t('f_date_to');
+document.getElementById('dash-btnSearch').textContent = RC.t('btn_search');
+document.getElementById('dash-btnClear').textContent = RC.t('btn_clear');
+document.querySelector('#dash-fBranch option[value=""]').textContent = RC.t('f_all');
+document.querySelector('#dash-fDevice option[value=""]').textContent = RC.t('f_all');
+document.getElementById('dash-statusCardTitle').textContent = RC.t('card_status_title');
+document.getElementById('dash-statusCardSub').textContent = RC.t('card_status_sub');
+document.getElementById('dash-trendCardTitle').textContent = RC.t('card_trend_title');
+document.getElementById('dash-trendCardSub').textContent = RC.t('card_trend_sub');
+document.getElementById('dash-branchCardTitle').textContent = RC.t('card_branch_title');
+document.getElementById('dash-branchCardSub').textContent = RC.t('card_branch_sub');
+document.getElementById('dash-branchCardLink').textContent = RC.t('link_all');
+document.getElementById('dash-thBranch').textContent = RC.t('th_branch');
+document.getElementById('dash-thRegion').textContent = RC.t('th_region');
+document.getElementById('dash-thIssues').textContent = RC.t('th_issues');
+document.getElementById('dash-thPending').textContent = RC.t('th_pending_col');
+document.getElementById('dash-gapCardTitle').textContent = RC.t('card_gap_title');
+document.getElementById('dash-gapCardSub').textContent = RC.t('card_gap_sub');
+
+const data = RC.Store.load();
+const allAtm = data.atm, allKassa = data.kassa;
+
+document.getElementById('dash-fBranch').innerHTML += RC.BRANCHES.map(b => `<option value="${b.code}">${b.name}</option>`).join('');
+
+let currentSource = ''; // '' = barchasi, 'ATM', 'KASSA'
+
+function matchesCommon(t, kind) {
+  const fBranch = document.getElementById('dash-fBranch').value;
+  const fDevice = document.getElementById('dash-fDevice').value;
+  const fDateFrom = document.getElementById('dash-fDateFrom').value;
+  const fDateTo = document.getElementById('dash-fDateTo').value;
+
+  if (fBranch && t.branchCode !== fBranch) return false;
+  if (fDevice && currentSource === kind) {
+    const devId = kind === 'ATM' ? t.atmId : t.terminalId;
+    if (devId !== fDevice) return false;
+  }
+  if (fDateFrom && RC.toLocalDatetimeValue(t.dateTime) < fDateFrom) return false;
+  if (fDateTo && RC.toLocalDatetimeValue(t.dateTime) > fDateTo) return false;
+  return true;
+}
+
+function getFilteredAtm() { return allAtm.filter(t => matchesCommon(t, 'ATM')); }
+function getFilteredKassa() { return allKassa.filter(t => matchesCommon(t, 'KASSA')); }
+function activeAtm() { return currentSource === 'KASSA' ? [] : getFilteredAtm(); }
+function activeKassa() { return currentSource === 'ATM' ? [] : getFilteredKassa(); }
+
+function refreshDeviceSelect() {
+  const sel = document.getElementById('dash-fDevice');
+  sel.disabled = !currentSource;
+  const opts = currentSource === 'ATM' ? RC.ATMS : currentSource === 'KASSA' ? RC.TERMINALS : [];
+  sel.innerHTML = `<option value="">${RC.t('f_all')}</option>` + opts.map(o => `<option value="${o.id}">${o.name}</option>`).join('');
+}
+
+function renderSourceTabs() {
+  const items = [
+    { value: '', label: RC.t('status_all'), count: getFilteredAtm().length + getFilteredKassa().length },
+    { value: 'ATM', label: RC.t('source_atm'), count: getFilteredAtm().length },
+    { value: 'KASSA', label: RC.t('source_kassa'), count: getFilteredKassa().length },
+  ];
+  document.getElementById('dash-sourceTabs').innerHTML = items.map(it => `
+    <button type="button" class="status-tab all ${it.value === currentSource ? 'active' : ''}" data-src="${it.value}">${it.label}<span class="cnt">${it.count}</span></button>
+  `).join('');
+  document.querySelectorAll('#dash-sourceTabs .status-tab').forEach(btn => btn.addEventListener('click', () => {
+    currentSource = btn.dataset.src;
+    refreshDeviceSelect();
+    dashApplyFilters();
+  }));
+}
+
+function dashApplyFilters() {
+  dashRenderAll();
+}
+
+function dashClearFilters() {
+  currentSource = '';
+  document.getElementById('dash-fBranch').value = '';
+  document.getElementById('dash-fDateFrom').value = '';
+  document.getElementById('dash-fDateTo').value = '';
+  refreshDeviceSelect();
+  dashRenderAll();
+  RC.toast(RC.t('toast_filters_cleared'));
+}
+
+function statsOf(txs) {
+  const total = txs.length;
+  const matched = txs.filter(t => t.status === 'MATCHED').length;
+  const pending = txs.filter(t => t.status === 'PENDING').length;
+  const mismatched = txs.filter(t => t.status === 'MISMATCHED').length;
+  const missingProc = txs.filter(t => t.status === 'MISSING_PROCESSOR').length;
+  const missingAgent = txs.filter(t => t.status === 'MISSING_AGENT').length;
+  return { total, matched, pending, mismatched, missingProc, missingAgent, issues: mismatched + missingProc + missingAgent };
+}
+
+function renderKPIs() {
+  const a = statsOf(activeAtm()), k = statsOf(activeKassa());
+  const total = a.total + k.total;
+  const matched = a.matched + k.matched;
+  const pending = a.pending + k.pending;
+  const mismatched = a.mismatched + k.mismatched;
+  const gaps = a.missingProc + a.missingAgent + k.missingProc + k.missingAgent;
+  const matchPct = total ? ((matched / total) * 100).toFixed(1) : 0;
+  document.getElementById('dash-kpiRow').innerHTML = `
+    <div class="grid-5">
+      <div class="kpi">
+        <div class="kpi-label">${RC.t('kpi_total')}</div>
+        <div class="kpi-value tnum">${total}</div>
+        <div class="kpi-trend"><span>${RC.tf('kpi_total_hint', a.total, k.total)}</span></div>
+      </div>
+      <div class="kpi ok">
+        <div class="kpi-label">${RC.t('kpi_match_rate')}</div>
+        <div class="kpi-value tnum">${matchPct}%</div>
+        <div class="kpi-trend"><span class="delta up">${matched}</span><span>${RC.t('kpi_match_rate_hint')}</span></div>
+      </div>
+      <div class="kpi warn">
+        <div class="kpi-label">${RC.t('kpi_pending')}</div>
+        <div class="kpi-value tnum">${pending}</div>
+        <div class="kpi-trend"><span>${RC.t('kpi_pending_hint')}</span></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">${RC.t('kpi_mismatch')}</div>
+        <div class="kpi-value tnum">${mismatched}</div>
+        <div class="kpi-trend"><span>${RC.t('kpi_mismatch_hint')}</span></div>
+      </div>
+      <div class="kpi danger">
+        <div class="kpi-label">${RC.t('kpi_clearing_gap')}</div>
+        <div class="kpi-value tnum">${gaps}</div>
+        <div class="kpi-trend"><span>${RC.t('kpi_clearing_gap_hint')}</span></div>
+      </div>
+    </div>
+  `;
+}
+
+function renderDonut(containerId, legendId, s) {
+  const segs = [
+    { label: RC.t('legend_matched'), value: s.matched, color: 'var(--green)' },
+    { label: RC.t('legend_pending'), value: s.pending, color: 'var(--amber)' },
+    { label: RC.t('legend_mismatch'), value: s.mismatched, color: 'var(--rose)' },
+    { label: RC.t('legend_gap'), value: s.missingProc + s.missingAgent, color: 'var(--purple)' },
+  ];
+  const total = s.total || 1;
+  let acc = 0;
+  const stops = segs.map(seg => {
+    const start = (acc / total) * 360; acc += seg.value;
+    const end = (acc / total) * 360;
+    return `${seg.color} ${start}deg ${end}deg`;
+  }).join(', ');
+  document.getElementById(containerId).style.background = `conic-gradient(${stops})`;
+  document.getElementById(containerId).innerHTML = `<div class="donut-center"><div class="dv">${total}</div><div class="dl">${RC.t('donut_total')}</div></div>`;
+  document.getElementById(legendId).innerHTML = segs.map(seg => `
+    <div style="display:flex; justify-content:space-between; padding:4px 0;">
+      <span style="display:flex; align-items:center; gap:6px; color:var(--text-2)"><span style="width:9px;height:9px;border-radius:2px;background:${seg.color}"></span>${seg.label}</span>
+      <span class="tnum" style="font-weight:600">${seg.value}</span>
+    </div>`).join('');
+}
+
+function renderTrend() {
+  const buckets = [];
+  const ref = new Date('2026-07-01T09:20:00+05:00');
+  for (let i = 6; i >= 0; i--) {
+    const from = new Date(ref.getTime() - i * 86400000);
+    const label = `${String(from.getDate()).padStart(2,'0')}.${String(from.getMonth()+1).padStart(2,'0')}`;
+    const dayTxs = [...activeAtm(), ...activeKassa()].filter(t => RC.daysBetween(t.dateTime) === i);
+    buckets.push({
+      label,
+      matched: dayTxs.filter(t => t.status === 'MATCHED').length,
+      pending: dayTxs.filter(t => t.status === 'PENDING').length,
+      mismatch: dayTxs.filter(t => t.status !== 'MATCHED' && t.status !== 'PENDING').length,
+    });
+  }
+  const max = Math.max(1, ...buckets.map(b => b.matched + b.pending + b.mismatch));
+  document.getElementById('dash-trendChart').innerHTML = `
+    <div class="axis-y">
+      <span>${max}</span><span>${Math.round(max*0.5)}</span><span>0</span>
+    </div>
+    <div class="chart-bars">
+      ${buckets.map(b => `
+        <div class="chart-bar" data-tip="${b.label} · ${RC.t('legend_matched')} ${b.matched} · ${RC.t('legend_pending')} ${b.pending} · ${RC.t('legend_mismatch')} ${b.mismatch}">
+          ${b.mismatch ? `<div class="seg seg-mismatch" style="height:${(b.mismatch/max)*180}px"></div>` : ''}
+          ${b.pending ? `<div class="seg seg-pending" style="height:${(b.pending/max)*180}px"></div>` : ''}
+          ${b.matched ? `<div class="seg seg-matched" style="height:${(b.matched/max)*180}px"></div>` : ''}
+        </div>`).join('')}
+    </div>
+    <div class="chart-axis-x">${buckets.map(b => `<span>${b.label}</span>`).join('')}</div>
+  `;
+}
+
+function renderBranchRows() {
+  const byBranch = {};
+  [...activeAtm(), ...activeKassa()].forEach(t => {
+    byBranch[t.branchCode] = byBranch[t.branchCode] || { branchCode: t.branchCode, branchName: t.branchName, regionName: t.regionName, issues: 0, pending: 0 };
+    const b = byBranch[t.branchCode];
+    if (t.status === 'MISMATCHED' || t.status === 'MISSING_PROCESSOR' || t.status === 'MISSING_AGENT') b.issues++;
+    if (t.status === 'PENDING') b.pending++;
+  });
+  const rows = Object.values(byBranch).sort((a, b) => b.issues - a.issues).slice(0, 6);
+  document.getElementById('dash-branchRows').innerHTML = rows.map(b => `
+    <tr>
+      <td>${b.branchName}</td>
+      <td class="muted">${b.regionName}</td>
+      <td class="tnum" style="text-align:right"><span style="color:${b.issues ? 'var(--rose)' : 'var(--muted)'}; font-weight:600">${b.issues}</span></td>
+      <td class="tnum" style="text-align:right"><span style="color:${b.pending ? 'var(--amber)' : 'var(--muted)'}">${b.pending}</span></td>
+      <td><a href="#branches" style="font-size:12px; color:var(--primary); text-decoration:none;">${RC.t('link_details')}</a></td>
+    </tr>`).join('');
+}
+
+function renderGapList() {
+  const merged = [
+    ...activeAtm().map(t => ({ ...t, kind: 'ATM', device: t.atmName })),
+    ...activeKassa().map(t => ({ ...t, kind: 'Kassa', device: t.terminalName })),
+  ].filter(t => t.status === 'MISSING_PROCESSOR' || t.status === 'MISSING_AGENT')
+   .sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
+
+  document.getElementById('dash-gapList').innerHTML = merged.length === 0
+    ? `<div class="empty">${RC.t('empty_no_gaps')}</div>`
+    : merged.map(t => {
+        const dirKey = t.status === 'MISSING_PROCESSOR' ? 'dir_missing_processor' : 'dir_missing_agent';
+        const dirColor = t.status === 'MISSING_PROCESSOR' ? 'var(--purple)' : 'var(--blue)';
+        return `
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 10px; border-radius:8px; cursor:pointer;" onmouseover="this.style.background='var(--surface-2)'" onmouseout="this.style.background='transparent'" onclick="dashOpenIssue('${t.kind}','${t.id}')">
+        <div>
+          <div style="font-size:13px; font-weight:500;">${t.kind} · ${t.device} <span class="muted mono" style="font-size:11px">${t.branchCode}</span></div>
+          <div class="muted" style="font-size:11.5px; margin-top:2px">${RC.fmtDateTime(t.dateTime)} · ${RC.netBadge(t.network)}</div>
+          <div style="font-size:11.5px; margin-top:3px; color:${dirColor}; font-weight:600;">${RC.t(dirKey)}</div>
+        </div>
+        ${RC.statusPill(t.status)}
+      </div>`;
+      }).join('');
+}
+
+function dashOpenIssue(kind, id) {
+  if (kind === 'ATM') {
+    const t = allAtm.find(x => x.id === id);
+    RC.slideoverOpen({
+      title: `${RC.t('nav_atm')} · ${t.id}`,
+      sub: `${t.atmName} · ${t.branchName}`,
+      body: RC.buildCompareBody(t, { localLabel: RC.t('label_agent'), local: t.agent, procLabel: t.network, proc: t.processor, deviceLabel: RC.t('label_atm_device'), deviceId: t.atmId, deviceName: t.atmName, siblings: allAtm }),
+      footer: `<button class="btn btn-secondary" onclick="closeSlideover()">${RC.t('btn_close')}</button>`,
+    });
+  } else {
+    const t = allKassa.find(x => x.id === id);
+    RC.slideoverOpen({
+      title: `${RC.t('nav_kassa')} · ${t.id}`,
+      sub: `${t.terminalName} · ${t.branchName}`,
+      body: RC.buildCompareBody(t, { localLabel: RC.t('label_branch_kassa'), local: t.branchLocal, procLabel: t.network, proc: t.acquirer, deviceLabel: RC.t('label_terminal_device'), deviceId: t.terminalId, deviceName: t.terminalName, siblings: allKassa }),
+      footer: `<button class="btn btn-secondary" onclick="closeSlideover()">${RC.t('btn_close')}</button>`,
+    });
+  }
+}
+
+function dashRenderAll() {
+  renderSourceTabs();
+  renderKPIs();
+  renderDonut('dash-totalDonut', 'dash-totalDonutLegend', statsOf([...activeAtm(), ...activeKassa()]));
+  renderTrend();
+  renderBranchRows();
+  renderGapList();
+}
+
+window.dashApplyFilters = dashApplyFilters;
+window.dashClearFilters = dashClearFilters;
+window.dashOpenIssue = dashOpenIssue;
+window.dashRenderAll = dashRenderAll;
+
+refreshDeviceSelect();
+dashRenderAll();
+
+RC.registerPage('dashboard', {
+  sub: RC.t('sub_dashboard'),
+  actions: `
+    ${RC.exportButtonsHtml()}
+    <button class="btn btn-secondary" onclick="dashRenderAll(); RC.toast(RC.t('toast_refreshed'))">${RC.ICONS.refresh}${RC.t('btn_refresh')}</button>
+    <button class="btn btn-secondary" onclick="if(confirm(RC.t('toast_reset_confirm'))){RC.Store.reset(); dashRenderAll(); RC.toast(RC.t('toast_reset_done'));}">${RC.t('btn_reset_data')}</button>
+  `,
+  refresh: dashRenderAll,
+  reopenDetail: (kind, id) => dashOpenIssue(kind === 'atm' ? 'ATM' : 'Kassa', id),
+});
+})();
+</script>
+<script id="atm-script">
+(function(){
+document.getElementById('atm-lRegion').textContent = RC.t('f_region');
+document.getElementById('atm-lBranch').textContent = RC.t('f_branch');
+document.getElementById('atm-lAtm').textContent = RC.t('f_atm');
+document.getElementById('atm-lNetwork').textContent = RC.t('f_network');
+document.getElementById('atm-lType').textContent = RC.t('f_type');
+document.getElementById('atm-lDateRange').textContent = RC.t('f_date_range');
+document.getElementById('atm-fDateFrom').title = RC.t('f_date_from');
+document.getElementById('atm-fDateTo').title = RC.t('f_date_to');
+document.getElementById('atm-lSearch').textContent = RC.t('f_search');
+document.getElementById('atm-fId').placeholder = RC.t('f_search_ph_atm');
+document.getElementById('atm-btnSearch').textContent = RC.t('btn_search');
+document.getElementById('atm-btnClear').textContent = RC.t('btn_clear');
+document.querySelectorAll('#atm-fRegion option[value=""], #atm-fBranch option[value=""], #atm-fAtm option[value=""], #atm-fNetwork option[value=""], #atm-fType option[value=""]').forEach(o => o.textContent = RC.t('f_all'));
+document.querySelector('#atm-fType option[value="WITHDRAWAL"]').textContent = RC.typeLabel('WITHDRAWAL');
+document.querySelector('#atm-fType option[value="DEPOSIT"]').textContent = RC.typeLabel('DEPOSIT');
+document.getElementById('atm-thDatetime').textContent = RC.t('th_datetime');
+document.getElementById('atm-thBranchDevice').textContent = RC.t('th_branch_col') + ' / ' + RC.t('th_atm_col');
+document.getElementById('atm-thCard').textContent = RC.t('th_card');
+document.getElementById('atm-thType').textContent = RC.t('th_type');
+document.getElementById('atm-thAmount').textContent = RC.t('th_amount_kassa');
+document.getElementById('atm-thNetwork').textContent = RC.t('th_network');
+document.getElementById('atm-thOutcome').textContent = RC.t('th_outcome');
+document.getElementById('atm-thStatus').textContent = RC.t('th_status');
+document.getElementById('atm-thCase').textContent = RC.t('th_case');
+document.getElementById('atm-thActions').textContent = RC.t('th_actions');
+
+const data = RC.Store.load();
+const allTxs = data.atm;
+let visible = [...allTxs];
+let currentStatus = '';
+let currentCase = '';
+const PAGE_SIZE = 10;
+let pageIndex = 1;
+
+document.getElementById('atm-fRegion').innerHTML += RC.REGIONS.map(r => `<option value="${r.code}">${r.name}</option>`).join('');
+document.getElementById('atm-fBranch').innerHTML += RC.BRANCHES.map(b => `<option value="${b.code}">${b.name}</option>`).join('');
+document.getElementById('atm-fAtm').innerHTML += RC.ATMS.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
+
+function matchesCommonFilters(t) {
+  const fRegion = document.getElementById('atm-fRegion').value;
+  const fBranch = document.getElementById('atm-fBranch').value;
+  const fAtm = document.getElementById('atm-fAtm').value;
+  const fNetwork = document.getElementById('atm-fNetwork').value;
+  const fType = document.getElementById('atm-fType').value;
+  const fDateFrom = document.getElementById('atm-fDateFrom').value;
+  const fDateTo = document.getElementById('atm-fDateTo').value;
+  const fId = document.getElementById('atm-fId').value.trim().toLowerCase().replace(/\s/g, '');
+
+  if (fRegion && t.regionCode !== fRegion) return false;
+  if (fBranch && t.branchCode !== fBranch) return false;
+  if (fAtm && t.atmId !== fAtm) return false;
+  if (fNetwork && t.network !== fNetwork) return false;
+  if (fType && t.type !== fType) return false;
+  if (fDateFrom && RC.toLocalDatetimeValue(t.dateTime) < fDateFrom) return false;
+  if (fDateTo && RC.toLocalDatetimeValue(t.dateTime) > fDateTo) return false;
+  if (fId && !(t.id.toLowerCase().includes(fId) || t.cardMasked.replace(/\s/g,'').toLowerCase().includes(fId) || (t.agent && t.agent.rrn.includes(fId)) || (t.cmId && t.cmId.toLowerCase().includes(fId)) || (t.exId && t.exId.toLowerCase().includes(fId)))) return false;
+  return true;
+}
+
+function refreshStatusTabs() {
+  const countBase = allTxs.filter(t => matchesCommonFilters(t) && (!currentCase || RC.matchesCase(t, currentCase)));
+  RC.renderStatusTabs('atm-statusTabs', countBase, currentStatus, (st) => { currentStatus = st; refreshCaseTabs(); atmApplyFilters(); });
+}
+function refreshCaseTabs() {
+  const disabled = currentStatus === 'MATCHED' || currentStatus === 'PENDING';
+  if (disabled) currentCase = '';
+  const countBase = allTxs.filter(t => matchesCommonFilters(t) && (!currentStatus || t.status === currentStatus));
+  RC.renderCaseTabs('atm-caseTabs', countBase, currentCase, (c) => { currentCase = c; atmApplyFilters(); }, disabled);
+}
+
+function rowClass(t) {
+  if (t.status === 'MISMATCHED' || t.status === 'MISSING_PROCESSOR') return 'row-danger';
+  if (t.status === 'PENDING' || t.status === 'MISSING_AGENT') return 'row-warn';
+  return '';
+}
+
+function renderRows() {
+  pageIndex = RC.renderPagination('atm-pageButtons', visible.length, PAGE_SIZE, pageIndex, (p) => { pageIndex = p; renderRows(); });
+  const start = (pageIndex - 1) * PAGE_SIZE;
+  const pageItems = visible.slice(start, start + PAGE_SIZE);
+
+  const html = pageItems.map(t => `
+    <tr class="${rowClass(t)}" style="cursor:pointer" onclick="atmOpenDetail('${t.id}')">
+      <td class="muted tnum" style="white-space:nowrap">${RC.fmtDateTime(t.dateTime)}</td>
+      <td>
+        <div style="font-weight:500;">${t.branchName}</div>
+        <div class="muted" style="font-size:11px;">${t.regionName}</div>
+        <div class="mono muted" style="font-size:11px; margin-top:4px; padding-top:4px; border-top:1px dashed var(--border);">${t.atmName} · ${t.atmId}</div>
+      </td>
+      <td class="mono">${t.cardMasked}<div class="muted" style="font-size:10.5px; margin-top:2px;">RRN: ${t.agent ? t.agent.rrn : '<span class="muted">—</span>'}</div></td>
+      <td style="font-size:12.5px">${RC.typeLabel(t.type)}</td>
+      <td class="tnum" style="text-align:right">
+        <div>${t.agent ? RC.fmtAmount(t.agent.amount) : '<span class="muted">—</span>'}</div>
+        <div class="muted" style="font-size:11px; margin-top:2px;">${t.agent ? RC.t('th_commission') + ': ' + RC.fmtAmount(t.agent.commission) : ''}</div>
+      </td>
+      <td>${RC.netBadge(t.network)}</td>
+      <td>${RC.outcomePill(t.agent)}</td>
+      <td>${RC.statusPill(t.status)}</td>
+      <td>${RC.caseStatusCell(t)}</td>
+      <td>
+        <div class="row-actions">
+          <button class="icon-btn" title="${RC.t('btn_view_details')}" onclick="event.stopPropagation(); atmOpenDetail('${t.id}')">${RC.ICONS.eye}</button>
+          ${t.status !== 'MATCHED' ? `<button class="icon-btn" title="${RC.t('btn_change_status')}" onclick="event.stopPropagation(); RC.openStatusModal('atm','${t.id}')">${RC.ICONS.edit}</button>` : ''}
+        </div>
+      </td>
+    </tr>`).join('');
+  document.getElementById('atm-body').innerHTML = html || `<tr><td colspan="10" class="empty">${RC.t('empty_no_rows')}</td></tr>`;
+  document.getElementById('atm-pageSummary').innerHTML = visible.length
+    ? RC.tf('pag_summary_paged', start + 1, Math.min(start + PAGE_SIZE, visible.length), visible.length)
+    : RC.t('pag_summary_empty');
+}
+
+function atmApplyFilters() {
+  visible = allTxs.filter(t => matchesCommonFilters(t)
+    && (!currentStatus || t.status === currentStatus)
+    && (!currentCase || RC.matchesCase(t, currentCase)));
+
+  pageIndex = 1;
+  renderRows();
+  refreshStatusTabs();
+  refreshCaseTabs();
+}
+
+function atmClearFilters() {
+  ['atm-fRegion','atm-fBranch','atm-fAtm','atm-fNetwork','atm-fType','atm-fDateFrom','atm-fDateTo'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('atm-fId').value = '';
+  currentStatus = '';
+  currentCase = '';
+  atmApplyFilters();
+  RC.toast(RC.t('toast_filters_cleared'));
+}
+
+function atmOpenDetail(id) {
+  const t = allTxs.find(x => x.id === id);
+  if (!t) return;
+  RC.slideoverOpen({
+    title: `${RC.t('nav_atm')} · ${t.id}`,
+    sub: `${t.atmName} · ${t.branchName}`,
+    body: RC.buildCompareBody(t, { localLabel: RC.t('label_agent'), local: t.agent, procLabel: t.network, proc: t.processor, deviceLabel: RC.t('label_atm_device'), deviceId: t.atmId, deviceName: t.atmName, siblings: allTxs }),
+    footer: `<button class="btn btn-secondary" onclick="closeSlideover()">${RC.t('btn_close')}</button>${t.status === 'MISSING_PROCESSOR' ? `<button class="btn btn-danger" onclick="RC.toast(RC.t('toast_manual_review'),'error'); closeSlideover();">${RC.t('btn_manual_review')}</button>` : ''}`,
+  });
+}
+
+window.atmApplyFilters = atmApplyFilters;
+window.atmClearFilters = atmClearFilters;
+window.atmOpenDetail = atmOpenDetail;
+
+atmApplyFilters();
+
+RC.registerPage('atm', {
+  sub: RC.t('sub_atm'),
+  actions: `
+    ${RC.exportButtonsHtml()}
+    <button class="btn btn-secondary" onclick="atmApplyFilters(); RC.toast(RC.t('toast_refreshed'))">${RC.ICONS.refresh}${RC.t('btn_refresh')}</button>
+  `,
+  refresh: atmApplyFilters,
+  reopenDetail: (kind, id) => atmOpenDetail(id),
+});
+})();
+</script>
+<script id="kassa-script">
+(function(){
+document.getElementById('kassa-lRegion').textContent = RC.t('f_region');
+document.getElementById('kassa-lBranch').textContent = RC.t('f_branch');
+document.getElementById('kassa-lTerm').textContent = RC.t('f_terminal');
+document.getElementById('kassa-lNetwork').textContent = RC.t('f_network');
+document.getElementById('kassa-lType').textContent = RC.t('f_type');
+document.getElementById('kassa-lDateRange').textContent = RC.t('f_date_range');
+document.getElementById('kassa-fDateFrom').title = RC.t('f_date_from');
+document.getElementById('kassa-fDateTo').title = RC.t('f_date_to');
+document.getElementById('kassa-lSearch').textContent = RC.t('f_search');
+document.getElementById('kassa-fId').placeholder = RC.t('f_search_ph_kassa');
+document.getElementById('kassa-btnSearch').textContent = RC.t('btn_search');
+document.getElementById('kassa-btnClear').textContent = RC.t('btn_clear');
+document.querySelectorAll('#kassa-fRegion option[value=""], #kassa-fBranch option[value=""], #kassa-fTerm option[value=""], #kassa-fNetwork option[value=""], #kassa-fType option[value=""]').forEach(o => o.textContent = RC.t('f_all'));
+document.querySelector('#kassa-fType option[value="PURCHASE"]').textContent = RC.typeLabel('PURCHASE');
+document.querySelector('#kassa-fType option[value="CASHOUT"]').textContent = RC.typeLabel('CASHOUT');
+document.querySelector('#kassa-fType option[value="REFUND"]').textContent = RC.typeLabel('REFUND');
+document.getElementById('kassa-thDatetime').textContent = RC.t('th_datetime');
+document.getElementById('kassa-thBranchDevice').textContent = RC.t('th_branch_col') + ' / ' + RC.t('th_terminal_col');
+document.getElementById('kassa-thCashier').textContent = RC.t('th_cashier');
+document.getElementById('kassa-thType').textContent = RC.t('th_type');
+document.getElementById('kassa-thAmount').textContent = RC.t('th_amount_kassa');
+document.getElementById('kassa-thNetwork').textContent = RC.t('th_network');
+document.getElementById('kassa-thOutcome').textContent = RC.t('th_outcome');
+document.getElementById('kassa-thStatus').textContent = RC.t('th_status');
+document.getElementById('kassa-thCase').textContent = RC.t('th_case');
+document.getElementById('kassa-thActions').textContent = RC.t('th_actions');
+
+const data = RC.Store.load();
+const allTxs = data.kassa;
+let visible = [...allTxs];
+let currentStatus = '';
+let currentCase = '';
+const PAGE_SIZE = 10;
+let pageIndex = 1;
+
+function matchesCommonFilters(t) {
+  const fRegion = document.getElementById('kassa-fRegion').value;
+  const fBranch = document.getElementById('kassa-fBranch').value;
+  const fTerm = document.getElementById('kassa-fTerm').value;
+  const fNetwork = document.getElementById('kassa-fNetwork').value;
+  const fType = document.getElementById('kassa-fType').value;
+  const fDateFrom = document.getElementById('kassa-fDateFrom').value;
+  const fDateTo = document.getElementById('kassa-fDateTo').value;
+  const fId = document.getElementById('kassa-fId').value.trim().toLowerCase().replace(/\s/g, '');
+
+  if (fRegion && t.regionCode !== fRegion) return false;
+  if (fBranch && t.branchCode !== fBranch) return false;
+  if (fTerm && t.terminalId !== fTerm) return false;
+  if (fNetwork && t.network !== fNetwork) return false;
+  if (fType && t.type !== fType) return false;
+  if (fDateFrom && RC.toLocalDatetimeValue(t.dateTime) < fDateFrom) return false;
+  if (fDateTo && RC.toLocalDatetimeValue(t.dateTime) > fDateTo) return false;
+  if (fId && !(t.id.toLowerCase().includes(fId) || t.cardMasked.replace(/\s/g,'').toLowerCase().includes(fId) || (t.branchLocal && t.branchLocal.rrn.includes(fId)) || (t.cmId && t.cmId.toLowerCase().includes(fId)) || (t.exId && t.exId.toLowerCase().includes(fId)))) return false;
+  return true;
+}
+
+function refreshStatusTabs() {
+  const countBase = allTxs.filter(t => matchesCommonFilters(t) && (!currentCase || RC.matchesCase(t, currentCase)));
+  RC.renderStatusTabs('kassa-statusTabs', countBase, currentStatus, (st) => { currentStatus = st; refreshCaseTabs(); kassaApplyFilters(); });
+}
+function refreshCaseTabs() {
+  const disabled = currentStatus === 'MATCHED' || currentStatus === 'PENDING';
+  if (disabled) currentCase = '';
+  const countBase = allTxs.filter(t => matchesCommonFilters(t) && (!currentStatus || t.status === currentStatus));
+  RC.renderCaseTabs('kassa-caseTabs', countBase, currentCase, (c) => { currentCase = c; kassaApplyFilters(); }, disabled);
+}
+
+document.getElementById('kassa-fRegion').innerHTML += RC.REGIONS.map(r => `<option value="${r.code}">${r.name}</option>`).join('');
+document.getElementById('kassa-fBranch').innerHTML += RC.BRANCHES.map(b => `<option value="${b.code}">${b.name}</option>`).join('');
+document.getElementById('kassa-fTerm').innerHTML += RC.TERMINALS.map(t => `<option value="${t.id}">${t.name} · ${t.branch}</option>`).join('');
+
+function rowClass(t) {
+  if (t.status === 'MISMATCHED' || t.status === 'MISSING_PROCESSOR') return 'row-danger';
+  if (t.status === 'PENDING' || t.status === 'MISSING_AGENT') return 'row-warn';
+  return '';
+}
+
+function renderRows() {
+  pageIndex = RC.renderPagination('kassa-pageButtons', visible.length, PAGE_SIZE, pageIndex, (p) => { pageIndex = p; renderRows(); });
+  const start = (pageIndex - 1) * PAGE_SIZE;
+  const pageItems = visible.slice(start, start + PAGE_SIZE);
+
+  const html = pageItems.map(t => `
+    <tr class="${rowClass(t)}" style="cursor:pointer" onclick="kassaOpenDetail('${t.id}')">
+      <td class="muted tnum" style="white-space:nowrap">${RC.fmtDateTime(t.dateTime)}</td>
+      <td>
+        <div style="font-weight:500;">${t.branchName}</div>
+        <div class="muted" style="font-size:11px;">${t.regionName}</div>
+        <div class="mono muted" style="font-size:11px; margin-top:4px; padding-top:4px; border-top:1px dashed var(--border);">${t.terminalName} · ${t.terminalId}</div>
+      </td>
+      <td style="font-size:12.5px">
+        ${t.branchLocal ? t.branchLocal.cashierName : '<span class="muted">—</span>'}
+        <div class="mono muted" style="font-size:10.5px; margin-top:2px;">${t.cardMasked}</div>
+        <div class="muted" style="font-size:10.5px;">RRN: ${t.branchLocal ? t.branchLocal.rrn : '<span class="muted">—</span>'}</div>
+      </td>
+      <td style="font-size:12.5px">${RC.typeLabel(t.type)}</td>
+      <td class="tnum" style="text-align:right">
+        <div>${t.branchLocal ? RC.fmtAmount(t.branchLocal.amount) : '<span class="muted">—</span>'}</div>
+        <div class="muted" style="font-size:11px; margin-top:2px;">${t.branchLocal ? RC.t('th_commission') + ': ' + RC.fmtAmount(t.branchLocal.commission) : ''}</div>
+      </td>
+      <td>${RC.netBadge(t.network)}</td>
+      <td>${RC.outcomePill(t.branchLocal)}</td>
+      <td>${RC.statusPill(t.status)}</td>
+      <td>${RC.caseStatusCell(t)}</td>
+      <td>
+        <div class="row-actions">
+          <button class="icon-btn" title="${RC.t('btn_view_details')}" onclick="event.stopPropagation(); kassaOpenDetail('${t.id}')">${RC.ICONS.eye}</button>
+          ${t.status !== 'MATCHED' ? `<button class="icon-btn" title="${RC.t('btn_change_status')}" onclick="event.stopPropagation(); RC.openStatusModal('kassa','${t.id}')">${RC.ICONS.edit}</button>` : ''}
+        </div>
+      </td>
+    </tr>`).join('');
+  document.getElementById('kassa-body').innerHTML = html || `<tr><td colspan="10" class="empty">${RC.t('empty_no_rows')}</td></tr>`;
+  document.getElementById('kassa-pageSummary').innerHTML = visible.length
+    ? RC.tf('pag_summary_paged', start + 1, Math.min(start + PAGE_SIZE, visible.length), visible.length)
+    : RC.t('pag_summary_empty');
+}
+
+function kassaApplyFilters() {
+  visible = allTxs.filter(t => matchesCommonFilters(t)
+    && (!currentStatus || t.status === currentStatus)
+    && (!currentCase || RC.matchesCase(t, currentCase)));
+
+  pageIndex = 1;
+  renderRows();
+  refreshStatusTabs();
+  refreshCaseTabs();
+}
+
+function kassaClearFilters() {
+  ['kassa-fRegion','kassa-fBranch','kassa-fTerm','kassa-fNetwork','kassa-fType','kassa-fDateFrom','kassa-fDateTo'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('kassa-fId').value = '';
+  currentStatus = '';
+  currentCase = '';
+  kassaApplyFilters();
+  RC.toast(RC.t('toast_filters_cleared'));
+}
+
+function kassaOpenDetail(id) {
+  const t = allTxs.find(x => x.id === id);
+  if (!t) return;
+  RC.slideoverOpen({
+    title: `${RC.t('nav_kassa')} · ${t.id}`,
+    sub: `${t.terminalName} · ${t.branchName}`,
+    body: RC.buildCompareBody(t, { localLabel: RC.t('label_branch_kassa'), local: t.branchLocal, procLabel: t.network, proc: t.acquirer, deviceLabel: RC.t('label_terminal_device'), deviceId: t.terminalId, deviceName: t.terminalName, siblings: allTxs }),
+    footer: `<button class="btn btn-secondary" onclick="closeSlideover()">${RC.t('btn_close')}</button>${t.status === 'MISSING_PROCESSOR' ? `<button class="btn btn-danger" onclick="RC.toast(RC.t('toast_manual_review'),'error'); closeSlideover();">${RC.t('btn_manual_review')}</button>` : ''}`,
+  });
+}
+
+window.kassaApplyFilters = kassaApplyFilters;
+window.kassaClearFilters = kassaClearFilters;
+window.kassaOpenDetail = kassaOpenDetail;
+
+kassaApplyFilters();
+
+RC.registerPage('kassa', {
+  sub: RC.t('sub_kassa'),
+  actions: `
+    ${RC.exportButtonsHtml()}
+    <button class="btn btn-secondary" onclick="kassaApplyFilters(); RC.toast(RC.t('toast_refreshed'))">${RC.ICONS.refresh}${RC.t('btn_refresh')}</button>
+  `,
+  refresh: kassaApplyFilters,
+  reopenDetail: (kind, id) => kassaOpenDetail(id),
+});
+})();
+</script>
+<script id="branches-script">
+(function(){
+document.getElementById('br-treeTitle').textContent = RC.t('tree_title');
+document.getElementById('br-treeSub').textContent = RC.t('tree_sub');
+document.getElementById('br-btnExpand').textContent = RC.t('btn_expand_all');
+document.getElementById('br-btnCollapse').textContent = RC.t('btn_collapse_all');
+
+const data = RC.Store.load();
+const allAtm = data.atm, allKassa = data.kassa;
+
+function metricsFor(txs) {
+  const total = txs.length;
+  const matched = txs.filter(t => t.status === 'MATCHED').length;
+  const pending = txs.filter(t => t.status === 'PENDING').length;
+  const issues = txs.filter(t => t.status === 'MISMATCHED' || t.status === 'MISSING_PROCESSOR' || t.status === 'MISSING_AGENT').length;
+  return { total, matched, pending, issues };
+}
+
+function renderKPIs() {
+  const branchesWithIssues = new Set([...allAtm, ...allKassa].filter(t => t.status === 'MISMATCHED' || t.status === 'MISSING_PROCESSOR' || t.status === 'MISSING_AGENT').map(t => t.branchCode)).size;
+  document.getElementById('br-kpiRow').innerHTML = `
+    <div class="grid-4">
+      <div class="kpi"><div class="kpi-label">${RC.t('kpi_regions')}</div><div class="kpi-value tnum">${RC.REGIONS.length}</div><div class="kpi-trend"><span>${RC.t('kpi_regions_hint')}</span></div></div>
+      <div class="kpi"><div class="kpi-label">${RC.t('kpi_branches')}</div><div class="kpi-value tnum">${RC.BRANCHES.length}</div><div class="kpi-trend"><span>${RC.tf('kpi_branches_hint', RC.ATMS.length, RC.TERMINALS.length)}</span></div></div>
+      <div class="kpi danger"><div class="kpi-label">${RC.t('kpi_gap_branches')}</div><div class="kpi-value tnum">${branchesWithIssues}</div><div class="kpi-trend"><span>${RC.t('kpi_gap_branches_hint')}</span></div></div>
+      <div class="kpi ok"><div class="kpi-label">${RC.t('kpi_clean_branches')}</div><div class="kpi-value tnum">${RC.BRANCHES.length - branchesWithIssues}</div><div class="kpi-trend"><span>${RC.t('kpi_clean_branches_hint')}</span></div></div>
+    </div>`;
+}
+
+function renderTree() {
+  document.getElementById('br-tree').innerHTML = RC.REGIONS.map(region => {
+    const regionBranches = RC.BRANCHES.filter(b => b.region === region.code);
+    const regionAtm = allAtm.filter(t => t.regionCode === region.code);
+    const regionKassa = allKassa.filter(t => t.regionCode === region.code);
+    const rIssues = metricsFor(regionAtm).issues + metricsFor(regionKassa).issues;
+
+    return `
+      <div class="tree-region" id="br-region-${region.code}">
+        <div class="tree-region-head" onclick="brToggleRegion('${region.code}')">
+          <div class="trh-name">${RC.ICONS.chevron}${region.name} <span class="muted" style="font-weight:400">(${RC.tf('tree_branch_count', regionBranches.length)})</span></div>
+          <div style="display:flex; gap:16px; align-items:center; font-size:12px;">
+            <span class="muted">${RC.t('tag_atm')}: <strong style="color:var(--text)">${regionAtm.length}</strong></span>
+            <span class="muted">${RC.t('tag_kassa')}: <strong style="color:var(--text)">${regionKassa.length}</strong></span>
+            ${rIssues ? `<span class="pill pill-rose">${rIssues} ${RC.t('tag_issue')}</span>` : `<span class="pill pill-green">${RC.t('tag_clean')}</span>`}
+          </div>
+        </div>
+        <div class="tree-branches">
+          ${regionBranches.map(b => {
+            const bAtm = allAtm.filter(t => t.branchCode === b.code);
+            const bKassa = allKassa.filter(t => t.branchCode === b.code);
+            const bAtmCount = RC.ATMS.filter(a => a.branch === b.code).length;
+            const bTermCount = RC.TERMINALS.filter(t => t.branch === b.code).length;
+            const m = metricsFor(bAtm), k = metricsFor(bKassa);
+            const issues = m.issues + k.issues, pending = m.pending + k.pending;
+            return `
+              <div class="tree-branch-row">
+                <div class="tree-branch-name">${b.name} <span class="mono muted" style="font-size:11px">${b.code}</span></div>
+                <div class="tree-branch-meta">
+                  <span data-tip="${RC.t('tag_atm')}">${RC.ICONS.atm.replace('viewBox','width="13" height="13" viewBox')} ${bAtmCount}</span>
+                  <span data-tip="${RC.t('tag_kassa')}">${RC.ICONS.kassa.replace('viewBox','width="13" height="13" viewBox')} ${bTermCount}</span>
+                  ${pending ? `<span class="pill pill-amber">${pending} ${RC.t('tag_pending')}</span>` : ''}
+                  ${issues ? `<span class="pill pill-rose">${issues} ${RC.t('tag_issue')}</span>` : `<span class="pill pill-green">${RC.t('tag_clean')}</span>`}
+                  <a href="#atm" style="color:var(--primary); text-decoration:none; font-size:12px;">${RC.t('link_atm')}</a>
+                  <a href="#kassa" style="color:var(--primary); text-decoration:none; font-size:12px;">${RC.t('link_kassa')}</a>
+                </div>
+              </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function brToggleRegion(code) { document.getElementById('br-region-' + code).classList.toggle('open'); }
+function brExpandAll() { document.querySelectorAll('.tree-region').forEach(el => el.classList.add('open')); }
+function brCollapseAll() { document.querySelectorAll('.tree-region').forEach(el => el.classList.remove('open')); }
+
+window.brToggleRegion = brToggleRegion;
+window.brExpandAll = brExpandAll;
+window.brCollapseAll = brCollapseAll;
+
+renderKPIs();
+renderTree();
+document.getElementById('br-region-TSH')?.classList.add('open');
+
+RC.registerPage('branches', {
+  sub: RC.t('sub_branches'),
+  actions: `${RC.exportButtonsHtml()}`,
+});
+})();
+</script>
+<script id="bootstrap-script">
+RC.renderShell();
+navigateTo(location.hash.slice(1) || 'dashboard');
+</script>
+
+</body>
+</html>
